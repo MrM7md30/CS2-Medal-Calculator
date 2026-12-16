@@ -135,7 +135,7 @@ function createWeeklyMeter({$, reduced, fmt, labels}) {
   function set(value, user = false) {
     const p = weeklyProgress(value);
     const t = labels();
-    ring.setAttribute('aria-label', [t.thisWeek, fmt(p.xp)+' XP', p.rate+'×', p.stage===3 ? t.overloadXP+' '+fmt(p.extra)+' XP' : '', t.log].join(' · '));
+    ring.setAttribute('aria-label', [t.thisWeek, fmt(p.xp)+' XP', p.rate+'×', p.stage===3 ? t.overloadXP+' '+fmt(p.extra)+' XP' : '', t.log].filter(Boolean).join(' · '));
     if (user && p.xp !== destination) play([494,622]);
     if (destination === p.xp) return;
     destination = p.xp;

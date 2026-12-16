@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {matchWeek,missionForWeek,MODES,calendar,estimate,AVERAGE} = require('../calculator');
-const {countdown,splitTime} = require('../format');
+const {countdown,splitTime,lastDay} = require('../format');
 
 test('sample every day of 2026 on both sides of both possible UTC reset times', () => {
   const weeks=new Set();
@@ -10,29 +10,48 @@ test('sample every day of 2026 on both sides of both possible UTC reset times', 
     for(const offset of [0,3599999,3600000,7199999,7200000,86399999]) {
       const time=day+offset;
       const {id,next}=matchWeek(time);
-      const m=missionForWeek(id);
-      assert.equal(m.id,id);
+      assert.equal(missionForWeek(id),null);
       weeks.add(id);
       assert.ok(next>time && next-time<=169*3600000);
       assert.equal(matchWeek(next-1).id,id);
       assert.notEqual(matchWeek(next).id,id);
       assert.deepEqual(countdown(next,next-1),['00','00','00','01']);
-      assert.equal(m.goals.length,m.payouts.length);
-      assert.equal(m.total,m.payouts.reduce((s,v)=>s+v));
+      assert.equal(lastDay(next,next-86400001),false);
+      assert.equal(lastDay(next,next-86400000),true);
+      assert.equal(lastDay(next,next-1),true);
+      assert.equal(lastDay(next,next),false);
+      assert.equal(lastDay(matchWeek(next).next,next),false);
     }
   }
   assert.equal(weeks.size,53);
 });
-test('current and projected missions follow the live weekly clock',()=>{
-  const at = stamp=>missionForWeek(matchWeek(Date.parse(stamp)).id);
-  const old=at('2026-12-16T01:59:59Z');
-  assert.deepEqual([old.mode,old.total],['Deathmatch',600]);
+test('manual missions are only visible between the two exact reset instants',()=>{
+  const data={week:'2026-12-16',mode:'Competitive',map:'Cache',objective:'roundWins',goals:[5,11,18],payouts:[300,350,400]};
+  const at = stamp=>missionForWeek(matchWeek(Date.parse(stamp)).id,data);
+  assert.equal(at('2026-12-16T01:59:59Z'),null);
   const m=at('2026-12-16T02:00:00Z');
-  assert.deepEqual([m.map,m.goals,m.payouts,m.total,m.projected],['Cache',[5,11,18],[300,350,400],1050,false]);
-  const office=at('2026-12-23T02:00:00Z');
-  assert.deepEqual([office.map,office.projected],['Office',true]);
-  assert.equal(at('2026-12-30T02:00:00Z').total,550);
-  for(const id of ['2027-02-03','2026-12-14','2026-02-31','bad',''])assert.equal(missionForWeek(id),null);
+  assert.deepEqual([m.map,m.goals,m.payouts,m.total],['Cache',[5,11,18],[300,350,400],1050]);
+  assert.deepEqual(at('2026-12-23T01:59:59.999Z'),m);
+  assert.equal(at('2026-12-23T02:00:00Z'),null);
+  assert.equal(AVERAGE,876);
+});
+test('optional mission file accepts a short announcement and rejects inconsistent records',()=>{
+  const week='2026-12-16';
+  const short={week,mode:'Deathmatch'};
+  assert.equal(missionForWeek(week,short).total,0);
+  for (const id of ['2027-02-03','2026-12-14','2026-02-31','bad','']) {
+    assert.equal(missionForWeek(id,{...short,week:id}),null);
+  }
+  for (const changed of [{mode:''},{map:1},{mode:'x'.repeat(25)},{mode:'A < B'},{objective:'other'},
+      {goals:[1]},{goals:[1,1],payouts:[200,200]},{goals:[1],payouts:[-1]},{payouts:'200'},{goals:[0],payouts:[200]}]){
+    assert.equal(missionForWeek(week,{...short,...changed}),null);
+  }
+  assert.equal(missionForWeek(week,{}),null);
+});
+test('the published mission file is either off or a valid dated announcement',()=>{
+  const data=require('../mission.json');
+  if(data.week) assert.ok(missionForWeek(data.week,data));
+  else assert.equal(missionForWeek('2026-12-16',data),null);
 });
 test('all 21 medal paths and 9 rates agree on XP, time, minimum matches and overload',()=>{
   const windows=[['2026-01-01','2026-12-31'],['2026-03-08','2026-03-16'],
@@ -76,4 +95,10 @@ test('daily play budgets stay monotonic with editable mission amounts',()=>{
       prev=r.earned;
     }
   }
+});
+
+test('both example mission files in the maintainer guide are valid',()=>{
+  const guide=require('node:fs').readFileSync(require('node:path').join(__dirname,'../MISSION.md'),'utf8');
+  const examples=[...guide.matchAll(/```json\s+([^\x60]+)```/g)].map(m=>JSON.parse(m[1]));
+  assert.deepEqual(examples.map(d=>missionForWeek(d.week,d).total),[0,1050]);
 });

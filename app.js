@@ -3,8 +3,8 @@
 (() => {
   const $ = id => document.getElementById(id);
   const all = selector => [...document.querySelectorAll(selector)];
-  const { MODES, AVERAGE, baseXP, calendar, estimate, milestones } = MedalCalc;
-  const fmt = MedalFormat.number;
+  const { MODES, AVERAGE, MAX_WEEK_XP, weekBalance, baseXP, calendar, estimate, milestones } = MedalCalc;
+  const fmt = n => MedalFormat.number(n,lang);
   const text = (id, value) => { $(id).textContent = value; };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const DEFAULT_MODE = 'competitive';
@@ -18,6 +18,7 @@
 
   let canStore = true;
   let lang = 'ar', t = strings.ar, isXP = false, period = 'total';
+  let preferredMode = DEFAULT_MODE;
   let current = 0, target = 1, modes = modeDefaults(), cal, results;
 
   const meter = createWeeklyMeter({$,reduced,fmt,labels:()=>t});
@@ -31,8 +32,7 @@
   const numericRange = (low,high) => '\u2066' + fmt(+low) + ' – ' + fmt(+high) + '\u2069';
   const dateTime = (stamp,options) => MedalFormat.localTime(stamp,lang,options);
   const dateSpan = (start,end) => {
-    if (lang !== 'ar') return start.slice(5)+' – '+end.slice(5);
-    const label = d => new Intl.DateTimeFormat('ar-EG',{day:'numeric',month:'short',calendar:'gregory',numberingSystem:'latn',timeZone:'UTC'}).format(Date.parse(d+'T00:00:00Z'));
+    const label = d => new Intl.DateTimeFormat(lang==='ar'?'ar-EG':lang,{day:'numeric',month:'short',calendar:'gregory',numberingSystem:'latn',timeZone:'UTC'}).format(Date.parse(d+'T00:00:00Z'));
     return start===end ? label(start) : label(start)+' – '+label(end);
   };
   const timerFields = ['clockDays','clockHours','clockMinutes','clockSeconds'];
@@ -46,27 +46,50 @@
       return node;
     }));
   }
+  let announcement = null, checkedWeek = '', checkedAt = 0, requestNumber = 0;
   function drawMission() {
-    const mission = MedalCalc.missionForWeek(activeWeek.id);
-    const name = mission ? mission.mode + (mission.map ? ' · '+mission.map : '') : t.missionUnknown;
+    const mission = announcement?.id === activeWeek.id ? announcement : null;
+    const name = mission ? [mission.mode,mission.map].filter(Boolean).join(' · ') : '';
     text('missionName',name);
-    $('missionName').dir = mission ? 'ltr' : (lang==='ar'?'rtl':'ltr');
-    $('missionLink').hidden=false;
-    $('missionLink').setAttribute('aria-label',(mission?.projected?t.projectedMission:t.autoWeek)+' · '+name);
-    $('missionLink').title = mission?.projected ? t.projectedMission : t.missionTitle;
+    $('missionLink').hidden = !mission;
+    $('missionLink').setAttribute('aria-label',t.missionTitle+' · '+name);
+    $('missionLink').title = t.missionTitle;
     $('seasonNotice').hidden = today <= '2026-12-31';
+  }
+  async function refreshMission(now) {
+    if (!/^https?:$/.test(location.protocol) || document.hidden) return;
+    const id = activeWeek.id;
+    if (checkedWeek === id && now>=checkedAt && now-checkedAt<15*60000) return;
+    checkedWeek = id;
+    checkedAt = now;
+    const seq = ++requestNumber;
+    const controller = new AbortController();
+    const timeout = setTimeout(()=>controller.abort(),8000);
+    try {
+      const response = await fetch('./mission.json',{cache:'no-store',mode:'same-origin',credentials:'omit',signal:controller.signal});
+      if (!response.ok) return;
+      const data = await response.json();
+      if (seq!==requestNumber || id!==activeWeek.id) return;
+      announcement = MedalCalc.missionForWeek(id,data);
+      drawMission();
+    } catch {
+      // No announcement is needed for estimates, the reset timer or saved progress.
+    } finally {
+      clearTimeout(timeout);
+    }
   }
   function showMission() {
     clock(true);
-    const m = MedalCalc.missionForWeek(activeWeek.id);
-    const title = m?.projected ? t.projectedMission : t.missionTitle;
-    const schedule = '<a class="record" href="https://cs.beepisla.com/" target="_blank" rel="noopener noreferrer">'+t.missionSchedule+' ↗</a>';
-    const goal = m ? '<strong dir="ltr">'+$('missionName').textContent+'</strong><h3>'+t[m.objective]+'</h3>'+
+    const m = announcement;
+    if (!m || m.id!==activeWeek.id) return;
+    const stages = m.goals.length ? '<h3>'+t[m.objective]+'</h3>'+
       m.goals.map((n,i)=>line('<bdi dir="ltr">'+n+'</bdi>','+'+fmt(m.payouts[i])+' XP')).join('')+
       line(t.missionTotal,fmt(m.total)+' XP') : '';
-    modal(icon('target')+title,'<div class="mission-dialog" id="missionDialog"><div>'+goal+
+    modal(icon('target')+t.missionTitle,'<div class="mission-dialog" id="missionDialog"><div>'+
+      '<strong id="missionCaption" dir="ltr"></strong>'+stages+
       line(t.missionEnds,'<bdi dir="auto">'+dateTime(activeWeek.next,{weekday:'long',day:'numeric',month:'short'})+'</bdi>')+
-      '</div><p>'+t.missionInfo+'</p><p class="small-note">'+t.missionTiming+'</p>'+schedule+'</div>');
+      '</div><p>'+t.missionInfo+'</p><p class="small-note">'+t.missionTiming+'</p></div>');
+    text('missionCaption',$('missionName').textContent);
   }
   function clock(force=false) {
     const now = Date.now();
@@ -80,6 +103,8 @@
       date.title = t.expectedTime;
       drawMission();
     }
+    refreshMission(now);
+    $('countdown').classList.toggle('last-day',MedalFormat.lastDay(next,now));
     MedalFormat.countdown(next,now).forEach((piece,i)=>drawTime($(timerFields[i]),piece,!force));
   }
   // Recompute from wall time on every tick. Never subtract from a stored
@@ -187,6 +212,8 @@
     dateMenus('start');
     dateMenus('end');
     text('lastChange','');
+    text('weekMax','/ '+fmt(MAX_WEEK_XP)+' XP');
+    text('levelMax','/ '+fmt(MedalCalc.LEVEL));
     $('language').value = lang;
     text('langText', $('language').selectedOptions[0].textContent);
     all('[data-t]').forEach(el => { el.textContent = t[el.dataset.t]; });
@@ -201,10 +228,11 @@
     try { localStorage.setItem('medal.2026.lang', lang); } catch {}
     clock(true);
     meter.refresh();
-    changeTab(isXP);
+    $('coffee').title = t.coffee;
+    changeTab(isXP,false);
   }
 
-  function changeTab(xp) {
+  function changeTab(xp,save=true) {
     isXP = xp;
     pressed($('medalTab'), !isXP);
     pressed($('xpTab'), isXP);
@@ -221,7 +249,7 @@
     $('colDay').hidden = isXP;
     $('table').classList.toggle('forecast',isXP);
     document.title = (isXP ? t.xpTitle : t.title) + ' 2026 | CS2';
-    paint();
+    if (save) update(); else paint();
   }
 
   function makeChoices(id) {
@@ -278,7 +306,7 @@
   }
 
   function validBalance(value) {
-    return /^[0-9]*$/.test($('weekXP').value) && Number.isSafeInteger(value) && value>=0;
+    return /^[0-9]*$/.test($('weekXP').value) && Number.isSafeInteger(value) && value>=0 && value<=MAX_WEEK_XP;
   }
   function invalid(state) {
     if (!$('level').validity.valid) return t.badLevel;
@@ -297,9 +325,22 @@
   }
 
   function updateOptions() {
-    const key = $('mode').value || DEFAULT_MODE;
+    const key = $('mode').value || preferredMode;
     $('mode').innerHTML = results.map(r => `<option value="${r.mode.key}">${modeName(r.mode)}</option>`).join('');
-    $('mode').value = results.some(r=>r.mode.key===key) ? key : DEFAULT_MODE;
+    preferredMode = results.some(r=>r.mode.key===key) ? key : DEFAULT_MODE;
+    $('mode').value = preferredMode;
+  }
+
+  // Keep the text and layout in sync with the keystroke. Moving the controls
+  // on blur can drop a click between pointerdown and pointerup.
+  function paintWeek(weekXP) {
+    const {rate,stage,extra} = MedalCalc.weeklyProgress(weekBalance(weekXP));
+    $('currentRate').dataset.stage=String(stage);
+    $('overloadLine').hidden=stage!==3;
+    text('overloadCount','+'+fmt(extra)+' XP');
+    $('weekLimit').classList.toggle('reached',rate < 1);
+    text('limitText', weekXP >= MAX_WEEK_XP ? t.weekMax : rate < 1 ? t.afterLimit : t.beforeLimit);
+    text('currentRate',rate + '×');
   }
 
   function paint(notify = false) {
@@ -313,14 +354,8 @@
     $('showPlan').disabled = !!message;
     $('rewardBlock').hidden = !state.missions;
     $('overview').hidden = !!message;
-    $('table').hidden = !!message;
-    const {rate,stage,extra} = MedalCalc.weeklyProgress(state.weekXP);
-    $('currentRate').dataset.stage=String(stage);
-    $('overloadLine').hidden=stage!==3;
-    text('overloadCount','+'+fmt(extra)+' XP');
-    $('weekLimit').classList.toggle('reached',rate < 1);
-    text('limitText', rate < 1 ? t.afterLimit : t.beforeLimit);
-    text('currentRate',rate + '×');
+    $('table').closest('.compare').hidden = !!message;
+    paintWeek(state.weekXP);
     if (validBalance(state.weekXP)) meter.set(state.weekXP,notify);
     text('colCount', isXP || period === 'total' ? t.matches : period === 'week' ? t.countWeek : t.countDay);
     text('tip', isXP ? t.xpTip : period === 'total' ? t.tip : t.periods);
@@ -361,9 +396,12 @@
       }
       return '<bdi dir="'+(key==='matchesCount'?'rtl':'auto')+'">'+values[key]+'</bdi>';
     });
-    const summary = r.mode.type === 'hourly' ? t.hourlySummary : t.playSummary;
+    let summary = r.mode.type === 'hourly' ? t.hourlySummary : t.playSummary;
+    if (lang==='en' && cal.days===1) summary=summary.replace('{days} days','{days} day');
+    if (lang==='en' && r.count===1) summary=summary.replace('{count} matches','{count} match');
     box.innerHTML = '<div>' + describe(summary) + '</div>' +
-      '<div class="equation">' + describe(t.xpSummary) + '</div>';
+      '<div class="equation">' + describe(t.xpSummary) + '</div>' +
+      (r.medals>current ? '<div class="claim-note">'+t.claimNote+'</div>' : '');
   }
   function renderPlan() {
     const r = selected();
@@ -384,14 +422,16 @@
     const groups = hasSplit ? '<div class="phases">' +
       segment('before', t.beforeReduced,before,r.matchXP-extra) +
       segment('after',t.afterReduced,after,extra) + '</div>' : '';
-    const note = hasSplit ? t.splitNote : r.minutes ? t.normal : isXP ? t.noPlay : cal.missing ? t.covered : t.ready;
-    const days = lang==='ar' ? MedalFormat.arabicCount(cal.days,'day') : fmt(cal.days)+' '+t.daysUnit;
+    const note = hasSplit ? t.splitNote : r.minutes ? t.normal : isXP ? t.noPlay : t.ready;
+    const days = lang==='ar' ? MedalFormat.arabicCount(cal.days,'day') : fmt(cal.days)+' '+(lang==='en' && cal.days===1?'day':t.daysUnit);
     const legend = r.bands.map((b,i) => {
       const bandTime = lang === 'ar' ? duration(b.minutes) : timeCell(b.minutes);
       return `<div class="band" data-stage="${i}"><bdi dir="ltr">${b.rate}×</bdi><span>${bandTime}</span></div>`;
     }).join('');
-    $('projectionWarning').hidden = !r.impossible;
-    text('projectionWarning',r.impossible ? (results.every(row=>row.impossible) ? t.impossibleAll : t.theoretical) : '');
+    const covered = !isXP && cal.missing>0 && r.needed===0;
+    $('projectionWarning').hidden = !r.impossible && !covered;
+    text('projectionWarning',r.impossible ? (results.every(row=>row.impossible) ? t.impossibleAll : t.theoretical) :
+      covered ? t.covered : '');
     $('breakdown').innerHTML = `<div class="plan-label"><span class="caption"><span>${t.split}</span>${ask('split')}</span><span dir="${lang==='ar'?'rtl':'ltr'}">${days}</span></div>
       <div class="meter" aria-hidden="true">${span}</div><div class="legend">${legend}</div>`;
     const info = `<div class="plan-note">${icon('info')}<span dir="auto">${note}</span></div>`;
@@ -428,7 +468,7 @@
       const m = r.mode;
       const fast = !isXP && r.minutes && r.minutes === fastest && m.type !== 'hourly';
       const name = `<span class="mode">${icon(m.icon)}<bdi>${modeName(m)}</bdi>${fast ? '<small>' + t.fast + '</small>' : ''}</span>`;
-      const count = m.type === 'hourly' ? '—' : r.count > 0 && r.count * factor < 0.01 ? '&lt;0.01' : fmt(r.count * factor);
+      const count = m.type === 'hourly' ? '—' : r.count > 0 && r.count * factor < 0.01 ? '&lt;'+fmt(0.01) : fmt(r.count * factor);
       const last = isXP ? `<span style="color:${colors[r.medals]}">${t.medals[r.medals]}</span>` : timeCell(r.reduced);
       const value = isXP ? fmt(r.earned) : timeCell(r.minutes);
       return `<button class="row${r.impossible?' over':''}${m.key===selected().mode.key?' active-row':''}" data-index="${index}" title="${t.edit} · ${modeName(m)}">${name}<span dir="ltr" class="count">${count}</span><span class="time">${value}</span>${isXP ? '' : '<span class="time daily">'+timeCell(r.minutes/cal.days)+'</span>'}<span class="time secondary">${last}</span>${icon('right')}</button>`;
@@ -443,6 +483,47 @@
     $('dialog').showModal();
     $('dialog').scrollTop = 0;
   }
+  const projectURL = 'https://mrm7md30.github.io/CS2-Medal-Calculator/';
+  const coffeeURL = 'https://buymeacoffee.com/mrm7md30';
+  function supportProject() {
+    const nativeShare = typeof navigator.share === 'function';
+    const cup = $('coffee').querySelector('svg').outerHTML;
+    const share = nativeShare ? `<button class="record" id="shareSite" type="button">${icon('share')}<span>${t.shareSite}</span></button>` : '';
+    modal(cup + t.coffeeTitle, `<div class="coffee-body">
+      <p>${t.coffeeMessage}</p>
+      <a href="${coffeeURL}" target="_blank" rel="noopener noreferrer" class="primary">${cup}<span>${t.coffeeAction}</span></a>
+      <div class="share-actions">${share}
+        <button class="record" type="button" id="copyLink" aria-label="${t.copyLink}" title="${t.copyLink}">
+          ${icon('copy')}${nativeShare?'':'<span>'+t.copyLink+'</span>'}
+        </button>
+      </div>
+      <p id="shareFeedback" role="status"></p>
+      <input id="shareAddress" dir="ltr" class="input" aria-label="${t.copyLink}" value="${projectURL}" readonly hidden>
+    </div>`);
+    const address = $('shareAddress'), feedback = $('shareFeedback');
+    function manualCopy() {
+      if (!address.isConnected || !$('dialog').open) return;
+      feedback.textContent = t.copyManually;
+      address.hidden = false;
+      address.focus();
+      address.select();
+    }
+    $('copyLink').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(projectURL);
+        feedback.textContent = t.copied;
+        address.hidden = true;
+      } catch { manualCopy(); }
+    };
+    if (nativeShare) $('shareSite').onclick = async () => {
+      try {
+        await navigator.share({title:t.title+' 2026 | CS2', text:t.shareText, url:projectURL});
+      } catch (error) {
+        if (error.name !== 'AbortError') manualCopy();
+      }
+    };
+  }
+
   function help() {
     const sections = [[t.purposeHelp,t.usage],[t.logHelp,t.logGuide],[t.avgHelp,t.avgText],
       ['XP Overload · 0.175×',t.overloadNote],...t.helpSections].map(([title, body]) => `<h3>${title}</h3><p>${body}</p>`).join('');
@@ -488,7 +569,7 @@
       draft.value = +$('performance').value;
       if (!custom) draft.minutes = +$('lengthInput').value;
       const r = estimate(cal, draft, isXP ? +$('minutes').value : null);
-      const formula = draft.factor === 1 ? '' : `${fmt(draft.value)} × ${draft.factor} → `;
+      const formula = draft.factor === 1 ? '' : `${fmt(draft.value)} × ${fmt(draft.factor)} → `;
       let html = line(t.raw, `<bdi dir="ltr">${formula}${fmt(baseXP(draft))} XP</bdi>`);
       if (!custom) html += line(t.next, '<bdi dir="ltr">' + fmt(MedalCalc.nextXP(draft, cal.weeks[0].used)) + ' XP</bdi>');
       if (!custom) html += line(t.matches, fmt(r.count));
@@ -545,6 +626,7 @@
     }
     start = defaults.start = nextStart;
     if (changed) {
+      announcement = null;
       clearTimeout(weekTimer);
       weekTimer = null;
       $('weekXP').value = 0;
@@ -560,8 +642,9 @@
     paint(notify === true);
     const s = readState();
     if (invalid(s)) return;
+    if (!s.missions && !$('reward').validity.valid) s.reward=AVERAGE;
     try {
-      const data = {...s, log, week:activeWeek.id, custom:$('custom').checked,
+      const data = {...s, log, week:activeWeek.id, mode:preferredMode, isXP, period, custom:$('custom').checked,
         modes:modes.map(m => [m.value,m.minutes]), autoDate:s.start === start};
       localStorage.setItem(profileKey, JSON.stringify(data));
       canStore=true;
@@ -582,15 +665,23 @@
          s.current<0 || s.target>6 || s.target<=s.current || !validDate(s.start) || !validDate(s.end)) return;
       current=s.current;
       target=s.target;
-      for (const key of Object.keys(defaults)) $(key).value=s[key] ?? defaults[key];
+      const inRange = (v, min, max) => Number.isInteger(v) && v>=min && v<=max;
+      for (const [key,hi] of Object.entries({level:40,xp:4999,minutes:1440,reward:5000})) {
+        const v=s[key];
+        $(key).value = inRange(v,key==='level'?1:0,hi) ? v : defaults[key];
+      }
+      isXP=s.isXP===true;
+      period=['total','day','week'].includes(s.period) ? s.period : 'total';
+      preferredMode=MODES.some(m=>m.key===s.mode) ? s.mode : DEFAULT_MODE;
+      $('end').value=s.end;
       // The start date is intentionally fresh on every visit, even after a custom preview.
       $('start').value=start;
       if (s.end<start) $('end').value=defaults.end;
       const oldWeek = s.week || (s.autoDate ? weekOf(s.start) : activeWeek.id);
-      $('weekXP').value = oldWeek !== activeWeek.id ? 0 : MedalCalc.weeklyProgress(s.weekXP).xp;
+      $('weekXP').value = oldWeek !== activeWeek.id ? 0 : weekBalance(s.weekXP);
       if (Array.isArray(s.log)) log = s.log.filter(validEntry);
-      $('missions').checked=!!s.missions;
-      $('custom').checked=!!s.custom;
+      $('missions').checked=s.missions!==false;
+      $('custom').checked=s.custom===true;
       modes.forEach((m,i)=>{
         const pair=s.modes?.[i];
         if(!Array.isArray(pair))return;
@@ -607,11 +698,12 @@
     return {level,xp,weekXP};
   }
   function applyProgress(values) {
-    for (const id of ['level','xp','weekXP']) $(id).value = values[id];
+    for (const id of ['level','xp','weekXP']) $(id).value = id==='weekXP' ? weekBalance(values[id]) : values[id];
   }
   function canUndo(entry) {
     return entry && entry.week === MedalCalc.matchWeek().id && entry.current === current &&
-      Object.entries(snapshot()).every(([key,v]) => entry.after[key] === v);
+      Object.entries(snapshot()).every(([key,v]) =>
+        (key==='weekXP' ? weekBalance(entry.after[key]) : entry.after[key]) === v);
   }
   function showHistory() {
     const last = log[0];
@@ -649,9 +741,9 @@
     modal(icon('plus')+t.log,`<form id="entryForm" class="editor">
       <div class="profile-card">
         <p>${t.checkProfile}</p>
-        ${line(t.level, '<bdi dir="ltr">'+before.level+' · '+fmt(before.xp)+' / 5,000 XP</bdi>')}
+        ${line(t.level, '<bdi dir="ltr">'+before.level+' · '+fmt(before.xp)+' / '+fmt(MedalCalc.LEVEL)+' XP</bdi>')}
         ${line(t.thisWeek, '<bdi dir="ltr">'+fmt(before.weekXP)+' XP · '+startRate+'×</bdi>')}
-        ${until ? line(t.toLimit, '<bdi dir="ltr">'+fmt(until)+' XP</bdi>') : line('XP Overload','17.5%')}
+        ${until ? line(t.toLimit, '<bdi dir="ltr">'+fmt(until)+' XP</bdi>') : line('XP Overload',lang==='tr'?'%17,5':'17.5%')}
         ${line(t.nextReset, '<bdi>'+resetAt+'</bdi>')}
       </div>
       <label class="field"><span>${t.mode}</span><select class="input" id="played" dir="ltr">${options}</select></label>
@@ -678,9 +770,10 @@
       if (!Number.isSafeInteger(before.weekXP+amount)) { text('projection', t.badWeek); return; }
       after = MedalCalc.recordMatch(before,amount);
       $('projection').innerHTML = line(t.earnedNow,'<bdi dir="ltr">'+(estimated?'≈ ':'')+'+'+fmt(amount)+' XP</bdi>') +
-        line(t.progress,'<bdi dir="ltr">'+after.level+' · '+fmt(after.xp)+' / 5,000 XP</bdi>') +
+        line(t.progress,'<bdi dir="ltr">'+after.level+' · '+fmt(after.xp)+' / '+fmt(MedalCalc.LEVEL)+' XP</bdi>') +
         line(t.thisWeek,'<bdi dir="ltr">'+fmt(after.weekXP)+' XP · '+MedalCalc.weeklyProgress(after.weekXP).rate+'×</bdi>') +
-        (after.level === 40 ? '<p>'+t.maxRank+'</p>' : '');
+        (after.weekXP===MAX_WEEK_XP ? '<p dir="auto">'+t.weekMax+'</p>' : '') +
+        (after.level === 40 ? '<p dir="auto">'+t.maxRank+'</p>' : '');
       $('commit').disabled = false;
     }
     function method(useScore) {
@@ -722,7 +815,8 @@
     try {
       const result = MedalCalc.recordMatch(entry.before,entry.amount);
       return Object.entries(result).every(([key,v])=>v===entry.after[key] ||
-        (key==='weekXP' && v > MedalCalc.WEEK_CAP && entry.after[key]===MedalCalc.WEEK_CAP));
+        (key==='weekXP' && v > MedalCalc.WEEK_CAP && entry.after[key]===MedalCalc.WEEK_CAP) ||
+        (key==='weekXP' && v===MAX_WEEK_XP && entry.after[key]===entry.before.weekXP+entry.amount));
     } catch { return false; }
   }
 
@@ -753,7 +847,8 @@
     dateMenus('end');
     $('custom').checked = $('advanced').open = $('phaseDetails').open = false;
     $('missions').checked = true;
-    $('mode').value = DEFAULT_MODE;
+    preferredMode = DEFAULT_MODE;
+    $('mode').value = preferredMode;
     clock(true);
     update();
     $('reset').focus({preventScroll:true});
@@ -779,13 +874,42 @@
   $('medalTab').onclick = () => changeTab(false);
   $('xpTab').onclick = () => changeTab(true);
   $('help').onclick = help;
+  $('coffee').onclick = supportProject;
+  // On narrow screens the floating cup may land on the last medal or a field.
+  // Yield to controls underneath it, including after the layout changes height.
+  const cup = $('coffee');
+  let cupFrame;
+  function placeCup() {
+    if (cupFrame) return;
+    cupFrame = requestAnimationFrame(()=>{
+      cupFrame = null;
+      const rect = cup.getBoundingClientRect();
+      const panel = $('results').closest('.layout');
+      let overlap = false;
+      if (rect.left < panel.getBoundingClientRect().right && !document.querySelector('dialog[open]')) {
+        const at = (x,y)=>document.elementsFromPoint(x,y).some(el=>
+          el!==cup && !cup.contains(el) && el.closest('button, input, select, summary, .input, .log-actions, .switch, .table, .stats, .phase-details, .reset-card, .medals'));
+        const x=rect.left+rect.width/2, y=rect.top+rect.height/2;
+        overlap = [[0,0],[-18,0],[0,-19],[0,19],[16,0]].some(([dx,dy])=>at(x+dx,y+dy));
+      }
+      cup.classList.toggle('yield-control',overlap);
+    });
+  }
+  window.addEventListener('scroll',placeCup,{passive:true});
+  window.addEventListener('resize',placeCup);
+  $('dialog').addEventListener('close',placeCup);
+  if (window.ResizeObserver) new ResizeObserver(placeCup).observe(document.body);
+  placeCup();
   $('switchTab').onclick = () => changeTab(!isXP);
   $('ring').onclick = $('logMatch').onclick = logDialog;
   $('history').onclick = showHistory;
   $('missionLink').onclick = showMission;
   window.addEventListener('focus',()=>resumeClock());
   window.addEventListener('pageshow',()=>resumeClock());
-  document.addEventListener('visibilitychange',()=>resumeClock());
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) flushBalance(); else resumeClock();
+  });
+  window.addEventListener('pagehide',flushBalance);
   $('close').onclick = () => $('dialog').close();
   $('dialog').onclick = e => { if (e.target === $('dialog')) $('dialog').close(); };
   $('reset').onclick = () => log.length ? resetOptions($('resetOptions').hidden) : reset();
@@ -817,16 +941,27 @@
   all('.fields input').forEach(el => el.addEventListener('input', () => {
     text('lastChange','');
     if (el.id !== 'weekXP') { update(); return; }
-    const normalized = normalizeDigits(el.value);
+    let normalized = normalizeDigits(el.value);
+    if (/^\d+$/.test(normalized)) {
+      normalized=normalized.replace(/^0+(?=\d)/,'');
+      if (normalized.length>5 || +normalized>MAX_WEEK_XP) normalized=String(MAX_WEEK_XP);
+    }
     if (normalized !== el.value) {
       const cursor = el.selectionStart;
       el.value = normalized;
       if (cursor !== null) el.setSelectionRange?.(cursor, cursor);
     }
+    paintWeek(+el.value);
     meter.unlock();
     clearTimeout(weekTimer);
     weekTimer = setTimeout(() => { weekTimer = null; update(true); }, 320);
   }));
+  function flushBalance() {
+    if (!weekTimer) return;
+    clearTimeout(weekTimer);
+    weekTimer = null;
+    update();
+  }
   function finishBalance() {
     if (!$('weekXP').value) $('weekXP').value = '0';
     if (!weekTimer) return;
@@ -843,7 +978,7 @@
     $('level').value = Math.max(1, Math.min(40, (+$('level').value || 1) + +btn.dataset.step));
     update();
   });
-  all('[data-period]').forEach(btn => btn.onclick = () => { period = btn.dataset.period; paint(); });
+  all('[data-period]').forEach(btn => btn.onclick = () => { period = btn.dataset.period; update(); });
   $('rows').onclick = e => {
     const row = e.target.closest('[data-index]');
     if (row) editor(results[+row.dataset.index].mode);

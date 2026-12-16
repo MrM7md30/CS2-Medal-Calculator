@@ -3,7 +3,9 @@
 // Keep the interface layout independent of text direction. Each time value is
 // a complete phrase in the active language or an explicitly labelled H:MM cell.
 (function(root) {
-  const number = n => n.toLocaleString('en-US', {maximumFractionDigits:2});
+  const enNumbers = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+  const trNumbers = new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
+  const number = (n,lang) => (lang==='tr' ? trNumbers : enNumbers).format(n);
   const two = n => String(n).padStart(2,'0');
   const forms = {
     hour:['ساعة','ساعتان','ساعات'],
@@ -26,7 +28,7 @@
       const mins = m || !h ? arabicCount(m,'minute') : '';
       return [hours,mins].filter(Boolean).join(' و');
     }
-    return [h ? number(h)+(lang==='tr'?' sa':' h') : '',
+    return [h ? number(h,lang)+(lang==='tr'?' sa':' h') : '',
       m || !h ? m+(lang==='tr'?' dk':' min') : ''].filter(Boolean).join(' ');
   }
   // Units and digits are independent flex items. Browser bidi resolution can
@@ -39,7 +41,7 @@
     const part=(amount,key) => {
       const unit=ar ? forms[key][amount>=3 && amount<=10 ? 2 : 0]
         : key==='hour' ? (lang==='tr'?'sa':'h') : (lang==='tr'?'dk':'min');
-      return `<span class="measure" dir="${dir}"><bdi dir="ltr">${number(amount)}</bdi> <span>${unit}</span></span>`;
+      return `<span class="measure" dir="${dir}"><bdi dir="ltr">${number(amount,lang)}</bdi> <span>${unit}</span></span>`;
     };
     const parts=[];
     if (h) parts.push(part(h,'hour'));
@@ -60,6 +62,10 @@
     const seconds = Math.max(0,Math.ceil((next-now)/1000));
     return [Math.floor(seconds/86400),Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60].map(two);
   }
+  function lastDay(next,now=Date.now()) {
+    const left=next-now;
+    return left>0 && left<=86400000;
+  }
   function localDay(now=new Date()) {
     return [now.getFullYear(), two(now.getMonth()+1), two(now.getDate())].join('-');
   }
@@ -71,7 +77,7 @@
       calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',hour:'2-digit',minute:'2-digit',...options
     }).format(new Date(stamp));
   }
-  const api = {number,arabicCount,duration,durationHTML,compactTime,splitTime,countdown,localDay,seasonDate,localTime};
+  const api = {number,arabicCount,duration,durationHTML,compactTime,splitTime,countdown,lastDay,localDay,seasonDate,localTime};
   if (typeof module==='object' && module.exports) module.exports = api;
   else root.MedalFormat=api;
 })(globalThis);

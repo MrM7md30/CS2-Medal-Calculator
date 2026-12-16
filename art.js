@@ -1,6 +1,8 @@
 'use strict';
 
 const paths = {
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5V4a1 1 0 0 0-1-1H6a3 3 0 0 0-3 3v8a1 1 0 0 0 1 1h1"/>',
   medal: '<path d="M12 3 15 4l3 .4 1.3 2.7L21 10l-1.7 2.9-1.3 2.6-3 .5-3 1-3-1-3-.5-1.3-2.6L3 10l1.7-2.9L6 4.4 9 4Z"/><path d="m7 16-1 6 6-2 6 2-1-6"/><path d="m12 6 1.2 2.3 2.6.4-1.9 1.9.4 2.6-2.3-1.3-2.3 1.3.4-2.6-1.9-1.9 2.6-.4Z" fill="currentColor" stroke="none"/>',
   bolt: '<path d="M13.6 2 4 14h7l-1 8L20 9.5h-7.4Z"/>',
   help: '<circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.6 2.5C12 12.5 12 13 12 14m0 3h.01"/>',

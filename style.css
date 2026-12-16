@@ -168,6 +168,8 @@ option{background:var(--panel);color:var(--text)}
 #countdown span+span:before{content:":";position:absolute;left:-6px;top:2px;color:var(--rim);font-weight:700}
 #countdown b{display:flex;justify-content:center;overflow:hidden;font:700 1.55rem/1.15 Barlow,sans-serif;color:var(--warm);font-variant-numeric:tabular-nums}
 #countdown b i{width:.52em;display:inline-block;font-style:normal}
+#countdown b,#countdown small{transition:color .4s}
+#countdown.last-day #clockDays,#countdown.last-day #clockDays+small{color:var(--red)}
 #countdown b i.tick{animation:timerStep .29s cubic-bezier(.18,.8,.25,1)}
 @keyframes timerStep{
   from{transform:translateY(-34%) skewX(-9deg);opacity:.72;filter:brightness(1.35)}
@@ -185,7 +187,10 @@ option{background:var(--panel);color:var(--text)}
 #missionLink:focus-visible{border-radius:6px}
 #countdown small{font-size:.81rem;color:var(--quiet);display:block}
 #seasonNotice{margin:18px auto 0;color:var(--warm);font-size:.9rem}
-.mission-dialog .record{display:block;width:fit-content;padding:10px 15px}
+#missionLink,#missionLink bdi,.reset-info{min-width:0}
+#missionLink{max-width:190px}
+#missionLink bdi,.mission-dialog strong{overflow-wrap:anywhere}
+#missionLink .icon{flex:none}
 .layout{display:grid;grid-template-columns:minmax(400px,38%) minmax(0,1fr);align-items:start;gap:22px;margin-top:24px}
 .panel,dialog{border-radius:var(--radius);background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow),inset 0 1px var(--glow);min-width:0}
 .panel-title{padding:18px var(--pad);min-height:78px;flex-flow:row wrap;justify-content:space-between;border-bottom:1px solid var(--line)}
@@ -323,6 +328,7 @@ summary:hover{color:var(--gold)}
 .warning,#forecastInfo{margin:0 var(--pad) 18px;border-radius:10px;background:var(--wash);padding:11px 16px;color:var(--sub)}
 .warning{background:color-mix(in srgb,var(--red) 7%,transparent);color:var(--red)}
 #forecastInfo{line-height:1.95}
+.claim-note{margin-top:.45em;border-top:1px solid var(--line);padding-top:.45em;color:var(--sub)}
 #forecastInfo bdi,#forecastInfo .measure{font-weight:700;color:var(--warm)}
 #breakdown{margin:0 var(--pad);padding-block:20px;border-top:1px solid var(--line)}
 .plan-label{margin-bottom:14px}
@@ -393,7 +399,7 @@ dialog{color:var(--text);padding:0;width:min(510px,calc(100% - 28px));max-height
 dialog[open]{animation:enter .22s ease-out}
 @keyframes enter{from{opacity:0;transform:translateY(6px)}}
 dialog:has(.week-body),dialog:has(.help-body:not(.short)){width:min(680px,calc(100% - 28px))}
-dialog::backdrop{background:#030405a8;backdrop-filter:blur(9px)}
+dialog::backdrop{background:#030405a8;-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
 dialog>.panel-title{position:sticky;top:0;z-index:2;background:var(--panel);padding-block:14px;min-height:67px}
 #modalBody{padding:var(--pad)}
 #modalBody p{color:var(--sub);line-height:1.8;font-size:.95rem}
@@ -426,6 +432,45 @@ footer.wrap{border-top:1px solid var(--line);margin-top:35px;padding:24px 0 42px
 footer>span{width:100%;text-align:left;color:var(--quiet);font-size:.82rem}
 .support a{color:var(--sub)}
 
+/* Optional support */
+#coffee{
+  position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:20;
+  padding:0;width:50px;height:50px;min-height:0;border-radius:50%;
+  box-shadow:0 6px 18px #0003,0 0 0 4px color-mix(in srgb,var(--panel) 65%,transparent),inset 0 1px 0 #fff6
+}
+#coffee.yield-control:not(:focus-visible){opacity:0;pointer-events:none}
+#coffee:hover{transform:translateY(-3px)}
+#coffee:active{transform:scale(.95)}
+.cup{width:25px;height:25px;flex:none}
+#coffee .steam{transform-origin:center;transition:transform .32s}
+#coffee:is(:hover,:focus-visible) .steam{transform:translateY(-1px)}
+#dialog:has(.coffee-body){width:min(430px,calc(100% - 28px))}
+#dialog:has(.coffee-body) h2 .cup{color:var(--gold)}
+.coffee-body{display:grid;gap:15px}
+#modalBody .coffee-body p{font-size:1rem;line-height:1.85}
+.coffee-body .primary,.coffee-body .record{display:flex;justify-content:center;align-items:center;gap:9px;font-weight:700;width:100%}
+.coffee-body .primary:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.coffee-body .cup{width:20px;height:20px}
+.share-actions{display:flex;gap:9px}
+.share-actions .record+button{width:46px;padding:0;flex:none}
+#shareFeedback:not(:empty){color:var(--green);font-size:.9rem}
+#shareFeedback:empty{display:none}
+#shareAddress{width:100%;font-weight:400;font-size:.9rem}
+footer .ai-note{line-height:1.65}
+footer.wrap{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+@media(max-width:1360px){
+  #coffee{width:44px;height:44px;right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom))}
+  #coffee .cup{width:22px;height:22px}
+  .fields,.results,footer.wrap{scroll-margin-bottom:72px}
+  :is(input,select,button,summary):focus{scroll-margin-block:76px}
+}
+@media(max-width:710px){
+  body:has(input:is([type=number],[type=text]):focus) #coffee{visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+  #coffee:enabled:hover,#coffee:active,#coffee:is(:hover,:focus-visible) .steam{transform:none}
+}
+
 /* Keep the shape of the comparison and the order of settings stable on small screens. */
 @container (max-width:630px){
   .stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:18px;padding-block:21px 17px}
@@ -447,7 +492,7 @@ footer>span{width:100%;text-align:left;color:var(--quiet);font-size:.82rem}
   .overview .panel-title,.compare .panel-title{gap:10px}
   .panel-title h2{font-size:.97rem}
   .mode-tools{gap:6px}
-  .pick-mode select{font-size:.83rem;max-width:125px;padding:0 5px}
+  .pick-mode select{font-size:.9rem;max-width:135px;padding:0 5px}
   #editMode{width:31px;margin-left:4px}
   .period button{font-size:.8rem;padding:3px 8px}
   .row .mode .icon,.row>.icon{display:none}
@@ -609,11 +654,14 @@ footer>span{width:100%;text-align:left;color:var(--quiet);font-size:.82rem}
   .input.stepper{padding-inline:0;gap:0}
   .input.date{gap:3px;padding-inline:5px;font-size:.93rem}
   .date select+select{padding-left:1px}
+  .input.date select:first-child{flex-basis:34px}
+  .input.date select+select{padding-right:11px}
+  .log-actions{flex-wrap:wrap}
+  #history{min-height:38px}
   .date>span{font-size:.71rem}
   .brief{padding:14px}
   .explanation{flex-direction:column;gap:4px;text-align:center}
   .explanation #purpose{font-size:.84rem}
-  .date select:first-child{flex-basis:34px}
   #countdown{gap:3px}
   #countdown span{width:35px}
   .reset-info{font-size:.82rem}
@@ -632,10 +680,6 @@ footer>span{width:100%;text-align:left;color:var(--quiet);font-size:.82rem}
   :root{--pad:13px}
   .wrap{width:calc(100% - 16px)}
   .soc a{padding:6px;font-size:10px}
-  .reset-card{display:grid;gap:8px}
-  .reset-info{display:grid;grid-template-columns:1fr auto;justify-content:space-between}
-  #missionLink{justify-self:center}
-  #countdown span{width:25%}
   .date>span,.log-actions #history i{display:none}
   .date select+select{padding-right:10px}
   .date select:first-child{flex-basis:34px}
@@ -652,4 +696,22 @@ footer>span{width:100%;text-align:left;color:var(--quiet);font-size:.82rem}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .shine,.stars,#sparks{display:none}
+}
+
+/* Keep controls readable on phone keyboards in both orientations. */
+@media(max-width:970px), (pointer:coarse){
+  #mode,.input input,.input.date select,select.input,.language select{font-size:16px}
+  #mode{max-width:145px}
+  .date select+select{height:100%}
+  .ask:after{inset:-8px}
+  #editMode{min-height:36px}
+  .scrollable{overscroll-behavior-x:contain}
+}
+@media(max-width:380px){
+  .overview .panel-title{gap:9px}
+  .overview .mode-tools{margin-left:auto}
+  .reset-card{display:grid;gap:8px}
+  .reset-info{display:grid;grid-template-columns:1fr auto;justify-content:space-between}
+  #missionLink{justify-self:center}
+  #countdown span{width:25%}
 }

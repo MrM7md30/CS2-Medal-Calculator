@@ -193,7 +193,7 @@ test('live reset follows Pacific daylight time and leaves older matches in the p
     assert.equal(matchWeek(when).id,stamp.slice(0,10));
   }
 });
-test('overload keeps full weekly balance while forecasts depend on the rate only',()=>{
+test('the site caps recorded weekly XP separately from the overload rate',()=>{
   for (const amount of [11166,11167,12500,99999,100000,100000000,Number.MAX_SAFE_INTEGER-9999]) {
     for (const mode of MODES) {
       const start='2026-12-15', end='2026-12-22';
@@ -202,7 +202,7 @@ test('overload keeps full weekly balance while forecasts depend on the rate only
       assert.deepEqual(estimate(over,mode,120),estimate(cap,mode,120));
       assert.equal(estimate(over,mode).count,estimate(cap,mode).count);
     }
-    assert.equal(recordMatch({level:21,xp:380,weekXP:amount},50).weekXP,amount+50);
+    assert.deepEqual(recordMatch({level:21,xp:380,weekXP:amount},50),{level:21,xp:430,weekXP:Math.min(25000,amount+50)});
   }
 });
 test('two hours per day on average in Competitive for one full reset cycle',()=>{
@@ -245,5 +245,29 @@ test('planned missions reflect actual active weeks and keep inverse plans attain
         assert.ok(before.earned < cal.missing);
       }
     }
+  }
+});
+test('the 25,000 counter limit never discards match XP from the player level',()=>{
+  const {weekBalance,MAX_WEEK_XP}=require('../calculator');
+  assert.equal(MAX_WEEK_XP,25000);
+  assert.equal(WEEK_CAP,11166);
+  for(const amount of [24949,24950,24999,25000,900000]) {
+    const after=recordMatch({level:14,xp:4990,weekXP:weekBalance(amount)},50);
+    assert.deepEqual(after,{level:15,xp:40,weekXP:Math.min(amount+50,25000)});
+    assert.equal(weeklyProgress(after.weekXP).rate,.175);
+  }
+  assert.equal(weeklyProgress(weekBalance(500000)).extra,13834);
+});
+test('saved weekly balances are normalized before use',()=>{
+  const {weekBalance}=require('../calculator');
+  for(const value of [-1,0.5,'',NaN,Infinity,undefined,'a'])assert.equal(weekBalance(value),0);
+  assert.equal(weekBalance('25001'),25000);
+  assert.equal(weekBalance('11166'),11166);
+  assert.equal(weekBalance(0),0);
+});
+
+test('only complete, ordered medal paths enter the search for a play plan',()=>{
+  for (const change of [{target:NaN},{current:1.5},{current:-1},{target:7},{target:0},{current:3,target:3},{current:4,target:3}]) {
+    assert.throws(()=>plan(change),RangeError);
   }
 });

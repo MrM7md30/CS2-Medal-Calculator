@@ -17,42 +17,36 @@
     { key: 'custom', name: 'Custom', icon: 'settings', type: 'hourly', factor: 1, value: 720, max: 9999, minutes: 60 }
   ];
 
-  // Wednesday reset IDs, starting 2025-12-31. The bundled calendar covers every
-  // partial and full week of the 2026 season. Dates use the same key as matchWeek.
-  const MISSION_CALENDAR = [
-    'Train', 'DM120', 'Overpass', 'Office', 'DM40', 'Anubis', 'Vertigo', 'DM80',
-    'Train', 'DM120', 'Overpass', 'Office', 'DM40', 'Anubis', 'Vertigo', 'DM80',
-    'Train', 'DM120', 'Cache', 'Office', 'DM40', 'Anubis', 'Vertigo', 'DM80',
-    'Train', 'DM120', 'Cache', 'Office', 'DM40', 'Anubis', 'Vertigo', 'DM80',
-    'Train', 'DM120', 'Cache', 'Office', 'DM40', 'Anubis', 'Vertigo', 'Rush',
-    'Train', 'DM120', 'Cache', 'Office', 'DM40', 'Anubis', 'Vertigo', 'Rush',
-    'Cobblestone', 'DM120', 'Cache', 'Office', 'DM40', 'Anubis'
-  ];
-  const missionTypes = {
-    competitive: ['Competitive', 'roundWins', [5,11,18], [300,350,400]],
-    DM40: ['Deathmatch', 'dmPoints', [20,30,40], [250,150,150]],
-    DM80: ['Deathmatch', 'dmPoints', [40,60,80], [300,150,150]],
-    DM120: ['Deathmatch', 'dmPoints', [40,80,120], [200,200,200]],
-    Rush: ['Rush', 'matchWins', [1,2,3], [250,250,250]]
-  };
-  function missionForWeek(id) {
-    const index = (isoDay(id) - isoDay('2025-12-31')) / 7;
-    const key = MISSION_CALENDAR[index];
-    if (!key || !Number.isInteger(index) || toISO(isoDay(id)) !== id) return null;
-    const map = Object.hasOwn(missionTypes,key) ? '' : key;
-    const [mode,objective,goals,payouts] = missionTypes[map ? 'competitive' : key];
-    return {id,mode,map,objective,goals,payouts,total:payouts.reduce((n,x)=>n+x,0),
-      projected:id>'2026-12-16'};
+  // An optional announcement is separate from the forecast and never gives XP.
+  // Only the active Wednesday (UTC) may appear. Ignore incomplete or stale files.
+  function missionForWeek(id, data) {
+    if (!data || data.week !== id || !/^2026-\d{2}-\d{2}$/.test(id)) return null;
+    const date = Date.parse(id+'T00:00:00Z');
+    if (new Date(date).getUTCDay() !== 3 || toISO(date/DAY)!==id) return null;
+    const {mode,map='',objective='roundWins',goals=[],payouts=[]} = data;
+    const label = s => typeof s==='string' && /^[a-zA-Z0-9 _.'-]{1,24}$/.test(s) && s.trim().length>0;
+    if (!label(mode) || (map!=='' && !label(map)) ||
+        !['roundWins','dmPoints','matchWins'].includes(objective) ||
+        !Array.isArray(goals) || !Array.isArray(payouts) || goals.length!==payouts.length ||
+        goals.length>6 || goals.some((n,i)=>!Number.isInteger(n) || n<=0 || n>99999 || (i>0 && n<=goals[i-1])) ||
+        payouts.some(n=>!Number.isInteger(n) || n<=0 || n>5000)) return null;
+    return {id,mode:mode.trim(),map:map.trim(),objective,goals,payouts,total:payouts.reduce((n,x)=>n+x,0)};
   }
 
-  // Completed mission payouts from 7 Jan through 9 Dec 2026. One entry per reset.
-  const MISSION_HISTORY = MISSION_CALENDAR.slice(1,50).map(key=>{
-    const payouts=(missionTypes[key] || missionTypes.competitive)[3];
-    return payouts.reduce((sum,v)=>sum+v,0);
-  });
+  // Historical payouts, Jan 7 – Dec 9, 2026. No assumed future map rotation.
+  const MISSION_HISTORY = [
+    600,1050,1050,550,1050,1050,600,1050,600,1050,1050,550,1050,1050,600,1050,
+    600,1050,1050,550,1050,1050,600,1050,600,1050,1050,550,1050,1050,600,1050,
+    600,1050,1050,550,1050,1050,750,1050,600,1050,1050,550,1050,1050,750,1050,600
+  ];
   const AVERAGE = Math.round(MISSION_HISTORY.reduce((a,b) => a+b, 0) / MISSION_HISTORY.length);
   const RATES = [4, 2, 1, 0.175];
   const WEEK_CAP = 11166; // XP Overload threshold, never a limit on earned XP
+  const MAX_WEEK_XP = 25000; // Display & profile limit only, independent of the game multiplier.
+  function weekBalance(value) {
+    const amount = Number(value);
+    return Number.isSafeInteger(amount) ? Math.min(MAX_WEEK_XP,Math.max(0,amount)) : 0;
+  }
   const STAGES = [4500, 7500, WEEK_CAP];
   const LIMITS = [1125, 2625, 6291, Infinity]; // cumulative base XP
   // Approximate the live reset at Tuesday 18:00 Pacific (01:00 or 02:00 UTC).
@@ -64,7 +58,7 @@
     let day = Math.floor(now / DAY) - ((new Date(now).getUTCDay()+4)%7);
     const instant = d => {
       const twoUTC = d*DAY + 7200000;
-      return twoUTC - (Number(pacificHour.format(twoUTC))-18)*3600000;
+      return twoUTC - (Number(pacificHour.formatToParts(twoUTC).find(p=>p.type==='hour').value)-18)*3600000;
     };
     if (now < instant(day)) day -= 7;
     return { id: toISO(day), next: instant(day+7) };
@@ -75,8 +69,8 @@
     return { xp, extra: Math.max(0,xp-WEEK_CAP), fill: Math.min(xp, WEEK_CAP), stage, rate: RATES[stage], left: Math.max(0,(STAGES[stage] ?? WEEK_CAP) - xp) };
   }
 
-  // A recorded payout already includes the in-game multiplier. Saturate only the
-  // week meter. Rank 40 requires a manual medal claim before starting a new rank.
+  // A recorded payout already includes the in-game multiplier. Cap only
+  // the weekly counter. The full amount still goes to the level and history. Rank 40 requires a manual medal claim before starting a new rank.
   function recordMatch({level, xp, weekXP}, amount) {
     if (![level,xp,weekXP,amount].every(Number.isSafeInteger) || level < 1 || level >= 40 ||
         xp < 0 || xp >= LEVEL || weekXP < 0 || !Number.isSafeInteger(weekXP + amount) || amount < 1 || amount > WEEK_CAP) {
@@ -86,7 +80,7 @@
     return {
       level: Math.min(40, 1 + Math.floor(total / LEVEL)),
       xp: total >= MEDAL ? 0 : total % LEVEL,
-      weekXP: weekXP + amount
+      weekXP: weekBalance(weekXP + amount)
     };
   }
 
@@ -126,7 +120,9 @@
     if (!Number.isInteger(days) || state.start !== toISO(first) || state.end !== toISO(last) || days < 1 || first < isoDay('2026-01-01') || last > isoDay('2026-12-31')) {
       throw new RangeError('Invalid medal calendar');
     }
-    if (!Number.isSafeInteger(state.weekXP ?? 0) || state.weekXP < 0 ||
+    if (!Number.isInteger(state.current) || !Number.isInteger(state.target) ||
+        state.current<0 || state.target>6 || state.current>=state.target ||
+        !Number.isSafeInteger(state.weekXP ?? 0) || state.weekXP < 0 ||
         !Number.isInteger(state.level) || state.level < 1 || state.level > 40 ||
         !Number.isInteger(state.xp) || state.xp < 0 || state.xp >= LEVEL ||
         (state.missions && (!Number.isInteger(state.reward ?? AVERAGE) || state.reward < 0 || state.reward > 5000))) {
@@ -248,7 +244,7 @@
     return dates;
   }
 
-  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, fromBase, toBase, calendar, estimate, milestones, weekCount };
+  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, fromBase, toBase, calendar, estimate, milestones, weekCount };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MedalCalc = api;
 })(globalThis);

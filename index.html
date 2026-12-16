@@ -2,6 +2,8 @@
 <html lang="ar" dir="ltr">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0a0b0d">
   <title>حاسبة ميدالية الخدمة 2026 | CS2</title>
@@ -9,13 +11,13 @@
   <link rel="icon" href="assets/medal-2026-1.png">
   <link rel="preload" href="assets/PlexRegular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" as="image" href="assets/steam-hero.jpg">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="calculator.js"></script>
-  <script defer src="art.js"></script>
-  <script defer src="languages.js"></script>
-  <script defer src="format.js"></script>
-  <script defer src="weekly.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css?v=1.1.0">
+  <script defer src="calculator.js?v=1.1.0"></script>
+  <script defer src="art.js?v=1.1.0"></script>
+  <script defer src="languages.js?v=1.1.0"></script>
+  <script defer src="format.js?v=1.1.0"></script>
+  <script defer src="weekly.js?v=1.1.0"></script>
+  <script defer src="app.js?v=1.1.0"></script>
 </head>
 <body>
 <header class="topbar">
@@ -136,7 +138,7 @@
             </span>
           </div>
           <div class="field"><span class="caption"><label for="xp" data-t="xp"></label><button class="ask" type="button" data-hint="xp">?</button></span>
-            <span class="input" dir="ltr"><input type="number" id="xp" inputmode="numeric" min="0" max="4999" value="0" required><span class="suffix">/ 5,000</span></span>
+            <span class="input" dir="ltr"><input type="number" id="xp" inputmode="numeric" min="0" max="4999" value="0" required><span class="suffix" id="levelMax">/ 5,000</span></span>
           </div>
         </div>
         <div class="pair">
@@ -156,7 +158,7 @@
         <div class="weekly-input">
           <div class="field">
             <div class="label"><span class="caption"><label for="weekXP" data-t="weekXP"></label><button class="ask" type="button" data-hint="weekXP">?</button></span><output id="currentRate" dir="ltr"></output></div>
-            <div class="input" dir="ltr"><input type="text" inputmode="numeric" autocomplete="off" id="weekXP" value="0" pattern="[0-9]*" placeholder="0" aria-describedby="weekHint limitText"><span class="suffix">XP</span></div>
+            <div class="input" dir="ltr"><input type="text" inputmode="numeric" autocomplete="off" id="weekXP" value="0" pattern="[0-9]{1,5}" placeholder="0" aria-describedby="weekHint limitText"><span class="suffix" id="weekMax">/ 25,000 XP</span></div>
             <small id="weekHint" data-t="weekHint"></small>
             <div id="overloadLine" hidden><span data-t="overLabel"></span><b id="overloadCount" dir="ltr"></b></div>
             <div class="limit-hint" id="weekLimit"><i data-icon="bolt"></i><span id="limitText"></span></div>
@@ -232,7 +234,15 @@
   <div class="copyright"><bdi>© 2026 MrM7md30</bdi> <span data-t="rights"></span></div>
   <div class="support"><a href="https://github.com/MrM7md30/CS2-Medal-Calculator/issues" target="_blank" rel="noopener noreferrer" data-t="bug"></a><span>·</span><a href="https://discord.gg/a72ZNMnSnG" target="_blank" rel="noopener noreferrer" data-t="support"></a></div>
   <span data-t="disclaimer"></span>
+  <span class="ai-note" data-t="aiNote"></span>
 </footer>
+
+<button type="button" id="coffee" class="primary" data-label="coffee" aria-haspopup="dialog" aria-controls="dialog">
+  <svg class="cup" aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 11h16v4a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7zM20 12h2a3.2 3.2 0 1 1 0 6.4h-2.6M3 25h19"/>
+    <g class="steam"><path d="M8 8c1.9-2.1-1.8-2.7 0-5M12 7.7c1.9-2.1-1.8-3 0-6M16 8c1.9-2.1-1.8-2.7 0-5"/></g>
+  </svg>
+</button>
 
 <aside id="fieldHint" role="tooltip" hidden><strong id="hintTitle"></strong><span id="hintBody"></span></aside>
 <dialog id="dialog" aria-labelledby="modalTitle">
