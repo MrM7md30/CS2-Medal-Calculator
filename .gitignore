@@ -1,0 +1,7 @@
+# Generated local preview and temporary checks
+CS2-20??*.html
+.qa/
+node_modules/
+Thumbs.db
+.DS_Store
+.local-archive/

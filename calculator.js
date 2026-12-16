@@ -1,0 +1,254 @@
+/* Independent CS2 profile XP model. The browser and the tests use the same code. */
+(function (root) {
+  'use strict';
+
+  const LEVEL = 5000;
+  const MEDAL = 39 * LEVEL;
+  const DAY = 86400000;
+  const MODES = [
+    { key: 'premier', name: 'Premier', icon: 'premier', type: 'rounds', factor: 30, value: 10, max: 16, minutes: 35 },
+    { key: 'competitive', name: 'Competitive', icon: 'competitive', type: 'rounds', factor: 30, value: 10, max: 13, minutes: 32 },
+    { key: 'wingman', name: 'Wingman', icon: 'wingman', type: 'rounds', factor: 15, value: 7, max: 9, minutes: 16 },
+    { key: 'rush', name: 'Rush', icon: 'rush', type: 'rounds', factor: 15, value: 6, max: 8, minutes: 8 },
+    { key: 'casual', name: 'Casual', icon: 'casual', type: 'score', factor: 4, value: 35, max: 500, minutes: 20, cap: 350 },
+    { key: 'deathmatch', name: 'Deathmatch', icon: 'deathmatch', type: 'score', factor: 0.2, value: 375, max: 9999, minutes: 10, cap: 75 },
+    { key: 'retakes', name: 'Retakes', icon: 'retakes', type: 'score', factor: 2, value: 35, max: 500, minutes: 8 },
+    { key: 'arms', name: 'Arms Race', icon: 'arms', type: 'armsLevel', factor: 4, value: 12, max: 16, minutes: 7, cap: 50 },
+    { key: 'custom', name: 'Custom', icon: 'settings', type: 'hourly', factor: 1, value: 720, max: 9999, minutes: 60 }
+  ];
+
+  // Wednesday reset IDs, starting 2025-12-31. The bundled calendar covers every
+  // partial and full week of the 2026 season. Dates use the same key as matchWeek.
+  const MISSION_CALENDAR = [
+    'Train', 'DM120', 'Overpass', 'Office', 'DM40', 'Anubis', 'Vertigo', 'DM80',
+    'Train', 'DM120', 'Overpass', 'Office', 'DM40', 'Anubis', 'Vertigo', 'DM80',
+    'Train', 'DM120', 'Cache', 'Office', 'DM40', 'Anubis', 'Vertigo', 'DM80',
+    'Train', 'DM120', 'Cache', 'Office', 'DM40', 'Anubis', 'Vertigo', 'DM80',
+    'Train', 'DM120', 'Cache', 'Office', 'DM40', 'Anubis', 'Vertigo', 'Rush',
+    'Train', 'DM120', 'Cache', 'Office', 'DM40', 'Anubis', 'Vertigo', 'Rush',
+    'Cobblestone', 'DM120', 'Cache', 'Office', 'DM40', 'Anubis'
+  ];
+  const missionTypes = {
+    competitive: ['Competitive', 'roundWins', [5,11,18], [300,350,400]],
+    DM40: ['Deathmatch', 'dmPoints', [20,30,40], [250,150,150]],
+    DM80: ['Deathmatch', 'dmPoints', [40,60,80], [300,150,150]],
+    DM120: ['Deathmatch', 'dmPoints', [40,80,120], [200,200,200]],
+    Rush: ['Rush', 'matchWins', [1,2,3], [250,250,250]]
+  };
+  function missionForWeek(id) {
+    const index = (isoDay(id) - isoDay('2025-12-31')) / 7;
+    const key = MISSION_CALENDAR[index];
+    if (!key || !Number.isInteger(index) || toISO(isoDay(id)) !== id) return null;
+    const map = Object.hasOwn(missionTypes,key) ? '' : key;
+    const [mode,objective,goals,payouts] = missionTypes[map ? 'competitive' : key];
+    return {id,mode,map,objective,goals,payouts,total:payouts.reduce((n,x)=>n+x,0),
+      projected:id>'2026-12-16'};
+  }
+
+  // Completed mission payouts from 7 Jan through 9 Dec 2026. One entry per reset.
+  const MISSION_HISTORY = MISSION_CALENDAR.slice(1,50).map(key=>{
+    const payouts=(missionTypes[key] || missionTypes.competitive)[3];
+    return payouts.reduce((sum,v)=>sum+v,0);
+  });
+  const AVERAGE = Math.round(MISSION_HISTORY.reduce((a,b) => a+b, 0) / MISSION_HISTORY.length);
+  const RATES = [4, 2, 1, 0.175];
+  const WEEK_CAP = 11166; // XP Overload threshold, never a limit on earned XP
+  const STAGES = [4500, 7500, WEEK_CAP];
+  const LIMITS = [1125, 2625, 6291, Infinity]; // cumulative base XP
+  // Approximate the live reset at Tuesday 18:00 Pacific (01:00 or 02:00 UTC).
+  // Calendar projections use whole Wednesday-to-Tuesday days.
+  const pacificHour = new Intl.DateTimeFormat('en-US',{
+    timeZone:'America/Los_Angeles', hour:'2-digit',hourCycle:'h23'
+  });
+  function matchWeek(now = Date.now()) {
+    let day = Math.floor(now / DAY) - ((new Date(now).getUTCDay()+4)%7);
+    const instant = d => {
+      const twoUTC = d*DAY + 7200000;
+      return twoUTC - (Number(pacificHour.format(twoUTC))-18)*3600000;
+    };
+    if (now < instant(day)) day -= 7;
+    return { id: toISO(day), next: instant(day+7) };
+  }
+  function weeklyProgress(amount) {
+    const xp = Number.isSafeInteger(Math.floor(Number(amount))) ? Math.max(0, Math.floor(Number(amount))) : 0;
+    const stage = STAGES.filter(end => xp >= end).length;
+    return { xp, extra: Math.max(0,xp-WEEK_CAP), fill: Math.min(xp, WEEK_CAP), stage, rate: RATES[stage], left: Math.max(0,(STAGES[stage] ?? WEEK_CAP) - xp) };
+  }
+
+  // A recorded payout already includes the in-game multiplier. Saturate only the
+  // week meter. Rank 40 requires a manual medal claim before starting a new rank.
+  function recordMatch({level, xp, weekXP}, amount) {
+    if (![level,xp,weekXP,amount].every(Number.isSafeInteger) || level < 1 || level >= 40 ||
+        xp < 0 || xp >= LEVEL || weekXP < 0 || !Number.isSafeInteger(weekXP + amount) || amount < 1 || amount > WEEK_CAP) {
+      throw new RangeError('Invalid match or profile');
+    }
+    const total = (level - 1) * LEVEL + xp + amount;
+    return {
+      level: Math.min(40, 1 + Math.floor(total / LEVEL)),
+      xp: total >= MEDAL ? 0 : total % LEVEL,
+      weekXP: weekXP + amount
+    };
+  }
+
+  function baseXP(mode) {
+    return Math.floor(Math.min(mode.value * mode.factor, mode.cap ?? Infinity));
+  }
+
+  // Work in base XP to integrate matches that cross a bonus boundary.
+  function toBase(earned) {
+    if (earned <= 4500) return earned / 4;
+    if (earned <= 7500) return 1125 + (earned - 4500) / 2;
+    if (earned <= 11166) return 2625 + earned - 7500;
+    return 6291 + (earned - 11166) / 0.175;
+  }
+
+  function fromBase(base) {
+    if (base <= 1125) return base * 4;
+    if (base <= 2625) return 4500 + (base - 1125) * 2;
+    if (base <= 6291) return 7500 + base - 2625;
+    return 11166 + (base - 6291) * 0.175;
+  }
+
+  // Project one match at the current week's rate, without crediting missions.
+  function nextXP(mode, weekXP) {
+    // Past the threshold, additional weekly XP cannot change the rate.
+    const used = weeklyProgress(weekXP).fill;
+    return Math.floor(fromBase(toBase(used) + baseXP(mode)) - used + 1e-7);
+  }
+
+  const isoDay = date => Date.parse(date + 'T00:00:00Z') / DAY;
+  const toISO = day => new Date(day * DAY).toISOString().slice(0, 10);
+
+  function calendar(state) {
+    const first = isoDay(state.start);
+    const last = isoDay(state.end);
+    const days = last - first + 1;
+    if (!Number.isInteger(days) || state.start !== toISO(first) || state.end !== toISO(last) || days < 1 || first < isoDay('2026-01-01') || last > isoDay('2026-12-31')) {
+      throw new RangeError('Invalid medal calendar');
+    }
+    if (!Number.isSafeInteger(state.weekXP ?? 0) || state.weekXP < 0 ||
+        !Number.isInteger(state.level) || state.level < 1 || state.level > 40 ||
+        !Number.isInteger(state.xp) || state.xp < 0 || state.xp >= LEVEL ||
+        (state.missions && (!Number.isInteger(state.reward ?? AVERAGE) || state.reward < 0 || state.reward > 5000))) {
+      throw new RangeError('Invalid profile or mission XP');
+    }
+    const weeks = [];
+    let missions = 0;
+    for (let day = first; day <= last; day++) {
+      const reset = new Date(day * DAY).getUTCDay() === 3;
+      if (day === first || reset) {
+        const bonus = reset && state.missions ? (state.reward ?? AVERAGE) : 0;
+        missions += bonus;
+        const used = day === first ? weeklyProgress(state.weekXP ?? 0).fill : 0;
+        weeks.push({ day, days: 0, bonus, used, offset: toBase(used), seats: [] });
+      }
+      weeks[weeks.length - 1].days++;
+    }
+
+    // For N complete matches allocate floor(N/days) per day. Spread the remainder
+    // proportionally over weeks. Each extra match adds one slot, so XP never drops
+    // as N rises, including across a partial week or an XP Overload boundary.
+    const order = [];
+    for (const week of weeks) {
+      for (let i = 0; i < week.days; i++) order.push({ week, priority: (i + 0.5) / week.days });
+    }
+    order.sort((a, b) => a.priority - b.priority);
+    order.forEach(({ week }, i) => week.seats.push(i));
+    const ownedXP = state.current * MEDAL + (state.level - 1) * LEVEL + (state.level === 40 ? 0 : state.xp);
+    const missing = Math.max(0, state.target * MEDAL - ownedXP);
+    return { days, weeks, missions, ownedXP, current: state.current, missing, needed: Math.max(0, missing - missions) };
+  }
+
+  function weekCount(week, total, days) {
+    return Math.floor(total / days) * week.days + week.seats.filter(i => i < total % days).length;
+  }
+
+  function breakdown(cal, mode, count) {
+    const custom = mode.type === 'hourly';
+    const minutes = custom ? 1 : mode.minutes;
+    const unit = baseXP(mode) / (custom ? 60 : 1);
+    const bands = RATES.map(rate => ({rate, minutes: 0, xp: 0}));
+    const schedule = cal.weeks.map(w => {
+      const matches = weekCount(w, count, cal.days);
+      const end = w.offset + unit * matches;
+      const parts = RATES.map((rate, i) => {
+        const raw = Math.max(0, Math.min(end, LIMITS[i]) - Math.max(w.offset, LIMITS[i-1] ?? 0));
+        const time = raw / unit * minutes;
+        bands[i].minutes += time;
+        bands[i].xp += raw * rate;
+        return time;
+      });
+      return {start:toISO(w.day), end:toISO(w.day+w.days-1), count:matches, minutes:matches*minutes,
+        reduced:parts[3], xp:fromBase(end)-w.used, mission:matches > 0 ? w.bonus : 0};
+    });
+    return {bands, schedule, reduced:bands[3].minutes, reducedXP:bands[3].xp};
+  }
+
+  function estimate(cal, mode, dailyMinutes = null) {
+    // Custom hourly rate is calculated in one-minute increments.
+    const custom = mode.type === 'hourly';
+    const duration = custom ? 1 : mode.minutes;
+    const unit = baseXP(mode) / (custom ? 60 : 1);
+    if (!(unit > 0) || !Number.isFinite(unit) || !Number.isInteger(duration) || duration < 1 ||
+        (dailyMinutes !== null && (!Number.isFinite(dailyMinutes) || dailyMinutes < 0 || dailyMinutes > 1440))) {
+      throw new RangeError('Invalid XP rate or duration');
+    }
+    const max = Math.floor(1440 / duration) * cal.days;
+    // A potential Wednesday reward contributes only in weeks with scheduled play.
+    // Missions are kept separate from the XP Overload calculation.
+    function projectedXP(n) {
+      return cal.weeks.reduce((sum, w) => {
+        const count = weekCount(w, n, cal.days);
+        return count ? sum + fromBase(w.offset + count * unit) - w.used + w.bonus : sum;
+      }, 0);
+    }
+    let count;
+    if (dailyMinutes !== null) {
+      count = Math.min(max, Math.floor(dailyMinutes * cal.days / duration));
+    } else {
+      // Keep the theoretical hours visible even when a deadline cannot be met.
+      let lo = 0, hi = Math.max(1, Math.ceil(cal.missing / (unit * RATES[3])));
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (projectedXP(mid) + 1e-7 >= cal.missing) hi = mid;
+        else lo = mid + 1;
+      }
+      count = lo;
+    }
+    const detail = breakdown(cal, mode, count);
+    const missions = detail.schedule.reduce((sum,w) => sum+w.mission,0);
+    const matchXP = Math.floor(detail.schedule.reduce((sum,w) => sum+w.xp,0) + 1e-7);
+    const earned = matchXP + missions;
+    const needed = Math.max(0, cal.missing - missions);
+    const overall = cal.ownedXP + earned;
+    const medals = Math.min(6, Math.floor(overall / MEDAL));
+    const level = 1 + Math.floor((overall % MEDAL) / LEVEL);
+    const levelUps = Math.floor(overall / LEVEL) - Math.floor(cal.ownedXP / LEVEL);
+    return { mode, count, minutes: count * duration, earned, levelUps, medals, level,
+      impossible: count > max, missions, matchXP, needed, ...detail };
+  }
+
+  function milestones(cal, result) {
+    if (result.impossible) return [];
+    const unit = baseXP(result.mode) / (result.mode.type === 'hourly' ? 60 : 1);
+    const dates = [];
+    let tier = cal.current + 1;
+    let previous = cal.ownedXP;
+    for (const week of cal.weeks) {
+      const count = weekCount(week, result.count, cal.days);
+      for (let d = 1; d <= week.days; d++) {
+        const played = Math.floor(d * count / week.days);
+        const xp = previous + (played ? week.bonus : 0) + fromBase(week.offset + played * unit) - week.used;
+        while (tier <= 6 && xp + 1e-7 >= tier * MEDAL) {
+          dates.push({ tier: tier++, date: toISO(week.day + d - 1) });
+        }
+      }
+      previous += (count ? week.bonus : 0) + fromBase(week.offset + count * unit) - week.used;
+    }
+    return dates;
+  }
+
+  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, fromBase, toBase, calendar, estimate, milestones, weekCount };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.MedalCalc = api;
+})(globalThis);

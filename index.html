@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ar" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a0b0d">
+  <title>حاسبة ميدالية الخدمة 2026 | CS2</title>
+  <meta name="description" content="خطّط لميدالية الخدمة 2026 في CS2. قارن عدد المباريات وساعات اللعب والخبرة في كل طور حسب مستواك وأدائك.">
+  <link rel="icon" href="assets/medal-2026-1.png">
+  <link rel="preload" href="assets/PlexRegular.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" as="image" href="assets/steam-hero.jpg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="calculator.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="languages.js"></script>
+  <script defer src="format.js"></script>
+  <script defer src="weekly.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap bar">
+    <a class="brand" href="#calculator" aria-label="CS2 Medal Calculator">
+      <svg viewBox="0 0 105 38" aria-hidden="true"><g fill="currentColor">
+        <path d="M8 0H38L36 9H17L13 29H32L30 38H0Z"/>
+        <path d="M41 0H71L69 9H49L48 14H68L63 38H33L35 29H54L55 23H36Z"/>
+        <path fill="var(--gold)" d="M74 0H105L100 22H80L79 29H99L97 38H66L71 14H91L92 9H72Z"/>
+      </g></svg>
+    </a>
+    <nav aria-label="Calculator">
+      <button id="medalTab" aria-pressed="true"><i data-icon="medal"></i><span data-t="medalTab"></span></button>
+      <button id="xpTab" aria-pressed="false"><i data-icon="bolt"></i><span data-t="xpTab"></span></button>
+    </nav>
+    <div class="tools">
+      <button id="help"><i data-icon="help"></i><span data-t="help"></span></button>
+      <button type="button" id="theme" aria-pressed="false" data-label="light">
+          <svg class="icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+          <svg class="icon moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg>
+        </button>
+        <div class="language">
+        <i data-icon="globe"></i><span id="langText"></span><i data-icon="down"></i>
+        <select id="language" aria-label="Language / اللغة">
+          <option value="ar">العربية</option>
+          <option value="en">English</option>
+          <option value="tr">Türkçe</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="calculator">
+  <section class="wrap hero">
+    <div class="scene">
+      <div class="art" aria-hidden="true">
+        <img class="landscape" src="assets/steam-hero.jpg" width="1920" height="620" alt="" fetchpriority="high">
+        <div id="sparks"></div>
+        <div class="hero-badge" id="heroBadge"><img id="heroMedal" alt=""><div class="shine"></div></div>
+      </div>
+      <button id="ring" class="ring" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 200 200" aria-hidden="true" id="arcs"></svg>
+        <span class="stars" aria-hidden="true"></span>
+        <span class="ring-copy">
+          <span data-t="thisWeek"></span>
+          <strong id="ringAmount" dir="ltr"><span id="ringValue">0</span> <small>XP</small></strong>
+          <b id="ringRate" dir="ltr">4×</b>
+          <span class="ring-state" dir="ltr"><i data-icon="bolt" id="ringBolt" hidden></i><span data-flow id="ringNext"></span></span>
+          <span id="overloadValue" dir="ltr" hidden></span>
+        </span>
+      </button>
+      <div class="intro">
+        <div class="eyebrow" dir="ltr"><b></b>COUNTER-STRIKE 2<b></b></div>
+        <h1 data-flow dir="rtl"><span id="heroTitle"></span> <em dir="ltr">2026</em></h1>
+        <div class="by" data-flow><span data-t="by"></span> <bdi>MrM7md30</bdi></div>
+        <div dir="ltr" role="group" class="soc" aria-label="Social links">
+<a href="https://discord.gg/76gsTRV277" target="_blank" rel="noopener noreferrer" style="--c:#5865F2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>Discord</a>
+<a href="https://www.youtube.com/@MrM7md30" target="_blank" rel="noopener noreferrer" style="--c:#FF0000"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a>
+<a href="https://www.twitch.tv/mrm7md30" target="_blank" rel="noopener noreferrer" style="--c:#9146FF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.43l-3 3v-3H6.857V1.714h13.714Z"/></svg>Twitch</a>
+</div>
+      </div>
+    </div>
+  </section>
+  <div class="wrap brief">
+    <div class="explanation">
+      <span id="purpose"></span>
+      <button class="quiet" id="switchTab"></button>
+    </div>
+    <div class="reset-card">
+      <i data-icon="reset"></i>
+      <div class="reset-info">
+        <strong data-t="resetTitle"></strong>
+        <time id="resetDate"></time>
+        <button type="button" id="missionLink" aria-haspopup="dialog" hidden><bdi id="missionName" dir="ltr"></bdi><i data-icon="info"></i></button>
+      </div>
+      <div id="countdown" role="timer" aria-live="off" dir="ltr" data-label="resetTitle">
+        <span><b id="clockDays">00</b><small data-t="clockDays"></small></span>
+        <span><b id="clockHours">00</b><small data-t="clockHours"></small></span>
+        <span><b id="clockMinutes">00</b><small data-t="clockMinutes"></small></span>
+        <span><b id="clockSeconds">00</b><small data-t="clockSeconds"></small></span>
+      </div>
+    </div>
+  </div>
+  <div class="wrap" id="seasonNotice" hidden><p data-t="seasonOver"></p></div>
+  <div class="wrap layout">
+    <section class="panel form-panel">
+      <div class="panel-title">
+        <h2><i data-icon="settings"></i><span data-t="setup"></span></h2>
+        <button type="button" id="reset" class="quiet" aria-controls="resetOptions" aria-expanded="false"><i data-icon="reset"></i><span data-t="reset"></span></button>
+      </div>
+      <div id="resetOptions" data-flow hidden>
+          <p data-t="confirmReset"></p>
+          <label><input type="checkbox" id="clearHistory"><span data-t="removeHistory"></span></label>
+          <div><button class="record" id="applyReset" type="button" data-t="reset"></button><button id="cancelReset" type="button" class="quiet" data-t="cancel"></button></div>
+        </div>
+        <div id="resetStatus" data-flow role="status"></div>
+        <div class="fields">
+        <div class="choice">
+          <div class="label"><span class="caption"><span id="currentLabel" data-t="current"></span><button class="ask" type="button" data-hint="current">?</button></span><small id="currentName"></small></div>
+          <div class="medals" role="group" aria-labelledby="currentLabel" id="current"></div>
+        </div>
+        <div class="choice" id="targetBlock">
+          <div class="label"><span class="caption"><span id="targetLabel" data-t="target"></span><button class="ask" type="button" data-hint="target">?</button></span><small id="targetName"></small></div>
+          <div class="medals" role="group" aria-labelledby="targetLabel" id="target"></div>
+        </div>
+        <div class="field" id="timeBlock" hidden>
+          <div class="label"><span class="caption"><span data-t="playtime"></span><button class="ask" type="button" data-hint="playtime">?</button></span><output id="minutesText"></output></div>
+          <input type="range" id="minutes" min="0" max="1440" step="5" value="240" data-label="playtime">
+          <div class="rangeEnds"><span>0</span><span data-t="dayMax"></span></div>
+        </div>
+        <div class="pair">
+          <div class="field"><span class="caption"><label for="level" data-t="level"></label><button class="ask" type="button" data-hint="level">?</button></span>
+            <span class="input stepper" dir="ltr">
+              <button type="button" data-step="-1" data-label="minus"><i data-icon="minus"></i></button>
+              <input id="level" type="number" inputmode="numeric" min="1" max="40" value="1" required data-label="level">
+              <button type="button" data-step="1" data-label="plus"><i data-icon="plus"></i></button>
+            </span>
+          </div>
+          <div class="field"><span class="caption"><label for="xp" data-t="xp"></label><button class="ask" type="button" data-hint="xp">?</button></span>
+            <span class="input" dir="ltr"><input type="number" id="xp" inputmode="numeric" min="0" max="4999" value="0" required><span class="suffix">/ 5,000</span></span>
+          </div>
+        </div>
+        <div class="pair">
+          <div class="field"><span class="caption"><label for="startDay" data-t="start"></label><button class="ask" type="button" data-hint="start">?</button></span>
+            <div class="input date">
+              <select id="startDay"></select><select id="startMonth"></select><span>2026</span>
+              <input id="start" type="hidden" value="2026-01-01">
+            </div>
+          </div>
+          <div class="field"><span class="caption"><label for="endDay" data-t="end"></label><button class="ask" type="button" data-hint="end">?</button></span>
+            <div class="input date">
+              <select id="endDay"></select><select id="endMonth"></select><span>2026</span>
+              <input id="end" type="hidden" value="2026-12-31">
+            </div>
+          </div>
+        </div>
+        <div class="weekly-input">
+          <div class="field">
+            <div class="label"><span class="caption"><label for="weekXP" data-t="weekXP"></label><button class="ask" type="button" data-hint="weekXP">?</button></span><output id="currentRate" dir="ltr"></output></div>
+            <div class="input" dir="ltr"><input type="text" inputmode="numeric" autocomplete="off" id="weekXP" value="0" pattern="[0-9]*" placeholder="0" aria-describedby="weekHint limitText"><span class="suffix">XP</span></div>
+            <small id="weekHint" data-t="weekHint"></small>
+            <div id="overloadLine" hidden><span data-t="overLabel"></span><b id="overloadCount" dir="ltr"></b></div>
+            <div class="limit-hint" id="weekLimit"><i data-icon="bolt"></i><span id="limitText"></span></div>
+          </div>
+          <div class="log-actions">
+            <button type="button" class="record" id="logMatch"><i data-icon="plus"></i><span data-t="log"></span></button>
+            <button type="button" class="quiet" id="history"><i data-icon="clock"></i><span data-t="history"></span></button>
+            <button type="button" id="sound" aria-pressed="true"></button>
+          </div>
+          <p class="small-note" id="audioMessage" data-t="noAudio" role="status" hidden></p>
+          <p class="small-note" id="lastChange" role="status"></p>
+        </div>
+        <div class="mission-panel">
+          <div class="switch"><span><i data-icon="target"></i><span class="caption"><label for="missions" data-t="missions"></label><button class="ask" type="button" data-hint="missions">?</button></span></span><input id="missions" type="checkbox" role="switch" checked></div>
+          <div class="extra" id="rewardBlock">
+            <div class="field"><span class="caption"><label for="reward" data-t="reward"></label><button class="ask" type="button" data-hint="reward">?</button></span><span class="input" dir="ltr"><input type="number" inputmode="numeric" id="reward" value="876" min="0" max="5000" required><span class="suffix">XP</span></span></div>
+            <div id="missionSum"></div>
+          </div>
+        </div>
+        <details id="advanced">
+          <summary><i data-icon="tune"></i><span data-t="more"></span><i data-icon="down"></i></summary>
+          <div class="extra">
+            <p class="small-note" data-t="missionNote"></p>
+            <div class="switch"><span class="caption"><label for="custom" data-t="custom"></label><button class="ask" type="button" data-hint="custom">?</button></span><input id="custom" type="checkbox" role="switch"></div>
+          </div>
+        </details>
+        <p class="error" id="error" role="alert" hidden></p>
+        <button class="primary" type="button" id="showPlan"><i data-icon="calculator"></i><span data-t="plan"></span></button>
+        <small id="memory" class="small-note"></small>
+      </div>
+    </section>
+
+    <div class="results" id="results" tabindex="-1">
+      <section class="panel overview" id="overview">
+        <div class="panel-title">
+          <h2><i data-icon="clock"></i><span data-t="planTitle"></span></h2>
+          <div class="mode-tools"><button class="ask" type="button" data-hint="mode">?</button><div class="pick-mode">
+            <select id="mode" data-label="mode" dir="ltr"></select>
+            <button id="editMode" data-label="edit"><i data-icon="settings"></i></button></div>
+          </div>
+        </div>
+        <div class="stats" id="stats" aria-live="polite" aria-atomic="true"></div>
+        <p id="projectionWarning" class="warning" hidden></p>
+        <div id="forecastInfo" hidden></div>
+        <div id="breakdown"></div>
+        <details id="phaseDetails" class="phase-details" hidden>
+          <summary><span class="show-copy" data-t="showDetails"></span><span class="hide-copy" data-t="hideDetails"></span><i data-icon="down"></i></summary>
+          <div id="phaseBody"></div>
+        </details>
+        <button id="weeks" class="week-link"><i data-icon="calendar"></i><span data-t="weekPlan"></span><i data-icon="right"></i></button>
+      </section>
+      <section class="panel compare">
+        <div class="panel-title">
+          <h2><i data-icon="chart"></i><span data-t="compare"></span></h2>
+          <div class="period-tools" id="period"><span class="caption"><span data-t="matches"></span><button class="ask" type="button" data-hint="matches">?</button></span><div class="period">
+            <button data-period="total" aria-pressed="true" data-t="total"></button>
+            <button data-period="week" aria-pressed="false" data-t="weekly"></button>
+            <button data-period="day" aria-pressed="false" data-t="daily"></button></div>
+          </div>
+        </div>
+        <p class="explain" id="explain"></p>
+        <div class="table" id="table">
+          <div class="row table-head"><span data-t="mode"></span><span id="colCount"></span><span id="colTime"></span><span id="colDay" data-t="daily"></span><span id="colXP"></span><span></span></div>
+          <div id="rows"></div>
+        </div>
+        <div class="footnote"><i data-icon="info"></i><span id="tip"></span></div>
+      </section>
+    </div>
+  </div>
+  <noscript dir="rtl">يجب تشغيل JavaScript لاستخدام الحاسبة. Please enable JavaScript to use this calculator.</noscript>
+</main>
+<footer class="wrap">
+  <div class="copyright"><bdi>© 2026 MrM7md30</bdi> <span data-t="rights"></span></div>
+  <div class="support"><a href="https://github.com/MrM7md30/CS2-Medal-Calculator/issues" target="_blank" rel="noopener noreferrer" data-t="bug"></a><span>·</span><a href="https://discord.gg/a72ZNMnSnG" target="_blank" rel="noopener noreferrer" data-t="support"></a></div>
+  <span data-t="disclaimer"></span>
+</footer>
+
+<aside id="fieldHint" role="tooltip" hidden><strong id="hintTitle"></strong><span id="hintBody"></span></aside>
+<dialog id="dialog" aria-labelledby="modalTitle">
+  <div class="panel-title">
+    <h2 id="modalTitle"></h2>
+    <button class="close" data-label="close" id="close"><i data-icon="close"></i></button>
+  </div>
+  <div id="modalBody"></div>
+</dialog>
+</body>
+</html>

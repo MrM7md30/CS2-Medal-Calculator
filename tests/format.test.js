@@ -1,0 +1,96 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const {createHash} = require('node:crypto');
+const {duration,durationHTML,compactTime,splitTime,countdown,localDay,seasonDate,localTime} = require('../format');
+const {weeklyProgress} = require('../calculator');
+const read = file => fs.readFileSync(path.join(__dirname, '..', file),'utf8');
+const locales = vm.runInNewContext(read('languages.js') + ';strings');
+test('Arabic example separates the two periods without double counting minutes',()=>{
+  const p = splitTime(1809*60+20,1072*60+22);
+  assert.equal(duration(p.total,'ar'),'1,809 ساعة و20 دقيقة');
+  assert.equal(duration(p.before,'ar'),'736 ساعة و58 دقيقة');
+  assert.equal(duration(p.after,'ar'),'1,072 ساعة و22 دقيقة');
+  assert.equal(p.before+p.after,p.total);
+  assert.equal(compactTime(p.total),'1,809:20');
+});
+test('Arabic units handle singular, dual and plural quantities and sub-minute averages',()=>{
+  const samples = [[0,'0 دقيقة'],[.25,'أقل من دقيقة'],[1,'دقيقة واحدة'],[2,'دقيقتان'],[10,'10 دقائق'],
+    [11,'11 دقيقة'],[60,'ساعة واحدة'],[62,'ساعة واحدة ودقيقتان'],[120,'ساعتان'],
+    [185,'3 ساعات و5 دقائق'],[660,'11 ساعة'],[119.98,'ساعتان']];
+  for (const [minutes,text] of samples) assert.equal(duration(minutes,'ar'),text);
+  assert.equal(compactTime(150),'2:30');
+  assert.equal(compactTime(59.8),'1:00');
+  assert.equal(duration(120,'en'),'2 h');
+  assert.equal(duration(120,'tr'),'2 sa');
+});
+test('rounded times still sum across partial matches',()=>{
+  for(let n=0;n<2000;n++){
+    const p=splitTime(n+.5,n*.43);
+    assert.equal(p.before+p.after,p.total);
+    assert.ok(p.before>=0 && p.after>=0);
+  }
+});
+test('countdown rolls across day, hour, minute and second boundaries without negative digits',()=>{
+  const target = Date.parse('2026-12-16T02:00:00Z');
+  assert.deepEqual(countdown(target,target-7*86400000),['07','00','00','00']);
+  assert.deepEqual(countdown(target,target-86400000+1000),['00','23','59','59']);
+  assert.deepEqual(countdown(target,target-1),['00','00','00','01']);
+  assert.deepEqual(countdown(target,target+1),['00','00','00','00']);
+  assert.match(localTime(target,'ar',{timeZone:'Europe/Istanbul'}),/05:00/);
+});
+test('season dates begin on the device calendar day and never roll beyond the medal year',()=>{
+  assert.equal(localDay(new Date(2026,11,16,0,1)),'2026-12-16');
+  assert.equal(seasonDate('2026-07-17'),'2026-07-17');
+  assert.equal(seasonDate('2025-12-31'),'2026-01-01');
+  assert.equal(seasonDate('2027-01-01'),'2026-12-31');
+});
+test('the second XP counter is independent of the bonus meter',()=>{
+  for (const [n,extra] of [[0,0],[4500,0],[11165,0],[11166,0],[12500,1334],[400000,388834]]) {
+    assert.equal(weeklyProgress(n).extra,extra);
+    assert.equal(weeklyProgress(n).fill+extra,n);
+  }
+});
+test('all three locales define the same interface and field help',()=>{
+  const page=read('index.html');
+  for(const locale of Object.values(locales)){
+    assert.deepEqual(Object.keys(locale).sort(),Object.keys(locales.ar).sort());
+    assert.deepEqual(Object.keys(locale.hints).sort(),Object.keys(locales.ar.hints).sort());
+    for(const [,key] of page.matchAll(/data-(?:t|label)="(\w+)"/g)) assert.ok(locale[key],key);
+  }
+  assert.doesNotMatch(JSON.stringify(locales.ar),/\{all\}|1,809 س |لمستوى 35/);
+});
+test('the published CSS uses only verified, licensed Google Fonts files',()=>{
+  const known = {PlexRegular:'e779068718b9801b809605b2bf3067121cce524c',PlexBold:'211ff62d8d1778bff69a1b3a906b2ad1686564bc',Kufi:'9bb606f2ba004955109ea00a883cc23959b8d8e2',BarlowCondensed:'9e480f467d703009e3abfce290b2ec2b7d24e188'};
+  const css=read('style.css');
+  const fonts=[...css.matchAll(/url\("assets\/(\w+)\.ttf"\)/g)].map(m=>m[1]);
+  assert.deepEqual(fonts,Object.keys(known));
+  assert.equal((css.match(/@font-face/g)||[]).length,Object.keys(known).length);
+  for(const font of fonts) {
+    const b=fs.readFileSync(path.join(__dirname,'../assets',font+'.ttf'));
+    const sha=createHash('sha1').update('blob '+b.length+'\x00').update(b).digest('hex');
+    assert.equal(sha,known[font]);
+    assert.match(read('assets/'+(font.startsWith('Plex')?'Plex':font)+'-OFL.txt'),/SIL Open Font License, Version 1.1/);
+  }
+});
+test('duration groups keep hours before minutes and isolate the digits in each script',()=>{
+  const groups = (value,lang)=>Array.from(durationHTML(value,lang).matchAll(
+    /class="measure" dir="(\w+)"><bdi dir="ltr">([\d,]+)<\/bdi> <span>([^<]+)<\/span>/g),m=>m.slice(1));
+  assert.deepEqual(groups(93,'ar'),[['rtl','1','ساعة'],['rtl','33','دقيقة']]);
+  assert.deepEqual(groups(33*60+9,'ar'),[['rtl','33','ساعة'],['rtl','9','دقائق']]);
+  assert.deepEqual(groups(1072*60+22,'ar'),[['rtl','1,072','ساعة'],['rtl','22','دقيقة']]);
+  assert.deepEqual(groups(93,'en'),[['ltr','1','h'],['ltr','33','min']]);
+  assert.deepEqual(groups(93,'tr'),[['ltr','1','sa'],['ltr','33','dk']]);
+  assert.deepEqual(groups(59.9,'ar'),[['rtl','1','ساعة']]);
+  assert.deepEqual(groups(0,'ar'),[['rtl','0','دقيقة']]);
+  assert.match(durationHTML(.1,'ar'),/أقل من دقيقة/);
+  assert.match(durationHTML(.1,'en'),/&lt; 1 min/);
+});
+test('an Arabic heading reads from the title to the year inside the fixed frame',()=>{
+  assert.match(read('index.html'),/<h1 data-flow dir="rtl"><span id="heroTitle"><\/span> <em dir="ltr">2026<\/em><\/h1>/);
+  assert.match(read('app.js'),/document\.title = \(isXP \? t\.xpTitle : t\.title\) \+ ' 2026/);
+  assert.match(read('style.css'),/\.duration\[dir=rtl\],\.measure\[dir=rtl\]\{direction:rtl\}/);
+});
