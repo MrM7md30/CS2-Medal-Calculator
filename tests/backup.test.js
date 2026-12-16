@@ -87,3 +87,11 @@ test('insufficient storage rolls back preferences and retains the previous profi
   assert.deepEqual(JSON.parse(memory.get('cs2.plan.2026')),fixture());
   assert.equal(memory.get('medal.2026.lang'),'tr');
 });
+
+test('the download name uses local time, one date and no reserved filename characters',()=>{
+  const d=new Date(2026,11,16,19,5,17,23);
+  assert.equal(B.filename(d.toISOString()),'LVL CS2 - 2026-12-16 19-05.json');
+  assert.equal(B.filename(new Date(2027,0,1,0,1).toISOString()),'LVL CS2 - 2027-01-01 00-01.json');
+  assert.throws(()=>B.filename('bad date'),RangeError);
+  assert.equal(B.parse(JSON.stringify(make())).version,1);
+});

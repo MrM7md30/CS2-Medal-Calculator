@@ -196,7 +196,7 @@
   window.addEventListener('scroll',hideHint,{passive:true});
   const ask = key => '<button class="ask" type="button" data-hint="'+key+'">?</button>';
 
-  function setLanguage(code) {
+  function setLanguage(code, persist=true) {
     hideHint();
     const oldStatus = $('transferStatus').textContent;
     const messageKey = oldStatus && Object.keys(t).find(key => t[key] === oldStatus);
@@ -224,7 +224,7 @@
       btn.title = name;
       btn.setAttribute('aria-label', name);
     });
-    try { localStorage.setItem('medal.2026.lang', lang); } catch {}
+    if (persist) { try { localStorage.setItem('medal.2026.lang', lang); } catch {} }
     clock(true);
     meter.refresh();
     $('coffee').title = t.coffee;
@@ -247,7 +247,7 @@
     text('purpose',isXP ? t.xpDesc : t.desc);
     text('switchTab',isXP ? t.toGoal : t.toTime);
     $('table').classList.toggle('forecast',isXP);
-    document.title = (isXP ? t.xpTitle : t.title) + ' 2026 | CS2';
+    document.title = (isXP ? t.xpTitle : t.title) + ' 2026 | LVL CS2';
     if (save) update(); else paint();
   }
 
@@ -535,7 +535,7 @@
     };
     if (nativeShare) $('shareSite').onclick = async () => {
       try {
-        await navigator.share({title:t.title+' 2026 | CS2', text:t.shareText, url:projectURL});
+        await navigator.share({title:t.title+' 2026 | LVL CS2', text:t.shareText, url:projectURL});
       } catch (error) {
         if (error.name !== 'AbortError') manualCopy();
       }
@@ -736,7 +736,7 @@
       if (blob.size>MedalBackup.MAX_BYTES) return transferStatus(t.backupLarge,true);
       const link=document.createElement('a');
       link.href=URL.createObjectURL(blob);
-      link.download='CS2-Medal-Calculator-2026-'+data.exportedAt.replace(/[:.]/g,'-')+'.json';
+      link.download=MedalBackup.filename(data.exportedAt);
       document.body.append(link);
       link.click();
       link.remove();
@@ -1113,6 +1113,15 @@
   $('sparks').innerHTML = Array.from({ length: 22 }, (_, n) =>
     `<i style="left:${(n*37)%94+2}%;bottom:${(n*17)%57}%;animation-delay:-${(n*13)%16*.33}s;animation-duration:${3+n%4*.7}s"></i>`).join('');
   try { const saved = localStorage.getItem('medal.2026.lang'); if (Object.hasOwn(strings, saved)) lang = saved; } catch {}
-  setLanguage(lang);
+  // An explicit link from the guide should not replace a returning player's preference.
+  const linkedLanguage = new URLSearchParams(location.search).get('lang');
+  if (Object.hasOwn(strings,linkedLanguage)) {
+    setLanguage(linkedLanguage,false);
+    try {
+      const url=new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null,'',url.href);
+    } catch { /* Local file previews can restrict URL changes. */ }
+  } else setLanguage(lang);
   resumeClock();
 })();

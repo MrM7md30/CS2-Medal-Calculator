@@ -98,7 +98,33 @@ test('daily play budgets stay monotonic with editable mission amounts',()=>{
 });
 
 test('both example mission files in the maintainer guide are valid',()=>{
-  const guide=require('node:fs').readFileSync(require('node:path').join(__dirname,'../MISSION.md'),'utf8');
+  const guide=require('node:fs').readFileSync(require('node:path').join(__dirname,'../docs/MISSION.md'),'utf8');
   const examples=[...guide.matchAll(/```json\s+([^\x60]+)```/g)].map(m=>JSON.parse(m[1]));
   assert.deepEqual(examples.map(d=>missionForWeek(d.week,d).total),[0,1050]);
+});
+
+test('the English walkthrough matches both calculators, including the time after overload',()=>{
+  const plan=calendar({current:3,target:4,level:36,xp:1250,weekXP:5800,
+    start:'2026-12-16',end:'2026-12-31',missions:true,reward:876});
+  const competitive=MODES.find(m=>m.key==='competitive');
+  const goal=estimate(plan,competitive),rush=estimate(plan,MODES.find(m=>m.key==='rush'));
+  assert.deepEqual([plan.days,plan.missing,goal.missions,goal.needed],[16,18750,2628,16122]);
+  assert.deepEqual([goal.count,goal.minutes,goal.minutes/plan.days,rush.count,rush.minutes],[26,832,52,85,680]);
+  const forecast=estimate(plan,competitive,120);
+  assert.deepEqual([forecast.count,forecast.earned,forecast.medals,forecast.level,forecast.levelXP],[60,27048,4,2,3298]);
+  const {before,after}=splitTime(forecast.minutes,forecast.reduced);
+  assert.deepEqual([before,after],[1409,511]);
+});
+test('the public guide includes only existing local images, guides and license links',()=>{
+  const fs=require('node:fs'), path=require('node:path'),root=path.resolve(__dirname,'..');
+  const doc=fs.readFileSync(path.join(root,'README.md'),'utf8');
+  const refs=Array.from(doc.matchAll(/\]\(([^)]+)\)/g),m=>m[1]).filter(v=>!v.startsWith('#')&&!v.startsWith('https://'));
+  assert.equal(refs.filter(v=>v.endsWith('.jpg')).length,7);
+  for(const file of refs) {
+    const bytes=fs.readFileSync(path.join(root,file));
+    if(file.endsWith('.jpg')){
+      assert.equal(bytes.readUInt16BE(0),0xffd8);
+      assert.equal(bytes.readUInt16BE(bytes.length-2),0xffd9);
+    }
+  }
 });

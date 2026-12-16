@@ -1,1 +1,80 @@
-hey there
+# LVL CS2 · Service Medal Calculator
+
+**Can you reach your next Service Medal before the end of 2026?** Pick a target to find the hours you need, or enter your daily playtime to see which medal and level you could reach.
+
+**[Open LVL CS2 →](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=en)** &nbsp; · &nbsp; [Compare modes](#compare-game-modes) &nbsp; · &nbsp; [Estimate XP](#what-if-i-play-two-hours-a-day) &nbsp; · &nbsp; [Save progress](#keep-your-progress)
+
+[![LVL CS2 in dark mode with a Purple Service Medal and 5,800 weekly match XP at the 2× multiplier](docs/images/overview.jpg)](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=en)
+
+The calculator runs in your browser in **English, Arabic and Turkish**. No account or Steam connection is required. Switch between light and dark mode at the top of the page.
+
+## Plan for a medal
+
+Say you have **Blue**, want **Purple**, and have 16 days left. Open **Medal calculator** and fill in the two parts of your profile.
+
+| 1 · Your level and target | 2 · Your weekly bonus |
+| --- | --- |
+| ![Blue selected as the current medal, Purple as the target, level 36 with 1,250 XP, and dates December 16–31](docs/images/settings.jpg) | ![Weekly match XP at 5,800 and three estimated mission rewards of 876 XP each](docs/images/weekly.jpg) |
+| Enter the level and XP shown on your CS2 profile bar. Here the player is at level **36** with **1,250 XP** toward the next level. Both dates count. | Enter the XP awarded for matches since the weekly reset, including bonuses. Leave out mission rewards. This field sets your multiplier. It never adds that XP to your level a second time. |
+
+### Read your play plan
+
+The player needs **18,750 XP** to reach level 40. Three expected weekly missions contribute **2,628 XP**, leaving **16,122 XP** to earn in matches. You can edit the average mission reward or turn it off.
+
+![Competitive play plan showing 13 hours 52 minutes in total, 52 minutes a day and 16,122 match XP needed](docs/images/plan.jpg)
+
+At 10 rounds won per match and 32 minutes per game, that means **26 Competitive matches**. The daily figure is an average. You can play more on some days and less on others. Open **Weekly breakdown** to see how the plan divides that time between resets.
+
+## Compare game modes
+
+Each row assumes you play only that mode. **Blue** marks the selected mode. **Gold** marks the fastest route to your target, or the highest XP for the available time in XP calculator. If the selected mode wins, it turns gold.
+
+![Eight game modes with Competitive selected in blue and Rush highlighted as the fastest in gold](docs/images/modes.jpg)
+
+In this example, **Rush takes 11 h 20 min** across 85 short matches. Competitive takes **13 h 52 min** across 26 longer matches. Select a row to change your average score, rounds won or match length. Your fastest mode can change. Red hours mean the plan exceeds the time available.
+
+## What if I play two hours a day?
+
+Switch to **XP calculator**. With the same starting profile, two hours a day for 16 days gives you **32 hours**. That fits 60 complete Competitive matches.
+
+![Light mode XP forecast showing 27,048 XP, Purple, level 2 with 3,298 XP, and the split between normal and reduced playtime](docs/images/forecast.jpg)
+
+The forecast gives **27,048 XP**. After the 18,750 XP needed for Purple, 8,298 XP remain. Assuming you claim the medal at level 40 and restart at level 1, you finish at **level 2 with 3,298 XP**. Forecasts leave your recorded profile unchanged.
+
+### How weekly XP works
+
+The ring tracks match XP since the last reset. At **5,800 XP**, the player is in the **2×** stage with **1,700 XP** left before the normal rate begins.
+
+| Weekly match XP in the calculator | Rate on base XP |
+| --- | ---: |
+| 0–4,499 | 4× |
+| 4,500–7,499 | 2× |
+| 7,500–11,165 | 1× |
+| 11,166 and above | 0.175× |
+
+**Reduced time is included in the total.** In the forecast above, 23 h 29 min before the slowdown plus 8 h 31 min at the reduced rate equals 32 hours. The countdown shows the estimated reset in your local time. The mission card is informational. The plan uses your chosen average.
+
+## Keep your progress
+
+Use **Log match** after a new game. Enter its actual XP or estimate it from the result. Check **Match history** to review your entries. When you reach level 40, claim the medal in CS2 and update your profile in the calculator.
+
+![View play plan, Export data and Import data controls beneath the settings](docs/images/backup.jpg)
+
+Progress stays in this browser. Before switching devices or clearing browser data, select **Export data**. On the other device, use **Import data**, review the preview and confirm. Import replaces the current save. An older week's backup keeps your level and match history while resetting the weekly counter. Keep the JSON file private.
+
+---
+
+**[Open the calculator](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=en)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/76gsTRV277) · [Support the project](https://buymeacoffee.com/mrm7md30)
+
+<details>
+<summary>Calculation notes, development and credits</summary>
+
+The estimates depend on your averages, complete matches, mission assumptions and community-reported XP rates. Queue time is excluded. For sources and assumptions, open **How it works** in the calculator. Additional maintainer notes in Arabic cover the [calculation model](docs/CALCULATIONS.md) and the [optional weekly mission](docs/MISSION.md).
+
+Open `index.html` to use the calculator offline. Serve the project over HTTP to load `mission.json`. Run `node --test tests/*.test.js` for the test suite and `node tools/preview.cjs` to build a standalone preview.
+
+The [LVL CS2 wordmark](assets/lvl-cs2.svg) uses SVG paths. The site bundles [IBM Plex Sans Arabic](assets/Plex-OFL.txt), [Noto Kufi Arabic](assets/Kufi-OFL.txt) and [Barlow Condensed](assets/BarlowCondensed-OFL.txt) under the SIL Open Font License 1.1.
+
+</details>
+
+Built by [MrM7md30](https://github.com/MrM7md30). This independent fan project is unaffiliated with Valve. Counter-Strike 2 and its game artwork belong to Valve.

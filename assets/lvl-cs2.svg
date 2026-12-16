@@ -1,0 +1,11 @@
+<svg viewBox="0 0 201 38" xmlns="http://www.w3.org/2000/svg" fill="#f5f3ed" role="img" aria-label="LVL CS2">
+  <g transform="matrix(1 0 -.21 1 8 0)">
+    <path fill="#8ad9fa" d="M0 0H10V29H24V38H0ZM17 0H28L35 26 42 0H53L41 38H29Z"/>
+    <path d="M56 0H66V29H84V38H56Z"/>
+  </g>
+  <g transform="translate(96 0)">
+    <path d="M8 0H38L36 9H17L13 29H32L30 38H0Z"/>
+    <path d="M41 0H71L69 9H49L48 14H68L63 38H33L35 29H54L55 23H36Z"/>
+    <path fill="#e8c079" d="M74 0H105L100 22H80L79 29H99L97 38H66L71 14H91L92 9H72Z"/>
+  </g>
+</svg>

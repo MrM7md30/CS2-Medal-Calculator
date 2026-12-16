@@ -82,6 +82,14 @@
     return {format:FORMAT,version:VERSION,season:SEASON,exportedAt:new Date(now).toISOString(),
       profile:cleanProfile(profile),preferences:cleanPreferences(preferences)};
   }
+  // The name is for the player only. Restore reads the versioned payload.
+  function filename(exportedAt) {
+    const d=new Date(exportedAt);
+    if (!Number.isFinite(d.getTime())) throw new RangeError('Invalid export date');
+    const short=n=>String(n).padStart(2,'0');
+    return 'LVL CS2 - '+d.getFullYear()+'-'+short(d.getMonth()+1)+'-'+short(d.getDate())+
+      ' '+short(d.getHours())+'-'+short(d.getMinutes())+'.json';
+  }
   function parse(text) {
     assert(typeof text==='string' && text.length<=MAX_BYTES,'backupLarge');
     const doc=JSON.parse(text.replace(/^\uFEFF/,''));
@@ -118,7 +126,7 @@
       throw error;
     }
   }
-  const api={MAX_BYTES,create,parse,commit,forToday,modeSettings,restoreModes,cleanEntry};
+  const api={MAX_BYTES,create,filename,parse,commit,forToday,modeSettings,restoreModes,cleanEntry};
   if (typeof module==='object' && module.exports) module.exports=api;
   else root.MedalBackup=api;
 })(globalThis,typeof module==='object' && module.exports ? require('./calculator') : globalThis.MedalCalc);

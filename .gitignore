@@ -5,3 +5,10 @@ node_modules/
 Thumbs.db
 .DS_Store
 .local-archive/
+
+# Retired design experiments are local only
+assets/Alexandria*
+assets/mark.svg
+assets/hero.png
+assets/scene.png
+*thmanyah*

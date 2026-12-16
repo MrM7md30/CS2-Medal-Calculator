@@ -6,29 +6,39 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0a0b0d">
-  <title>حاسبة ميدالية الخدمة 2026 | CS2</title>
+  <title>حاسبة ميدالية الخدمة 2026 | LVL CS2</title>
+  <meta name="application-name" content="LVL CS2">
+  <meta property="og:title" content="LVL CS2 · Service Medal Calculator 2026">
+  <meta property="og:description" content="Pick a medal to plan your playtime, or set your daily hours to predict your XP and level.">
+  <meta property="og:image" content="https://mrm7md30.github.io/CS2-Medal-Calculator/docs/images/overview.jpg">
   <meta name="description" content="خطّط لميدالية الخدمة 2026 في CS2. قارن عدد المباريات وساعات اللعب والخبرة في كل طور حسب مستواك وأدائك.">
   <link rel="icon" href="assets/medal-2026-1.png">
   <link rel="preload" href="assets/PlexRegular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" as="image" href="assets/steam-hero.jpg">
-  <link rel="stylesheet" href="style.css?v=1.2.1">
-  <script defer src="calculator.js?v=1.2.1"></script>
-  <script defer src="art.js?v=1.2.1"></script>
-  <script defer src="languages.js?v=1.2.1"></script>
-  <script defer src="format.js?v=1.2.1"></script>
-  <script defer src="weekly.js?v=1.2.1"></script>
-  <script defer src="backup.js?v=1.2.1"></script>
-  <script defer src="app.js?v=1.2.1"></script>
+  <link rel="stylesheet" href="style.css?v=1.3.0">
+  <script defer src="calculator.js?v=1.3.0"></script>
+  <script defer src="art.js?v=1.3.0"></script>
+  <script defer src="languages.js?v=1.3.0"></script>
+  <script defer src="format.js?v=1.3.0"></script>
+  <script defer src="weekly.js?v=1.3.0"></script>
+  <script defer src="backup.js?v=1.3.0"></script>
+  <script defer src="app.js?v=1.3.0"></script>
 </head>
 <body>
 <header class="topbar">
   <div class="wrap bar">
-    <a class="brand" href="#calculator" aria-label="CS2 Medal Calculator">
-      <svg viewBox="0 0 105 38" aria-hidden="true"><g fill="currentColor">
-        <path d="M8 0H38L36 9H17L13 29H32L30 38H0Z"/>
-        <path d="M41 0H71L69 9H49L48 14H68L63 38H33L35 29H54L55 23H36Z"/>
-        <path fill="var(--gold)" d="M74 0H105L100 22H80L79 29H99L97 38H66L71 14H91L92 9H72Z"/>
-      </g></svg>
+    <a class="brand" href="#calculator" aria-label="LVL CS2">
+      <svg viewBox="0 0 201 38" aria-hidden="true">
+        <g transform="matrix(1 0 -.21 1 8 0)">
+          <path fill="var(--sky,#8ad9fa)" d="M0 0H10V29H24V38H0ZM17 0H28L35 26 42 0H53L41 38H29Z"/>
+          <path d="M56 0H66V29H84V38H56Z"/>
+        </g>
+        <g transform="translate(96 0)">
+          <path d="M8 0H38L36 9H17L13 29H32L30 38H0Z"/>
+          <path d="M41 0H71L69 9H49L48 14H68L63 38H33L35 29H54L55 23H36Z"/>
+          <path fill="var(--gold,#e8c079)" d="M74 0H105L100 22H80L79 29H99L97 38H66L71 14H91L92 9H72Z"/>
+        </g>
+      </svg>
     </a>
     <nav aria-label="Calculator">
       <button id="medalTab" aria-pressed="true"><i data-icon="medal"></i><span data-t="medalTab"></span></button>
@@ -42,7 +52,7 @@
         </button>
         <div class="language">
         <i data-icon="globe"></i><span id="langText"></span><i data-icon="down"></i>
-        <select id="language" aria-label="Language / اللغة">
+        <select id="language" aria-label="Language / اللغة / Dil">
           <option value="ar">العربية</option>
           <option value="en">English</option>
           <option value="tr">Türkçe</option>

@@ -31,7 +31,7 @@ test('Arabic forecast uses the object form of the dual without changing standalo
   const {arabicCount}=require('../format');
   const sentence=locales.ar.playSummary.replace('{play}',duration(120,'ar','oblique'))
     .replace('{matchesCount}',arabicCount(2,'match','oblique')).replace('{mode}','Rush');
-  assert.equal(sentence,'إذا خصّصت ساعتين يومياً، تقدر تلعب مباراتين في طور Rush خلال فترة الخطة.');
+  assert.equal(sentence,'إذا خصّصت ساعتين يومياً، يمكنك لعب مباراتين في طور Rush خلال فترة الخطة.');
   assert.equal(duration(122,'ar','oblique'),'ساعتين ودقيقتين');
   assert.equal(duration(122,'ar'),'ساعتان ودقيقتان');
   assert.equal(arabicCount(2,'day'),'يومان');
@@ -75,6 +75,7 @@ test('all three locales define the same interface and field help',()=>{
 test('the published CSS uses only verified, licensed Google Fonts files',()=>{
   const known = {PlexRegular:'e779068718b9801b809605b2bf3067121cce524c',PlexBold:'211ff62d8d1778bff69a1b3a906b2ad1686564bc',Kufi:'9bb606f2ba004955109ea00a883cc23959b8d8e2',BarlowCondensed:'9e480f467d703009e3abfce290b2ec2b7d24e188'};
   const css=read('style.css');
+  assert.doesNotMatch([css,read('index.html'),read('app.js'),read('assets/lvl-cs2.svg')].join('\n'),/thmanyah|ثمانية|\.woff2?/i);
   const fonts=[...css.matchAll(/url\("assets\/(\w+)\.ttf"\)/g)].map(m=>m[1]);
   assert.deepEqual(fonts,Object.keys(known));
   assert.equal((css.match(/@font-face/g)||[]).length,Object.keys(known).length);
@@ -123,4 +124,14 @@ test('local assets and external links have consistent browser settings',()=>{
     assert.equal(version,scripts[0][2]);
     assert.ok(read(src).length);
   }
+});
+
+test('the brand uses the same paths on the site and in its standalone SVG',()=>{
+  const page=read('index.html'), logo=read('assets/lvl-cs2.svg');
+  const paths=svg=>Array.from(svg.matchAll(/<path [^>]*?d="([^"]+)"/g),m=>m[1]);
+  const brand=page.match(/<a class="brand"[\s\S]*?<\/a>/)[0];
+  assert.equal(paths(brand).length,5);
+  assert.deepEqual(paths(brand),paths(logo));
+  assert.doesNotMatch(logo,/<text|@font-face|href=/i);
+  assert.match(page,/<title>حاسبة ميدالية الخدمة 2026 \| LVL CS2<\/title>/);
 });
