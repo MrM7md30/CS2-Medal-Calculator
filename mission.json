@@ -1,8 +1,8 @@
 {
-  "week": "",
-  "mode": "",
-  "map": "",
+  "week": "2026-12-16",
+  "mode": "Competitive",
+  "map": "Cache",
   "objective": "roundWins",
-  "goals": [],
-  "payouts": []
+  "goals": [5, 11, 18],
+  "payouts": [300, 350, 400]
 }
