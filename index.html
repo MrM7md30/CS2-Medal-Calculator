@@ -11,13 +11,14 @@
   <link rel="icon" href="assets/medal-2026-1.png">
   <link rel="preload" href="assets/PlexRegular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" as="image" href="assets/steam-hero.jpg">
-  <link rel="stylesheet" href="style.css?v=1.1.1">
-  <script defer src="calculator.js?v=1.1.1"></script>
-  <script defer src="art.js?v=1.1.1"></script>
-  <script defer src="languages.js?v=1.1.1"></script>
-  <script defer src="format.js?v=1.1.1"></script>
-  <script defer src="weekly.js?v=1.1.1"></script>
-  <script defer src="app.js?v=1.1.1"></script>
+  <link rel="stylesheet" href="style.css?v=1.2.0">
+  <script defer src="calculator.js?v=1.2.0"></script>
+  <script defer src="art.js?v=1.2.0"></script>
+  <script defer src="languages.js?v=1.2.0"></script>
+  <script defer src="format.js?v=1.2.0"></script>
+  <script defer src="weekly.js?v=1.2.0"></script>
+  <script defer src="backup.js?v=1.2.0"></script>
+  <script defer src="app.js?v=1.2.0"></script>
 </head>
 <body>
 <header class="topbar">
@@ -187,7 +188,14 @@
         </details>
         <p class="error" id="error" role="alert" hidden></p>
         <button class="primary" type="button" id="showPlan"><i data-icon="calculator"></i><span data-t="plan"></span></button>
-        <small id="memory" class="small-note"></small>
+        <section class="backups" data-label="transfer">
+          <small id="memory" class="small-note"></small>
+          <div class="transfer-actions">
+            <button type="button" class="record" id="exportData"><i data-icon="download"></i><span data-t="exportData"></span></button>
+            <button type="button" class="record" id="importData"><i data-icon="upload"></i><span data-t="importData"></span></button>
+          </div>
+          <small id="transferStatus" role="status" data-flow hidden></small>
+        </section>
       </div>
     </section>
 
@@ -205,6 +213,7 @@
           <span id="warningMessage"></span>
           <button type="button" id="planFromTime" class="record" data-t="toTime" hidden></button>
         </div>
+        <div id="rankForecast" role="status" hidden></div>
         <div id="forecastInfo" hidden></div>
         <div id="breakdown"></div>
         <details id="phaseDetails" class="phase-details" hidden>
@@ -224,7 +233,7 @@
         </div>
         <p class="explain" id="explain"></p>
         <div class="table" id="table">
-          <div class="row table-head"><span data-t="mode"></span><span id="colCount"></span><span id="colTime"></span><span id="colDay" data-t="daily"></span><span id="colXP"></span><span></span></div>
+          <div class="row table-head"><span data-t="mode"></span><span id="colCount"></span><span id="colTime"></span><span id="colDay"></span><span id="colXP"></span><span></span></div>
           <div id="rows"></div>
         </div>
         <div class="footnote"><i data-icon="info"></i><span id="tip"></span></div>
@@ -247,6 +256,7 @@
   </svg>
 </button>
 
+<input id="backupFile" type="file" hidden accept=".json,application/json">
 <aside id="fieldHint" role="tooltip" hidden><strong id="hintTitle"></strong><span id="hintBody"></span></aside>
 <dialog id="dialog" aria-labelledby="modalTitle">
   <div class="panel-title">

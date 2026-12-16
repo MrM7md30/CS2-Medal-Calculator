@@ -21,6 +21,6 @@ html = html.replaceAll(/<script defer src="([^"]+)"><\/script>/g, (_, file) => {
 const licenses = ['Plex', 'Kufi', 'BarlowCondensed'].map(font =>
   '<script type="text/plain" data-license="' + font + '">' + read('assets/' + font + '-OFL.txt') + '</script>');
 html = html.replace('</body>', () => [...licenses, ...scripts, '</body>'].join('\n'));
-if (scripts.length !== 6 || /(?:href|src)="assets\/|url\(["']?assets\/|thmanyah/i.test(html)) throw new Error('Incomplete offline build');
-fs.writeFileSync(path.join(root,'CS2-2026-v9.html'), html, 'utf8');
-console.log('CS2-2026-v9.html', Buffer.byteLength(html), 'bytes');
+if (scripts.length !== 7 || /(?:href|src)="assets\/|url\(["']?assets\/|thmanyah/i.test(html)) throw new Error('Incomplete offline build');
+fs.writeFileSync(path.join(root,'CS2-2026-v10.html'), html, 'utf8');
+console.log('CS2-2026-v10.html', Buffer.byteLength(html), 'bytes');

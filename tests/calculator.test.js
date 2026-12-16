@@ -271,3 +271,34 @@ test('only complete, ordered medal paths enter the search for a play plan',()=>{
     assert.throws(()=>plan(change),RangeError);
   }
 });
+
+test('the 16-day comparison shows actual playtime, true XP leader and projected rank',()=>{
+  const {leadingModes}=require('../calculator');
+  const cal=plan({start:'2026-12-16',missions:true,reward:876});
+  const list=MODES.map(m=>estimate(cal,m,120));
+  assert.deepEqual(list.slice(0,8).map(r=>r.earned),[31675,32538,28803,33640,29748,30813,31780,29412]);
+  assert.deepEqual(list.slice(0,8).map(r=>r.minutes),[1890,1920,1920,1920,1920,1920,1920,1918]);
+  assert.deepEqual([...leadingModes(list,true)],['rush']);
+  assert.deepEqual([list[3].medals,list[3].level,list[3].levelXP],[0,7,3640]);
+  const daily=MODES.map(m=>estimate(cal,m));
+  assert.ok(daily.every(r=>r.impossible));
+  assert.deepEqual([...leadingModes(daily,false)],['rush']);
+  list[1]=estimate(cal,{...MODES[1],value:13},120);
+  assert.equal(list[1].earned,34302);
+  assert.deepEqual([...leadingModes(list,true)],['competitive']);
+  assert.equal(leadingModes(MODES.map(m=>estimate(cal,m,0)),true).size,0);
+  assert.equal(leadingModes([list[0],{...list[0],mode:MODES[1]}],true).size,2);
+  assert.equal(leadingModes(MODES.map(m=>estimate(plan({level:40}),m)),false).size,0);
+});
+test('claiming each projected medal starts at level 1 with its surplus XP',()=>{
+  const {forecastRank,MEDAL}=require('../calculator');
+  for(let i=1;i<=6;i++){
+    assert.deepEqual(forecastRank(i*MEDAL-1),{medals:i-1,level:39,levelXP:4999});
+    assert.deepEqual(forecastRank(i*MEDAL),{medals:i,level:1,levelXP:0});
+    assert.deepEqual(forecastRank(i*MEDAL+200),{medals:i,level:1,levelXP:200});
+    assert.deepEqual(forecastRank(i*MEDAL+5000),{medals:i,level:2,levelXP:0});
+  }
+  assert.deepEqual(forecastRank(8*MEDAL),{medals:6,level:40,levelXP:0});
+  const result=estimate(plan({current:1,target:2,start:'2026-12-31',level:39,xp:4900,weekXP:7500}),MODES[1],32);
+  assert.deepEqual([result.medals,result.level,result.levelXP],[2,1,200]);
+});

@@ -109,7 +109,7 @@ test('local assets and external links have consistent browser settings',()=>{
     if(attrs.includes('target="_blank"'))assert.match(attrs,/rel="noopener noreferrer"/);
   }
   const scripts=[...page.matchAll(/<script defer src="([^"?]+)\?v=([\d.]+)"><\/script>/g)];
-  assert.equal(scripts.length,6);
+  assert.equal(scripts.length,7);
   for(const [,src,version] of scripts){
     assert.equal(version,scripts[0][2]);
     assert.ok(read(src).length);

@@ -88,12 +88,15 @@ function createWeeklyMeter({$, reduced, fmt, labels}) {
       if (e.target.closest?.('#weekXP,#logMatch,#ring,#matchValue,#commit')) unlock();
     }, {capture:true, passive:true});
   }
-  $('sound').onclick = () => {
-    sound = !sound;
-    try { localStorage.setItem('cs2.sound',sound ? 'on' : 'off'); } catch {}
+  function setSound(on) {
+    sound=on;
     soundButton();
-    pending = null;
-    $('audioMessage').hidden = true;
+    pending=null;
+    $('audioMessage').hidden=true;
+  }
+  $('sound').onclick = () => {
+    setSound(!sound);
+    try { localStorage.setItem('cs2.sound',sound ? 'on' : 'off'); } catch {}
     if (sound) play([523,659]);
   };
 
@@ -159,5 +162,5 @@ function createWeeklyMeter({$, reduced, fmt, labels}) {
     }
     frame = window.requestAnimationFrame(animate);
   }
-  return {set,refresh,unlock};
+  return {set,refresh,unlock,setSound,getSound:()=>sound};
 }

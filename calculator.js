@@ -180,6 +180,25 @@
     return {bands, schedule, reduced:bands[3].minutes, reducedXP:bands[3].xp};
   }
 
+  // Only a projection assumes immediate claims. The user's actual profile still
+  // waits for the player to claim a medal in-game. No seventh medal is invented.
+  function forecastRank(overall) {
+    if (!Number.isSafeInteger(overall) || overall<0) throw new RangeError('Invalid total XP');
+    const medals = Math.min(6, Math.floor(overall / MEDAL));
+    const progress = Math.min(MEDAL,overall - medals*MEDAL);
+    return {medals,level:1+Math.floor(progress/LEVEL),levelXP:progress%LEVEL};
+  }
+
+  // Compare real modes only. Equal results share the highlight. A late plan
+  // still has a fastest route, but its daily time remains flagged as infeasible.
+  function leadingModes(results, isXP) {
+    const rows = results.filter(r=>r.mode.type!=='hourly');
+    if (!rows.length) return new Set();
+    const value = r => isXP ? r.earned : r.minutes;
+    const best = (isXP ? Math.max : Math.min)(...rows.map(value));
+    return new Set(rows.filter(r=>best>0 && value(r)===best).map(r=>r.mode.key));
+  }
+
   function estimate(cal, mode, dailyMinutes = null) {
     // Custom hourly rate is calculated in one-minute increments.
     const custom = mode.type === 'hourly';
@@ -217,10 +236,9 @@
     const earned = matchXP + missions;
     const needed = Math.max(0, cal.missing - missions);
     const overall = cal.ownedXP + earned;
-    const medals = Math.min(6, Math.floor(overall / MEDAL));
-    const level = 1 + Math.floor((overall % MEDAL) / LEVEL);
-    const levelUps = Math.floor(overall / LEVEL) - Math.floor(cal.ownedXP / LEVEL);
-    return { mode, count, minutes: count * duration, earned, levelUps, medals, level,
+    const rank=forecastRank(overall);
+    const levelUps = rank.medals*39 + rank.level - 1 - Math.floor(cal.ownedXP / LEVEL);
+    return { mode, count, minutes: count * duration, earned, levelUps, ...rank,
       impossible: count > max, missions, matchXP, needed, ...detail };
   }
 
@@ -244,7 +262,7 @@
     return dates;
   }
 
-  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, fromBase, toBase, calendar, estimate, milestones, weekCount };
+  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, fromBase, toBase, calendar, estimate, forecastRank, leadingModes, milestones, weekCount };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MedalCalc = api;
 })(globalThis);

@@ -26,9 +26,6 @@
   const modeName = mode => mode.key === 'custom' ? t.customName : mode.name;
   const duration = minutes => MedalFormat.durationHTML(minutes,lang);
   const plainDuration = minutes => MedalFormat.duration(minutes,lang);
-  const timeCell = minutes => lang !== 'ar' ? plainDuration(minutes).replace('<','&lt;') :
-    '<bdi class="time-value" dir="ltr" aria-label="' + plainDuration(minutes) + '" title="' + plainDuration(minutes) + '">' +
-    MedalFormat.compactTime(minutes).replace('<','&lt;') + '</bdi>';
   const numericRange = (low,high) => '\u2066' + fmt(+low) + ' – ' + fmt(+high) + '\u2069';
   const dateTime = (stamp,options) => MedalFormat.localTime(stamp,lang,options);
   const dateSpan = (start,end) => {
@@ -202,8 +199,11 @@
 
   function setLanguage(code) {
     hideHint();
+    const oldStatus = $('transferStatus').textContent;
+    const messageKey = oldStatus && Object.keys(t).find(key => t[key] === oldStatus);
     lang = code;
     t = strings[lang];
+    if (oldStatus) transferStatus(t[messageKey] || '', $('transferStatus').classList.contains('problem'));
     document.documentElement.lang = code;
     document.documentElement.dir = 'ltr';
     const dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -242,11 +242,11 @@
     text('heroTitle', isXP ? t.xpTitle : t.title);
     text('memory', canStore ? t.memory : t.unsaved);
     text('explain', isXP ? t.xpExplain : t.explain);
-    $('colXP').innerHTML = '<span>' + (isXP ? t.achieved : t.reduced) + '</span>' + ask(isXP ? 'achieved' : 'reduced');
-    text('colTime', isXP ? t.earned : t.totalTime);
+    $('colXP').innerHTML = '<span>' + (isXP ? t.outcome : t.reduced) + '</span>' + ask(isXP ? 'achieved' : 'reduced');
+    text('colTime', isXP ? t.time : t.totalTime);
+    text('colDay',isXP ? t.earned : t.daily);
     text('purpose',isXP ? t.xpDesc : t.desc);
     text('switchTab',isXP ? t.toGoal : t.toTime);
-    $('colDay').hidden = isXP;
     $('table').classList.toggle('forecast',isXP);
     document.title = (isXP ? t.xpTitle : t.title) + ' 2026 | CS2';
     if (save) update(); else paint();
@@ -359,14 +359,13 @@
     if (validBalance(state.weekXP)) meter.set(state.weekXP,notify);
     text('colCount', isXP || period === 'total' ? t.matches : period === 'week' ? t.countWeek : t.countDay);
     text('tip', isXP ? t.xpTip : period === 'total' ? t.tip : t.periods);
-    if(lang==='ar' && !isXP) text('tip',t.tableFormat+' '+$('tip').textContent);
     if (message) {
       hints();
       text('missionSum', '');
       return;
     }
     cal = calendar(state);
-    if (!isXP && period === 'week' && cal.days < 7) text('tip', (lang==='ar'?t.tableFormat+' ':'') + t.partial);
+    if (!isXP && period === 'week' && cal.days < 7) text('tip',t.partial);
     results = modes.filter(m => m.type !== 'hourly' || $('custom').checked)
       .map(mode => estimate(cal, mode, isXP ? state.minutes : null));
     updateOptions();
@@ -379,9 +378,22 @@
     hints();
   }
   function forecast(r) {
+    const panel = $('rankForecast');
+    panel.hidden = !isXP;
+    if (!isXP) { $('forecastInfo').hidden=true; return; }
+    const capped = r.level===40;
+    const caption = capped ? t.maxLevel : fmt(r.levelXP)+' / '+fmt(MedalCalc.LEVEL)+' XP';
+    const width = capped ? 100 : r.levelXP/MedalCalc.LEVEL*100;
+    panel.innerHTML = `<div class="rank-line">
+      <span dir="auto">${t.predictedLevel} <bdi dir="ltr">${r.level}</bdi></span>
+      <span dir="auto">${caption}</span></div>
+      <div class="rank-track" aria-hidden="true"><i style="width:${width}%"></i></div>`;
     const box = $('forecastInfo');
-    box.hidden = !isXP || !r.minutes;
-    if (box.hidden) return;
+    box.hidden = !r.minutes && r.medals<=current;
+    if (!r.minutes) {
+      box.textContent = r.medals>current ? t.claimNote : '';
+      return;
+    }
     const values = {
       play:duration(+$('minutes').value), days:fmt(cal.days), mode:modeName(r.mode),
       count:fmt(r.count), matchesCount:MedalFormat.arabicCount(r.count,'match'),
@@ -426,7 +438,7 @@
     const note = hasSplit ? t.splitNote : r.minutes ? t.normal : isXP ? t.noPlay : t.ready;
     const days = lang==='ar' ? MedalFormat.arabicCount(cal.days,'day') : fmt(cal.days)+' '+(lang==='en' && cal.days===1?'day':t.daysUnit);
     const legend = r.bands.map((b,i) => {
-      const bandTime = lang === 'ar' ? duration(b.minutes) : timeCell(b.minutes);
+      const bandTime = duration(b.minutes);
       return `<div class="band" data-stage="${i}"><bdi dir="ltr">${b.rate}×</bdi><span>${bandTime}</span></div>`;
     }).join('');
     const covered = !isXP && cal.missing>0 && r.needed===0;
@@ -445,7 +457,7 @@
   }
   function weeks() {
     const r=selected();
-    const rows=r.schedule.map(w=>`<tr><td dir="${lang==='ar'?'rtl':'ltr'}">${dateSpan(w.start,w.end)}</td><td>${timeCell(w.minutes)}</td><td>${timeCell(w.reduced)}</td><td dir="ltr">${fmt(Math.floor(w.xp+1e-7))}</td><td>${fmt(w.mission)}</td></tr>`).join('');
+    const rows=r.schedule.map(w=>`<tr><td dir="${lang==='ar'?'rtl':'ltr'}">${dateSpan(w.start,w.end)}</td><td>${duration(w.minutes)}</td><td>${duration(w.reduced)}</td><td dir="ltr">${fmt(Math.floor(w.xp+1e-7))}</td><td>${fmt(w.mission)}</td></tr>`).join('');
     const bands=r.bands.map(b=>`<tr><td dir="ltr">${b.rate}×</td><td>${duration(b.minutes)}</td><td dir="ltr">${fmt(Math.round(b.xp))}</td></tr>`).join('');
     const dates=milestones(cal,r).filter(d=>isXP||d.tier<=target);
     modal(icon('calendar')+'<bdi>'+modeName(r.mode)+'</bdi>',`<div class="week-body">
@@ -458,22 +470,27 @@
       <p class="small-note">${t.howHours}</p>
       <h3>${t.weekPlan}</h3>
       <div class="scrollable"><table><thead><tr><th>${t.dateRange}</th><th>${t.time}</th><th>${t.reduced}</th><th>XP</th><th>${t.tasks}</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="small-note">${lang==='ar'?t.tableFormat+' ':''}${t.weekNote}</p>
+      <p class="small-note">${t.weekNote}</p>
       ${dates.length ? '<h3>'+t.dates+'</h3>'+dates.map(d=>line(t.medals[d.tier],'<bdi>'+d.date+'</bdi>')).join('') : ''}
       </div>`);
   }
 
   function renderRows() {
     const factor = isXP || period === 'total' ? 1 : Math.min(1, (period === 'week' ? 7 : 1) / cal.days);
-    const fastest = Math.min(...results.filter(r => !r.impossible && r.mode.type !== 'hourly').map(r => r.minutes));
+    const leaders = MedalCalc.leadingModes(results,isXP);
     $('rows').innerHTML = results.map((r, index) => {
       const m = r.mode;
-      const fast = !isXP && r.minutes && r.minutes === fastest && m.type !== 'hourly';
-      const name = `<span class="mode">${icon(m.icon)}<bdi>${modeName(m)}</bdi>${fast ? '<small>' + t.fast + '</small>' : ''}</span>`;
+      const fast = leaders.has(m.key);
+      const active = m.key===selected().mode.key;
+      const name = `<span class="mode">${icon(m.icon)}<bdi>${modeName(m)}</bdi>${fast ? '<small>'+icon('bolt')+(isXP?t.topXP:t.fast)+'</small>' : ''}</span>`;
       const count = m.type === 'hourly' ? '—' : r.count > 0 && r.count * factor < 0.01 ? '&lt;'+fmt(0.01) : fmt(r.count * factor);
-      const last = isXP ? `<span style="color:${colors[r.medals]}">${t.medals[r.medals]}</span>` : timeCell(r.reduced);
-      const value = isXP ? fmt(r.earned) : timeCell(r.minutes);
-      return `<button class="row${r.impossible?' over':''}${m.key===selected().mode.key?' active-row':''}" data-index="${index}" title="${t.edit} · ${modeName(m)}">${name}<span dir="ltr" class="count">${count}</span><span class="time">${value}</span>${isXP ? '' : '<span class="time daily">'+timeCell(r.minutes/cal.days)+'</span>'}<span class="time secondary">${last}</span>${icon('right')}</button>`;
+      const last = isXP ? `<span class="outcome-medal" style="color:${colors[r.medals]}">${t.medals[r.medals]}</span>
+        <span class="outcome-level" dir="auto">${t.levelShort} <bdi dir="ltr">${r.level}</bdi></span>` : duration(r.reduced);
+      const daily = isXP ? '<bdi dir="ltr">'+fmt(r.earned)+'</bdi>' : duration(r.minutes/cal.days);
+      return `<button class="row${r.impossible?' over':''}${active?' active-row':''}${fast?' leader':''}"
+        data-index="${index}" data-mode="${m.key}" aria-current="${active}" title="${t.edit} · ${modeName(m)}">
+        ${name}<span dir="ltr" class="count">${count}</span><span class="time">${duration(r.minutes)}</span>
+        <span class="time daily">${daily}</span><span class="time secondary">${last}</span>${icon('right')}</button>`;
     }).join('');
   }
 
@@ -580,6 +597,7 @@
       if (r.impossible) html += '<p>' + t.unrealistic + '</p>';
       else {
         html += line(t.earned, fmt(r.earned) + ' XP') + line(t.levelUps, fmt(r.levelUps));
+        if (isXP) html += line(t.predictedLevel, '<bdi dir="auto">'+t.medals[r.medals]+' · '+t.levelShort+' '+r.level+'</bdi>');
         if (r.missions) html += line(t.missionXP, fmt(r.missions) + ' XP');
         const dates = milestones(cal, r).filter(item => isXP || item.tier <= target);
         if (dates.length) html += '<h3>' + t.dates + '</h3>' + dates.map(({ tier, date }) =>
@@ -634,21 +652,23 @@
       $('weekXP').value = 0;
       text('lastChange',t.newWeek);
     }
-    if (changed && $('dialog').open && ($('entryForm') || $('undoMatch') || $('missionDialog') || $('editForm') || $('dialog').querySelector('.week-body'))) $('dialog').close();
+    if (changed && $('dialog').open && ($('confirmImport') || $('entryForm') || $('undoMatch') || $('missionDialog') || $('editForm') || $('dialog').querySelector('.week-body'))) $('dialog').close();
     drawMission();
     update();
     return changed;
   }
+  function profile() {
+    const s=readState();
+    if (!s.missions && !$('reward').validity.valid) s.reward=AVERAGE;
+    return {...s, log, week:activeWeek.id, mode:preferredMode, isXP, period, custom:$('custom').checked,
+      modes:MedalBackup.modeSettings(modes), autoDate:s.start===start};
+  }
   function update(notify = false) {
-
     paint(notify === true);
     const s = readState();
     if (invalid(s)) return;
-    if (!s.missions && !$('reward').validity.valid) s.reward=AVERAGE;
     try {
-      const data = {...s, log, week:activeWeek.id, mode:preferredMode, isXP, period, custom:$('custom').checked,
-        modes:modes.map(m => [m.value,m.minutes]), autoDate:s.start === start};
-      localStorage.setItem(profileKey, JSON.stringify(data));
+      localStorage.setItem(profileKey, JSON.stringify(profile()));
       canStore=true;
       text('memory',t.memory);
     } catch { canStore=false; text('memory',t.unsaved); }
@@ -658,42 +678,150 @@
     const stamp = Date.parse(date + 'T00:00:00Z');
     return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0,10) === date;
   }
+  function applyProfile(s,fromFile=false) {
+    if(!s || !Number.isInteger(s.current) || !Number.isInteger(s.target) ||
+       s.current<0 || s.target>6 || s.target<=s.current || !validDate(s.start) || !validDate(s.end)) return;
+    current=s.current;
+    target=s.target;
+    const inRange = (v, min, max) => Number.isInteger(v) && v>=min && v<=max;
+    for (const [key,hi] of Object.entries({level:40,xp:4999,minutes:1440,reward:5000})) {
+      const v=s[key];
+      $(key).value = inRange(v,key==='level'?1:0,hi) ? v : defaults[key];
+    }
+    isXP=s.isXP===true;
+    period=['total','day','week'].includes(s.period) ? s.period : 'total';
+    preferredMode=MODES.some(m=>m.key===s.mode) ? s.mode : DEFAULT_MODE;
+    $('end').value=s.end;
+    // The start date is intentionally fresh on every visit, even after a custom preview.
+    $('start').value=fromFile ? s.start : start;
+    if (s.end<$('start').value) $('end').value=defaults.end;
+    const oldWeek = s.week || (s.autoDate ? weekOf(s.start) : activeWeek.id);
+    $('weekXP').value = oldWeek !== activeWeek.id ? 0 : weekBalance(s.weekXP);
+    if (Array.isArray(s.log)) {
+      log = [];
+      for (const entry of s.log) {
+        try { log.push(MedalBackup.cleanEntry(entry)); } catch { /* Skip only malformed local entries. */ }
+      }
+    }
+    $('missions').checked=s.missions!==false;
+    $('custom').checked=s.custom===true;
+    modes=MedalBackup.restoreModes(s.modes);
+    $('mode').value=preferredMode;
+  }
   function loadProfile() {
     $('start').value=start;
     $('level').value=defaults.level;
+    try { applyProfile(JSON.parse(localStorage.getItem(profileKey))); }
+    catch { canStore=false; }
+  }
+  function preferences() {
+    return {lang,theme:document.documentElement.dataset.theme,sound:meter.getSound()};
+  }
+  function captureBackup() {
+    const problem=invalid(readState());
+    if (problem) throw new Error(problem);
+    return MedalBackup.create(profile(),preferences());
+  }
+  function transferStatus(message='',error=false) {
+    const status=$('transferStatus');
+    status.hidden=!message;
+    status.classList.toggle('problem',error);
+    status.textContent=message;
+  }
+  function exportData() {
+    refreshDay();
+    flushBalance();
     try {
-      const s=JSON.parse(localStorage.getItem(profileKey));
-      if(!s || !Number.isInteger(s.current) || !Number.isInteger(s.target) ||
-         s.current<0 || s.target>6 || s.target<=s.current || !validDate(s.start) || !validDate(s.end)) return;
-      current=s.current;
-      target=s.target;
-      const inRange = (v, min, max) => Number.isInteger(v) && v>=min && v<=max;
-      for (const [key,hi] of Object.entries({level:40,xp:4999,minutes:1440,reward:5000})) {
-        const v=s[key];
-        $(key).value = inRange(v,key==='level'?1:0,hi) ? v : defaults[key];
+      const data=captureBackup();
+      const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+      if (blob.size>MedalBackup.MAX_BYTES) return transferStatus(t.backupLarge,true);
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(blob);
+      link.download='CS2-Medal-Calculator-2026-'+data.exportedAt.replace(/[:.]/g,'-')+'.json';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+      transferStatus(t.backupHint);
+    } catch { transferStatus(invalid(readState()) || t.backupExportError,true); }
+  }
+  function restoreBackup(doc) {
+    refreshDay();
+    const prefs=doc.preferences, data=MedalBackup.forToday(doc.profile,start,activeWeek.id);
+    try { MedalBackup.commit(localStorage,profileKey,data,prefs); }
+    catch {
+      text('restoreError',t.backupSaveError);
+      return false;
+    }
+    canStore=true;
+    clearTimeout(weekTimer);
+    weekTimer=null;
+    clearTimeout(statusTimer);
+    $('dialog').close();
+    $('phaseDetails').open=$('advanced').open=false;
+    applyProfile(data,true);
+    theme(prefs.theme==='light');
+    meter.setSound(prefs.sound);
+    setLanguage(prefs.lang);
+    transferStatus();
+    return true;
+  }
+  function reviewBackup(doc) {
+    const data=doc.profile;
+    const date=dateTime(Date.parse(doc.exportedAt),{day:'numeric',month:'long',year:'numeric'});
+    const expired=data.week!==activeWeek.id;
+    const selectedMode=MODES.find(m=>m.key===data.mode);
+    modal(icon('upload')+t.backupPreview,`<div class="restore-body">
+      <div>${line(t.backupDate,'<bdi dir="auto">'+date+'</bdi>')}
+      ${line(t.current,'<bdi dir="auto">'+t.medals[data.current]+'</bdi>')}
+      ${line(t.level,data.level+' · '+fmt(data.xp)+' / '+fmt(MedalCalc.LEVEL)+' XP')}
+      ${line(t.weekXP,fmt(expired?0:data.weekXP)+' XP')}
+      ${line(t.mode,modeName(selectedMode))}${line(t.backupMatches,fmt(data.log.length))}</div>
+      ${expired ? '<p class="small-note">'+t.backupExpired+'</p>' : ''}
+      <p class="caution">${t.backupConfirm}</p>
+      <p role="alert" id="restoreError"></p>
+      <div class="transfer-actions"><button type="button" class="record" id="cancelImport">${t.backupCancel}</button>
+      <button type="button" class="primary" id="confirmImport">${t.replaceData}</button></div>
+    </div>`);
+    $('cancelImport').onclick=()=>$('dialog').close();
+    $('confirmImport').onclick=()=>{
+      let previous;
+      try { previous=captureBackup(); }
+      catch {
+        // If an edit is incomplete, offer to return to the last saved profile.
+        try { previous=MedalBackup.create(JSON.parse(localStorage.getItem(profileKey)),preferences()); }
+        catch { /* No valid previous save. */ }
       }
-      isXP=s.isXP===true;
-      period=['total','day','week'].includes(s.period) ? s.period : 'total';
-      preferredMode=MODES.some(m=>m.key===s.mode) ? s.mode : DEFAULT_MODE;
-      $('end').value=s.end;
-      // The start date is intentionally fresh on every visit, even after a custom preview.
-      $('start').value=start;
-      if (s.end<start) $('end').value=defaults.end;
-      const oldWeek = s.week || (s.autoDate ? weekOf(s.start) : activeWeek.id);
-      $('weekXP').value = oldWeek !== activeWeek.id ? 0 : weekBalance(s.weekXP);
-      if (Array.isArray(s.log)) log = s.log.filter(validEntry);
-      $('missions').checked=s.missions!==false;
-      $('custom').checked=s.custom===true;
-      modes.forEach((m,i)=>{
-        const pair=s.modes?.[i];
-        if(!Array.isArray(pair))return;
-        const [v,mins]=pair;
-        if(Number.isInteger(v)&&v>=(m.key==='deathmatch' ? 5 : 1)&&v<=m.max) m.value=v;
-        if(Number.isInteger(mins)&&mins>0&&mins<=180)m.minutes=mins;
-      });
-
-      return;
-    } catch {canStore=false;}
+      if (!restoreBackup(doc)) return;
+      transferStatus(t.backupDone);
+      if (!previous) return;
+      modal(icon('check')+t.backupDone,`<div class="restore-body">
+        <div>${line(t.level,fmt(+$('level').value))}${line(t.backupMatches,fmt(log.length))}</div>
+        <p role="alert" id="restoreError"></p>
+        <button type="button" id="finishImport" class="primary">${t.close}</button>
+        <button type="button" id="undoImport" class="quiet">${t.backupUndo}</button></div>`);
+      $('finishImport').onclick=()=>$('dialog').close();
+      $('undoImport').onclick=()=>{ if (restoreBackup(previous)) transferStatus(t.backupReverted); };
+    };
+  }
+  let importRequest=0;
+  async function importData(event) {
+    const request=++importRequest;
+    const file=event.target.files?.[0];
+    event.target.value='';
+    if (!file) return;
+    if (file.size>MedalBackup.MAX_BYTES) return transferStatus(t.backupLarge,true);
+    let doc;
+    try { doc=MedalBackup.parse(await file.text()); }
+    catch (error) {
+      if (request!==importRequest) return;
+      const known=['backupNewer','backupSeason','backupLarge'];
+      return transferStatus(known.includes(error.message)?t[error.message]:t.backupInvalid,true);
+    }
+    if (request!==importRequest || $('dialog').open) return;
+    refreshDay();
+    transferStatus();
+    reviewBackup(doc);
   }
   function snapshot() {
     const {level,xp,weekXP} = readState();
@@ -811,16 +939,6 @@
     });
     method(false);
   }
-  function validEntry(entry) {
-    if (!entry || !Number.isInteger(entry.time) || !Number.isFinite(new Date(entry.time).getTime()) ||
-        !MODES.some(m => m.type !== 'hourly' && m.key === entry.mode)) return false;
-    try {
-      const result = MedalCalc.recordMatch(entry.before,entry.amount);
-      return Object.entries(result).every(([key,v])=>v===entry.after[key] ||
-        (key==='weekXP' && v > MedalCalc.WEEK_CAP && entry.after[key]===MedalCalc.WEEK_CAP) ||
-        (key==='weekXP' && v===MAX_WEEK_XP && entry.after[key]===entry.before.weekXP+entry.amount));
-    } catch { return false; }
-  }
 
   let statusTimer;
   function resetOptions(open) {
@@ -877,6 +995,9 @@
   $('xpTab').onclick = () => changeTab(true);
   $('help').onclick = help;
   $('coffee').onclick = supportProject;
+  $('exportData').onclick = exportData;
+  $('importData').onclick = ()=>$('backupFile').click();
+  $('backupFile').onchange = importData;
   // On narrow screens the floating cup may land on the last medal or a field.
   // Yield to controls underneath it, including after the layout changes height.
   const cup = $('coffee');
