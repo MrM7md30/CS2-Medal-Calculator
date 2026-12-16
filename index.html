@@ -11,13 +11,13 @@
   <link rel="icon" href="assets/medal-2026-1.png">
   <link rel="preload" href="assets/PlexRegular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" as="image" href="assets/steam-hero.jpg">
-  <link rel="stylesheet" href="style.css?v=1.1.0">
-  <script defer src="calculator.js?v=1.1.0"></script>
-  <script defer src="art.js?v=1.1.0"></script>
-  <script defer src="languages.js?v=1.1.0"></script>
-  <script defer src="format.js?v=1.1.0"></script>
-  <script defer src="weekly.js?v=1.1.0"></script>
-  <script defer src="app.js?v=1.1.0"></script>
+  <link rel="stylesheet" href="style.css?v=1.1.1">
+  <script defer src="calculator.js?v=1.1.1"></script>
+  <script defer src="art.js?v=1.1.1"></script>
+  <script defer src="languages.js?v=1.1.1"></script>
+  <script defer src="format.js?v=1.1.1"></script>
+  <script defer src="weekly.js?v=1.1.1"></script>
+  <script defer src="app.js?v=1.1.1"></script>
 </head>
 <body>
 <header class="topbar">
@@ -201,7 +201,10 @@
           </div>
         </div>
         <div class="stats" id="stats" aria-live="polite" aria-atomic="true"></div>
-        <p id="projectionWarning" class="warning" hidden></p>
+        <div id="projectionWarning" class="warning" hidden>
+          <span id="warningMessage"></span>
+          <button type="button" id="planFromTime" class="record" data-t="toTime" hidden></button>
+        </div>
         <div id="forecastInfo" hidden></div>
         <div id="breakdown"></div>
         <details id="phaseDetails" class="phase-details" hidden>

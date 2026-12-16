@@ -316,8 +316,8 @@
     return '';
   }
 
-  function stat(key, name, value, unit = '') {
-    return `<div class="stat"><div>${icon(key)}<span>${t[name]}</span>${ask(name)}</div><strong dir="ltr">${unit ? '<bdi>'+value+'</bdi> <small>'+unit+'</small>' : value}</strong></div>`;
+  function stat(key, name, value, unit = '', label = t[name]) {
+    return `<div class="stat"><div>${icon(key)}<span>${label}</span>${ask(name)}</div><strong dir="ltr">${unit ? '<bdi>'+value+'</bdi> <small>'+unit+'</small>' : value}</strong></div>`;
   }
 
   function selected() {
@@ -407,9 +407,10 @@
     const r = selected();
     forecast(r);
     const hours = stat('clock','hoursSum', duration(r.minutes));
+    $('stats').classList.toggle('unreachable',r.impossible);
     $('stats').innerHTML = isXP
       ? hours + stat('bolt','earned',fmt(r.earned),'XP') + stat('medal','achieved',t.medals[r.medals])
-      : hours + stat('calendar','perDayNeed',duration(r.minutes/cal.days)) + stat('bolt','remaining',fmt(r.needed),'XP');
+      : hours + stat('calendar','perDayNeed',duration(r.minutes/cal.days),'',r.impossible?t.theoreticalDay:t.perDayNeed) + stat('bolt','remaining',fmt(r.needed),'XP');
     const span = r.bands.map((b,i) => `<i class="b${i}" style="width:${r.minutes ? b.minutes/r.minutes*100 : 0}%"></i>`).join('');
     const {before, after} = MedalFormat.splitTime(r.minutes, r.reduced);
     const extra = Math.min(r.matchXP,Math.round(r.reducedXP));
@@ -430,7 +431,8 @@
     }).join('');
     const covered = !isXP && cal.missing>0 && r.needed===0;
     $('projectionWarning').hidden = !r.impossible && !covered;
-    text('projectionWarning',r.impossible ? (results.every(row=>row.impossible) ? t.impossibleAll : t.theoretical) :
+    $('planFromTime').hidden = !r.impossible;
+    text('warningMessage',r.impossible ? (results.every(row=>row.impossible) ? t.impossibleAll : t.theoretical) :
       covered ? t.covered : '');
     $('breakdown').innerHTML = `<div class="plan-label"><span class="caption"><span>${t.split}</span>${ask('split')}</span><span dir="${lang==='ar'?'rtl':'ltr'}">${days}</span></div>
       <div class="meter" aria-hidden="true">${span}</div><div class="legend">${legend}</div>`;
@@ -901,6 +903,11 @@
   if (window.ResizeObserver) new ResizeObserver(placeCup).observe(document.body);
   placeCup();
   $('switchTab').onclick = () => changeTab(!isXP);
+  $('planFromTime').onclick = () => {
+    changeTab(true);
+    $('minutes').focus({preventScroll:true});
+    $('timeBlock').scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
+  };
   $('ring').onclick = $('logMatch').onclick = logDialog;
   $('history').onclick = showHistory;
   $('missionLink').onclick = showMission;

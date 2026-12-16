@@ -325,6 +325,11 @@ summary:hover{color:var(--gold)}
 .stat .duration{gap:4px .35em}
 .stat .measure,.phase .measure{gap:.18em}
 .stat:nth-child(2) .measure>span{color:var(--gold)}
+.stats.unreachable .stat:nth-child(2) :is(strong,.measure>span){color:var(--red)}
+#projectionWarning{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+#warningMessage{flex:1 1 260px}
+#planFromTime{justify-content:center;font-weight:700;font-size:.89rem;min-height:38px}
+@container (max-width:508px){#planFromTime{width:100%}}
 .warning,#forecastInfo{margin:0 var(--pad) 18px;border-radius:10px;background:var(--wash);padding:11px 16px;color:var(--sub)}
 .warning{background:color-mix(in srgb,var(--red) 7%,transparent);color:var(--red)}
 #forecastInfo{line-height:1.95}
