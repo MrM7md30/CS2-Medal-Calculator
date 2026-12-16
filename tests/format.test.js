@@ -27,6 +27,15 @@ test('Arabic units handle singular, dual and plural quantities and sub-minute av
   assert.equal(duration(120,'en'),'2 h');
   assert.equal(duration(120,'tr'),'2 sa');
 });
+test('Arabic forecast uses the object form of the dual without changing standalone times',()=>{
+  const {arabicCount}=require('../format');
+  const sentence=locales.ar.playSummary.replace('{play}',duration(120,'ar','oblique'))
+    .replace('{matchesCount}',arabicCount(2,'match','oblique')).replace('{mode}','Rush');
+  assert.equal(sentence,'إذا خصّصت ساعتين يومياً، تقدر تلعب مباراتين في طور Rush خلال فترة الخطة.');
+  assert.equal(duration(122,'ar','oblique'),'ساعتين ودقيقتين');
+  assert.equal(duration(122,'ar'),'ساعتان ودقيقتان');
+  assert.equal(arabicCount(2,'day'),'يومان');
+});
 test('rounded times still sum across partial matches',()=>{
   for(let n=0;n<2000;n++){
     const p=splitTime(n+.5,n*.43);

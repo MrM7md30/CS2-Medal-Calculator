@@ -25,7 +25,6 @@
   const pressed = (el, value) => el.setAttribute('aria-pressed', String(value));
   const modeName = mode => mode.key === 'custom' ? t.customName : mode.name;
   const duration = minutes => MedalFormat.durationHTML(minutes,lang);
-  const plainDuration = minutes => MedalFormat.duration(minutes,lang);
   const numericRange = (low,high) => '\u2066' + fmt(+low) + ' – ' + fmt(+high) + '\u2069';
   const dateTime = (stamp,options) => MedalFormat.localTime(stamp,lang,options);
   const dateSpan = (start,end) => {
@@ -396,7 +395,7 @@
     }
     const values = {
       play:duration(+$('minutes').value), days:fmt(cal.days), mode:modeName(r.mode),
-      count:fmt(r.count), matchesCount:MedalFormat.arabicCount(r.count,'match'),
+      count:fmt(r.count), matchesCount:MedalFormat.arabicCount(r.count,'match','oblique'),
       time:duration(r.minutes), earned:fmt(r.earned),
       level:r.level, matches:fmt(r.matchXP)+(lang==='ar'?' XP':''), missions:fmt(r.missions)+(lang==='ar'?' XP':'')
     };
@@ -404,7 +403,7 @@
       if (key === 'play' || key === 'time') {
         if (lang!=='ar') return values[key];
         const minutes=key==='play' ? +$('minutes').value : r.minutes;
-        return '<bdi dir="rtl">'+plainDuration(minutes)+'</bdi>';
+        return '<bdi dir="rtl">'+MedalFormat.duration(minutes,lang,key==='play'?'oblique':'nominative')+'</bdi>';
       }
       return '<bdi dir="'+(key==='matchesCount'?'rtl':'auto')+'">'+values[key]+'</bdi>';
     });

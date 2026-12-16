@@ -13,19 +13,20 @@
     day:['يوم','يومان','أيام'],
     match:['مباراة','مباراتان','مباريات']
   };
-  function arabicCount(n,unit) {
+  function arabicCount(n,unit,grammaticalCase='nominative') {
     const [singular,dual,plural] = forms[unit];
     if (n === 1) return singular + (unit === 'day' ? ' واحد' : ' واحدة');
-    if (n === 2) return dual;
+    // Standalone labels are nominative. Direct objects use the oblique dual.
+    if (n === 2) return grammaticalCase==='oblique' ? dual.replace(/ان$/,'ين') : dual;
     return number(n)+' '+(n>=3 && n<=10 ? plural : singular);
   }
-  function duration(minutes,lang) {
+  function duration(minutes,lang,grammaticalCase='nominative') {
     const total = Math.round(minutes);
     if (minutes > 0 && total === 0) return lang==='ar' ? 'أقل من دقيقة' : lang==='tr' ? '< 1 dk' : '< 1 min';
     const h = Math.floor(total/60), m = total%60;
     if (lang==='ar') {
-      const hours = h ? arabicCount(h,'hour') : '';
-      const mins = m || !h ? arabicCount(m,'minute') : '';
+      const hours = h ? arabicCount(h,'hour',grammaticalCase) : '';
+      const mins = m || !h ? arabicCount(m,'minute',grammaticalCase) : '';
       return [hours,mins].filter(Boolean).join(' و');
     }
     return [h ? number(h,lang)+(lang==='tr'?' sa':' h') : '',
