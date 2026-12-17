@@ -42,7 +42,7 @@ jobs:
       - name: Check the public URL without sending cookies or credentials
         shell: bash
         run: |
-          url='mrm7md30.github.io/CS2-Medal-Calculator/'
+          url='lvlcs2.com/'
           target=$(curl -sS --max-time 20 --retry 2 -o /dev/null -w '%{redirect_url}' "http://$url")
           echo "HTTP redirect target is $target"
           test "$target" = "https://$url"
