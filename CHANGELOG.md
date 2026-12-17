@@ -1,5 +1,16 @@
 # LVL CS2 release notes
 
+## 2.1.2 · 2026-12-17
+
+- Keep controls in place when switching languages and display playtime down to the minute.
+- Light up the weekly badge at 11,166 match XP and show additional XP separately.
+- Update navigation, translations, accessibility labels and error pages for lvlcs2.com.
+
+- Plan a medal in Simple Mode and carry the selection into the full calculator.
+- Toggle weekly missions, review the estimated credit and compare with match-only play.
+- Keep local weekly XP and matches when importing another week’s backup.
+- Add Spanish, Brazilian Portuguese and Russian. Improve mobile controls and add project contact links.
+
 ## 2.0.1 · 2026-12-17
 
 - Display imported progress as plain text in the backup preview. Existing saves still work.

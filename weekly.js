@@ -1,27 +1,20 @@
 'use strict';
 
-// The meter follows credited match XP, with a gap between each of three stages.
-function createWeeklyMeter({$, reduced, fmt, labels}) {
+// The meter follows credited match XP, with a thin bar divided at the XP thresholds.
+function createWeeklyMeter({$, reduced, fmt, labels, rateText = n => n + "×"}) {
   const { WEEK_CAP, STAGES, RATES, weeklyProgress } = MedalCalc;
   let amount = 0, destination = 0, frame, sound = true, audio, interactive = false;
   const ring = $('ring');
-  const polar = (ratio, radius) => {
-    const a = 2 * Math.PI * ratio;
-    return [100 + radius * Math.sin(a), 100 - radius * Math.cos(a)].join(' ');
-  };
+  const x = ratio => 3 + 194 * ratio;
   const paths = STAGES.map((end,i) => {
     const start = STAGES[i-1] || 0;
-    const a = polar(start / WEEK_CAP + .012, 89);
-    const b = polar(end / WEEK_CAP - .012, 89);
-    const d = 'M ' + a + ' A 89 89 0 0 1 ' + b;
+    const a = x(start/WEEK_CAP) + (i===0 ? 0 : 4);
+    const b = x(end/WEEK_CAP) - (i===STAGES.length-1 ? 0 : 4);
+    const d = 'M ' + a + ' 5 H ' + b;
     return '<path d="' + d + '" class="track"/><path d="' + d + '" class="arc stage' + i +
       '" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" id="arc' + i + '"/>';
   });
-  const ticks = Array.from({length:60}, (_, i) =>
-    'M ' + polar(i/60, i % 5 ? 77 : 75) + ' L ' + polar(i/60, 79)).join(' ');
-  $('arcs').innerHTML = '<path class="ticks" d="' + ticks + '"/>' + paths.join('');
-  ring.querySelector('.stars').innerHTML = Array.from({length:10},(_,i) =>
-    '<i style="--angle:' + (i*36+8) + 'deg;--delay:' + (i%4 * -.49) + 's"></i>').join('');
+  $('arcs').innerHTML = paths.join('');
   try { sound = localStorage.getItem('cs2.sound') !== 'off'; } catch {}
 
   function soundButton() {
@@ -114,17 +107,16 @@ function createWeeklyMeter({$, reduced, fmt, labels}) {
     });
     const full = p.fill === WEEK_CAP;
     $('ringBolt').hidden = !full;
-    $('overloadValue').hidden = !full;
+    $('weekTitle').textContent = full ? t.thisWeek : t.weekTitle;
+    $('overloadValue').hidden = !full || !p.extra;
     $('overloadValue').textContent = full ? '+' + fmt(p.extra) + ' XP' : '';
-    $('overloadValue').style.fontSize = Math.min(8.2,94/(fmt(p.extra).length+4))+'cqw';
     ring.classList.toggle('full', full);
     ring.dataset.stage = p.stage;
     const number = fmt(p.xp);
-    $('ringAmount').style.fontSize = Math.min(19, 117 / (number.length + 1.3)) + 'cqw';
     $('ringValue').textContent = number;
-    $('ringRate').textContent = p.rate + '×';
-    $('ringNext').textContent = full ? t.overloadXP : t.until
-      .replace('{n}',fmt(p.left)).replace('{rate}',p.stage < 2 ? RATES[p.stage+1] + '×' : t.reduction);
+    $('ringRate').textContent = rateText(p.rate);
+    $('ringNext').textContent = full ? (p.extra ? t.overloadXP : t.reducedActive) : t.until
+      .replace('{n}',fmt(p.left)).replace('{rate}',p.stage < 2 ? rateText(RATES[p.stage+1]) : t.reduction);
     if (p.stage > previous.stage && interactive) {
       play(full ? [659,830,988,1318] : [659,880]);
       if (!reduced.matches) $('ringRate').animate?.([{transform:'scale(1)'},{transform:'scale(1.22)'},{transform:'scale(1)'}],{duration:630});
@@ -138,7 +130,7 @@ function createWeeklyMeter({$, reduced, fmt, labels}) {
   function set(value, user = false) {
     const p = weeklyProgress(value);
     const t = labels();
-    ring.setAttribute('aria-label', [t.thisWeek, fmt(p.xp)+' XP', p.rate+'×', p.stage===3 ? t.overloadXP+' '+fmt(p.extra)+' XP' : '', t.log].filter(Boolean).join(' · '));
+    ring.setAttribute('aria-label', [p.stage===3 ? t.thisWeek : t.weekTitle, fmt(p.xp)+' XP', rateText(p.rate), p.stage===3 ? t.overloadXP+' '+fmt(p.extra)+' XP' : '', t.log].filter(Boolean).join(' · '));
     if (user && p.xp !== destination) play([494,622]);
     if (destination === p.xp) return;
     destination = p.xp;
@@ -151,7 +143,7 @@ function createWeeklyMeter({$, reduced, fmt, labels}) {
     function animate(now) {
       const x = Math.min(1, Math.max(0,(now - start) / duration));
       const eased = (1 - Math.cos(x * Math.PI)) / 2;
-      // Finish the circle just before counting up any XP beyond the threshold.
+      // Fill the bar just before counting up any XP beyond the threshold.
       const crosses = begin < WEEK_CAP && end > WEEK_CAP;
       const value = crosses ? (x < .82
         ? begin + (WEEK_CAP-begin) * (1 - Math.cos(x/.82 * Math.PI)) / 2

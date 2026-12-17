@@ -2,6 +2,7 @@
 (function(root) {
   'use strict';
   const years = Object.freeze([2026, 2027]);
+  const defaultYear = 2027;
   function select(requested, currentYear) {
     const year = years.find(y => String(y) === requested) ??
       years.filter(y => y <= currentYear).at(-1) ?? years[0];
@@ -24,7 +25,7 @@
   const api={years,select,validDate,clamp};
   if (typeof module==='object' && module.exports) module.exports=api;
   else {
-    const active=select(new URLSearchParams(location.search).get('season'),new Date().getFullYear());
+    const active=select(new URLSearchParams(location.search).get('season'),Math.max(defaultYear,new Date().getFullYear()));
     root.MedalSeason=Object.freeze({...api,active});
   }
 })(globalThis);

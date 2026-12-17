@@ -41,7 +41,7 @@ function icon(key) {
 const colors = ['#aab3bf', '#d2ddeb', '#44df8c', '#4b9dff', '#b47bff', '#ff6dbe', '#ff535c'];
 
 // Full-size inventory artwork. The review build embeds each PNG once.
-const medalImages = MedalSeason.active.images;
+const medalImages = globalThis.GuidedMedals = MedalSeason.active.images;
 function medalArt(tier) {
   return tier ? '<img class="badge" alt="" src="' + medalImages[tier] + '">' : icon('none');
 }

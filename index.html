@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="ltr">
+<html lang="ar" dir="ltr" class="guide-mode">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'">
@@ -8,30 +8,30 @@
   <meta name="theme-color" content="#0a0b0d">
   <title>حاسبة ميدالية الخدمة في CS2 لموسمَي 2026 و2027 | LVL CS2</title>
   <meta name="application-name" content="LVL CS2">
-  <link rel="canonical" href="https://mrm7md30.github.io/CS2-Medal-Calculator/">
-  <meta property="og:url" content="https://mrm7md30.github.io/CS2-Medal-Calculator/">
+  <link rel="canonical" href="https://lvlcs2.com/">
+  <meta property="og:url" content="https://lvlcs2.com/">
   <meta property="og:type" content="website">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="LVL CS2 Service Medal Calculator with the 2027 purple medal">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://mrm7md30.github.io/CS2-Medal-Calculator/assets/share.jpg">
+  <meta name="twitter:image" content="https://lvlcs2.com/assets/share.jpg">
   <meta property="og:title" content="LVL CS2 · 2026 &amp; 2027 Service Medal Calculator">
   <meta property="og:description" content="Pick a medal to plan your playtime, or set your daily hours to predict your XP and level.">
-  <meta property="og:image" content="https://mrm7md30.github.io/CS2-Medal-Calculator/assets/share.jpg">
+  <meta property="og:image" content="https://lvlcs2.com/assets/share.jpg">
   <meta name="description" content="خطّط لميدالية الخدمة في CS2 لموسمَي 2026 و2027. قارن عدد المباريات وساعات اللعب والخبرة في كل طور حسب مستواك وأدائك.">
   <link rel="icon" href="assets/lvl-cs2.svg">
   <link rel="preload" href="assets/PlexRegular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" as="image" href="assets/steam-hero.jpg">
-  <link rel="stylesheet" href="style.css?v=2.0.1">
-  <script defer src="season.js?v=2.0.1"></script>
-  <script defer src="calculator.js?v=2.0.1"></script>
-  <script defer src="art.js?v=2.0.1"></script>
-  <script defer src="languages.js?v=2.0.1"></script>
-  <script defer src="format.js?v=2.0.1"></script>
-  <script defer src="weekly.js?v=2.0.1"></script>
-  <script defer src="backup.js?v=2.0.1"></script>
-  <script defer src="app.js?v=2.0.1"></script>
+  <link rel="stylesheet" href="style.css?v=2.1.2">
+  <script defer src="season.js?v=2.1.2"></script>
+  <script defer src="calculator.js?v=2.1.2"></script>
+  <script defer src="art.js?v=2.1.2"></script>
+  <script defer src="languages.js?v=2.1.2"></script>
+  <script defer src="format.js?v=2.1.2"></script>
+  <script defer src="weekly.js?v=2.1.2"></script>
+  <script defer src="backup.js?v=2.1.2"></script>
+  <script defer src="app.js?v=2.1.2"></script>
+  <script defer src="guide.js?v=2.1.2"></script>
 </head>
 <body>
 <header class="topbar">
@@ -49,7 +49,7 @@
         </g>
       </svg>
     </a>
-    <nav aria-label="Calculator">
+    <nav data-label="calculatorNav">
       <button id="medalTab" aria-pressed="true"><i data-icon="medal"></i><span data-t="medalTab"></span></button>
       <button id="xpTab" aria-pressed="false"><i data-icon="bolt"></i><span data-t="xpTab"></span></button>
     </nav>
@@ -61,9 +61,12 @@
         </button>
         <div class="language">
         <i data-icon="globe"></i><span id="langText"></span><i data-icon="down"></i>
-        <select id="language" aria-label="Language / اللغة / Dil">
-          <option value="ar">العربية</option>
+        <select id="language" aria-label="Language">
           <option value="en">English</option>
+          <option value="ar">العربية</option>
+          <option value="es">Español</option>
+          <option value="pt-BR">Português (Brasil)</option>
+          <option value="ru">Русский</option>
           <option value="tr">Türkçe</option>
         </select>
       </div>
@@ -71,7 +74,102 @@
   </div>
 </header>
 
-<main id="calculator">
+<main id="calculator"><section class="wrap guided" id="guided" dir="ltr" aria-labelledby="guided-title">
+  <div class="guided-top"><span class="guide-kicker"><span aria-hidden="true"></span><span data-t="simpleMode"></span> <b id="g-season" dir="ltr"></b></span><button type="button" class="quiet" id="g-full"><span data-g="full"></span></button></div>
+  <div class="guided-inner">
+    <div class="guide-intro"><div><h1 id="guided-title" tabindex="-1" data-g="title"></h1>
+    <p class="guided-lede" data-g="lead"></p></div>
+          <div class="g-showcase">
+            <div class="g-emblem" id="g-emblem">
+              <div id="g-medal-motion" hidden>
+                <img id="g-emblem-img" alt="" width="104" height="104" hidden>
+                <span class="g-medal-shine" aria-hidden="true"></span>
+              </div>
+              <span id="g-emblem-title"></span>
+            </div>
+          </div>
+    </div>
+    <form id="g-form" novalidate>
+      <div class="guide-step guide-profile" data-step-number="0">
+        <h2 tabindex="-1" dir="ltr"><span data-g="q1"></span></h2>
+        <div class="guide-dates guide-level">
+          <label><span data-g="level"></span><input id="g-level" type="number" inputmode="numeric" min="1" max="40" placeholder="1–40" required></label>
+          <label><span data-g="xp"></span><input id="g-xp" type="number" inputmode="numeric" min="0" max="4999" value="0" required></label>
+        </div>
+        <label class="g-own"><span data-g="owned"></span><select id="g-owned"></select></label>
+      </div>
+      <div class="guide-step guide-goal" data-step-number="1">
+        <h2 id="g-target-title" tabindex="-1" dir="ltr"><span data-g="q2"></span></h2>
+        <div class="g-medal-area">
+          <div id="g-target" role="radiogroup" aria-labelledby="g-target-title" aria-required="true"></div>
+          <p class="g-medal-warning" id="g-medal-warning" role="status" hidden></p>
+        </div>
+      </div>
+      <div class="guide-step guide-schedule" data-step-number="2">
+        <h2 tabindex="-1" dir="ltr"><span data-g="q3"></span></h2>
+        <div class="guide-dates">
+          <div class="calendar-field g-date-start">
+            <label for="g-startDay" data-g="start"></label>
+            <div class="calendar-select" dir="ltr" role="group">
+              <select id="g-startDay"></select>
+              <select id="g-startMonth"></select>
+              <span class="date-year"></span>
+              <input id="g-start" type="hidden">
+            </div>
+          </div>
+          <div class="calendar-field g-date-target">
+            <label for="g-dateDay" data-g="date"></label>
+            <div class="calendar-select" dir="ltr" role="group">
+              <select id="g-dateDay"></select>
+              <select id="g-dateMonth"></select>
+              <span class="date-year"></span>
+              <input id="g-date" type="hidden">
+            </div>
+          </div>
+        </div>
+        <label class="g-check" id="g-today-label"><input type="checkbox" id="g-today" checked><span data-g="today"></span></label>
+        <details class="guide-optional" id="g-play-settings"><summary dir="ltr"><span data-g="advanced"></span></summary>
+          <div class="guide-dates g-play-grid">
+            <label class="mode-field"><span data-g="mode"></span><span class="g-game-select"><select dir="ltr" id="g-mode"></select></span></label>
+            <label><span id="g-performance-label"></span><input id="g-performance" type="number" inputmode="numeric" required></label>
+            <label><span data-g="matchLength"></span><input id="g-length" type="number" inputmode="numeric" min="1" max="180" required></label>
+          </div>
+        </details>
+      </div>
+      <div class="guide-mission">
+        <div class="mission-control switch"><label for="g-missions" data-t="missions"></label><input type="checkbox" id="g-missions" role="switch" aria-describedby="g-mission-status" checked></div>
+        <p class="mission-status" id="g-mission-status" aria-live="polite"></p>
+        <details class="guide-optional" id="g-mission-settings"><summary dir="ltr"><span data-t="missionDetails"></span></summary>
+          <div class="g-mission-content">
+            <div class="current-mission" data-current-mission hidden></div>
+            <div id="g-mission-values"><label><span data-g="missionAverage"></span><input id="g-reward" type="number" inputmode="numeric" min="0" max="5000" value="876" required></label>
+              <p class="small-note mission-override" id="g-mission-warning" data-g="missionWarn" role="status" hidden></p></div>
+            <p class="small-note" data-g="missionNote"></p>
+          </div>
+        </details>
+      </div>
+      <p class="guide-error" id="g-error" role="alert" hidden></p>
+      <div class="guide-actions">
+        <button type="submit" class="primary" id="g-next"></button>
+      </div>
+    </form>
+    <section id="g-result" class="guide-result" hidden>
+      <p class="guide-eyebrow" id="g-result-label" data-g="result"></p>
+      <h2 id="g-daily" tabindex="-1"></h2>
+      <p class="guided-lede" id="g-note"></p>
+      <p class="game-total" id="g-games-total"></p>
+      <p id="g-applied" class="mission-credit"></p>
+      <details class="guide-optional" id="g-result-details"><summary dir="ltr"><span data-g="details"></span></summary>
+        <dl id="g-breakdown"></dl>
+      </details>
+      <div class="guide-actions">
+        <button type="button" class="primary" id="g-open" data-g="full"></button>
+        <button type="button" class="quiet" id="g-edit" data-t="editAnswers"></button>
+      </div>
+    </section>
+  </div>
+</section>
+
   <section class="wrap hero">
     <div class="scene">
       <div class="art" aria-hidden="true">
@@ -79,22 +177,11 @@
         <div id="sparks"></div>
         <div class="hero-badge" id="heroBadge"><img id="heroMedal" alt=""><div class="shine"></div></div>
       </div>
-      <button id="ring" class="ring" type="button" aria-haspopup="dialog">
-        <svg viewBox="0 0 200 200" aria-hidden="true" id="arcs"></svg>
-        <span class="stars" aria-hidden="true"></span>
-        <span class="ring-copy">
-          <span data-t="thisWeek"></span>
-          <strong id="ringAmount" dir="ltr"><span id="ringValue">0</span> <small>XP</small></strong>
-          <b id="ringRate" dir="ltr">4×</b>
-          <span class="ring-state" dir="ltr"><i data-icon="bolt" id="ringBolt" hidden></i><span data-flow id="ringNext"></span></span>
-          <span id="overloadValue" dir="ltr" hidden></span>
-        </span>
-      </button>
       <div class="intro">
         <div class="eyebrow" dir="ltr"><b></b>COUNTER-STRIKE 2<b></b></div>
         <h1 data-flow dir="rtl"><span id="heroTitle"></span> <em id="seasonYear" dir="ltr"></em></h1>
-        <div class="by" data-flow><span data-t="by"></span> <bdi>MrM7md30</bdi></div>
-        <div dir="ltr" role="group" class="soc" aria-label="Social links">
+        <div class="by" data-flow><span data-t="by"></span> <a id="creatorLink" href="https://x.com/mrm7md30x?s=11" target="_blank" rel="noopener noreferrer"><bdi>MrM7md30</bdi></a></div>
+        <div dir="ltr" role="group" class="soc" data-label="socialLinks">
 <a href="https://discord.gg/76gsTRV277" target="_blank" rel="noopener noreferrer" style="--c:#5865F2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>Discord</a>
 <a href="https://www.youtube.com/@MrM7md30" target="_blank" rel="noopener noreferrer" style="--c:#FF0000"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>YouTube</a>
 <a href="https://www.twitch.tv/mrm7md30" target="_blank" rel="noopener noreferrer" style="--c:#9146FF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.43l-3 3v-3H6.857V1.714h13.714Z"/></svg>Twitch</a>
@@ -107,6 +194,18 @@
       <span id="purpose"></span>
       <button class="quiet" id="switchTab"></button>
     </div>
+    <button id="ring" class="ring" type="button" aria-haspopup="dialog">
+      <span class="ring-copy">
+        <span class="overload-heading" id="weekTitle"></span>
+        <span class="meter-value" dir="ltr">
+          <strong id="ringAmount" dir="ltr"><span class="overload-emblem" aria-hidden="true"><img src="assets/xp-overload.png" alt="" width="21" height="22"><i id="ringBolt" hidden></i></span><span id="ringValue">0</span> <small>XP</small></strong>
+          <b id="ringRate">4×</b>
+        </span>
+        <svg viewBox="0 0 200 10" aria-hidden="true" id="arcs"></svg>
+        <span class="ring-state" dir="ltr"><span data-flow id="ringNext"></span></span>
+        <span id="overloadValue" dir="ltr" hidden></span>
+      </span>
+    </button>
     <div class="reset-card">
       <i data-icon="reset"></i>
       <div class="reset-info">
@@ -168,13 +267,13 @@
         </div>
         <div class="pair">
           <div class="field"><span class="caption"><label for="startDay" data-t="start"></label><button class="ask" type="button" data-hint="start">?</button></span>
-            <div class="input date">
+            <div class="input date date-start">
               <select id="startDay"></select><select id="startMonth"></select><span class="date-year"></span>
               <input id="start" type="hidden">
             </div>
           </div>
           <div class="field"><span class="caption"><label for="endDay" data-t="end"></label><button class="ask" type="button" data-hint="end">?</button></span>
-            <div class="input date">
+            <div class="input date date-target">
               <select id="endDay"></select><select id="endMonth"></select><span class="date-year"></span>
               <input id="end" type="hidden">
             </div>
@@ -196,17 +295,22 @@
           <p class="small-note" id="audioMessage" data-t="noAudio" role="status" hidden></p>
           <p class="small-note" id="lastChange" role="status"></p>
         </div>
-        <div class="mission-panel">
+        <details class="mission-panel" id="missionSettings">
+          <summary><i data-icon="target"></i><span data-t="resetTitle"></span><i data-icon="down"></i></summary>
+          <div class="extra mission-settings-inner">
           <div class="switch"><span><i data-icon="target"></i><span class="caption"><label for="missions" data-t="missions"></label><button class="ask" type="button" data-hint="missions">?</button></span></span><input id="missions" type="checkbox" role="switch" checked></div>
           <div class="extra" id="rewardBlock">
-            <div class="field"><span class="caption"><label for="reward" data-t="reward"></label><button class="ask" type="button" data-hint="reward">?</button></span><span class="input" dir="ltr"><input type="number" inputmode="numeric" id="reward" value="876" min="0" max="5000" required><span class="suffix">XP</span></span></div>
+            <div class="field"><span class="caption"><label for="reward" data-t="reward"></label><button class="ask" type="button" data-hint="reward">?</button></span><span class="input" dir="ltr"><input type="number" inputmode="numeric" id="reward" aria-describedby="missionOverride" value="876" min="0" max="5000" required><span class="suffix">XP</span></span></div>
+            <p class="small-note mission-override" id="missionOverride" data-t="overrideMission" role="status" hidden></p>
             <div id="missionSum"></div>
           </div>
-        </div>
+          <div class="current-mission" data-current-mission hidden></div>
+          <p class="small-note" data-t="missionNote"></p>
+          </div>
+        </details>
         <details id="advanced">
           <summary><i data-icon="tune"></i><span data-t="more"></span><i data-icon="down"></i></summary>
           <div class="extra">
-            <p class="small-note" data-t="missionNote"></p>
             <div class="switch"><span class="caption"><label for="custom" data-t="custom"></label><button class="ask" type="button" data-hint="custom">?</button></span><input id="custom" type="checkbox" role="switch"></div>
           </div>
         </details>
@@ -264,16 +368,19 @@
       </section>
     </div>
   </div>
-  <noscript dir="rtl">يجب تشغيل JavaScript لاستخدام الحاسبة. Please enable JavaScript to use this calculator.</noscript>
+  <noscript class="guided" dir="rtl">يجب تشغيل JavaScript لاستخدام الحاسبة. Please enable JavaScript to use this calculator.</noscript>
 </main>
 <footer class="wrap">
   <div class="copyright"><bdi>© 2026 MrM7md30</bdi> <span data-t="rights"></span></div>
-  <div class="support"><a id="guideLink" target="_blank" rel="noopener noreferrer" data-t="guideLink" href="https://github.com/MrM7md30/CS2-Medal-Calculator/blob/main/README_AR.md"></a><span>·</span><a href="https://github.com/MrM7md30/CS2-Medal-Calculator/issues" target="_blank" rel="noopener noreferrer" data-t="bug"></a><span>·</span><a href="https://discord.gg/a72ZNMnSnG" target="_blank" rel="noopener noreferrer" data-t="support"></a></div>
-  <span data-t="disclaimer"></span>
-  <span class="ai-note" data-t="aiNote"></span>
+  <div class="support"><a class="contact" href="mailto:info@lvlcs2.com" dir="ltr">info@lvlcs2.com</a><span>·</span><a href="https://github.com/MrM7md30/CS2-Medal-Calculator" target="_blank" rel="noopener noreferrer" class="star-project"><span aria-hidden="true">☆</span> <span data-t="starProject"></span></a><span>·</span><a id="guideLink" target="_blank" rel="noopener noreferrer" data-t="guideLink" href="https://github.com/MrM7md30/CS2-Medal-Calculator/blob/main/README_AR.md"></a><span>·</span><a href="https://github.com/MrM7md30/CS2-Medal-Calculator/issues" target="_blank" rel="noopener noreferrer" data-t="bug"></a><span>·</span><a href="https://discord.gg/a72ZNMnSnG" target="_blank" rel="noopener noreferrer" data-t="support"></a></div>
+  <div class="legal" data-flow>
+    <span data-t="disclaimer"></span>
+    <span class="ai-note" data-t="aiNote"></span>
+    <span class="reviewed"><time datetime="2026-12-17" data-t="checked"></time><span aria-hidden="true"> · </span><a href="https://store.steampowered.com/news/app/730/view/697658505892463122" target="_blank" rel="noopener noreferrer" data-t="patchNotes"></a></span>
+  </div>
 </footer>
 
-<button type="button" id="coffee" class="primary" data-label="coffee" aria-haspopup="dialog" aria-controls="dialog">
+<button type="button" id="coffee" hidden class="primary" data-label="coffee" aria-haspopup="dialog" aria-controls="dialog">
   <svg class="cup" aria-hidden="true" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
     <path d="M4 11h16v4a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7zM20 12h2a3.2 3.2 0 1 1 0 6.4h-2.6M3 25h19"/>
     <g class="steam"><path d="M8 8c1.9-2.1-1.8-2.7 0-5M12 7.7c1.9-2.1-1.8-3 0-6M16 8c1.9-2.1-1.8-2.7 0-5"/></g>

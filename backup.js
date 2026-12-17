@@ -71,7 +71,7 @@
       mode:s.mode,modes,custom:s.custom,isXP:s.isXP,period:s.period,log:s.log.map(cleanEntry)};
   }
   function cleanPreferences(p) {
-    assert(object(p) && ['ar','en','tr'].includes(p.lang) && ['light','dark'].includes(p.theme) && typeof p.sound==='boolean');
+    assert(object(p) && ['ar','en','tr','ru','es','pt-BR'].includes(p.lang) && ['light','dark'].includes(p.theme) && typeof p.sound==='boolean');
     return {lang:p.lang,theme:p.theme,sound:p.sound};
   }
   function create(profile,preferences,now=Date.now()) {
@@ -100,10 +100,16 @@
     // Future releases should migrate their supported versions here before cleaning.
     return create(doc.profile,doc.preferences,Date.parse(doc.exportedAt));
   }
-  function forToday(profile,today,weekId) {
+  function forToday(profile,today,weekId,local) {
     const start=profile.autoDate ? today : profile.start;
     const end=profile.end<start ? start.slice(0,4)+'-12-31' : profile.end;
-    return {...profile,start,end,week:weekId,weekXP:profile.week===weekId ? profile.weekXP : 0};
+    if (profile.week===weekId) return {...profile,start,end};
+    // A snapshot from a different week has no authority over this week's counter.
+    const live=local?.week===weekId;
+    const weekXP=live && integer(local.weekXP,0,calc.MAX_WEEK_XP) ? local.weekXP : 0;
+    const history=(profile.log || []).filter(e=>e.week!==weekId);
+    const recent=live ? (local.log || []).filter(e=>e.week===weekId) : [];
+    return {...profile,start,end,week:weekId,weekXP,log:[...recent,...history]};
   }
   // The full profile is written last. If saving it fails, undo any settings
   // writes already made, and never apply a partial restore to the open page.
