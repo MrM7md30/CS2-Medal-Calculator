@@ -11,16 +11,21 @@ let html = read('index.html').replace(/  <meta http-equiv="Content-Security-Poli
   .replace(/\?v=[\d.]+(?=")/g,'').replaceAll(/<link rel="preload"[^>]+>\s*/g, '');
 const css = read('style.css').replaceAll(/assets\/[\w-]+\.ttf/g, file => dataURL(file, 'font/ttf'));
 html = html.replace('<link rel="stylesheet" href="style.css">', () => '<style>' + css + '</style>')
-  .replaceAll(/assets\/[\w-]+\.jpg/g, file => dataURL(file, 'image/jpeg'))
+  .replaceAll(/(?<=")assets\/[\w-]+\.jpg/g, file => dataURL(file, 'image/jpeg'))
   .replaceAll(/assets\/[\w-]+\.png/g, file => dataURL(file, 'image/png'));
+html = html.replace('href="assets/lvl-cs2.svg"', () => 'href="'+dataURL('assets/lvl-cs2.svg','image/svg+xml')+'"');
+const seasons = require('../season');
+const medals = Object.fromEntries(seasons.years.map(year => [year,
+  seasons.select(String(year),year).images.map(asset=>asset && dataURL(asset,'image/png'))
+]));
 const scripts = [];
 html = html.replaceAll(/<script defer src="([^"]+)"><\/script>/g, (_, file) => {
-  scripts.push('<script>' + read(file).replaceAll(/assets\/[\w-]+\.png/g, asset => dataURL(asset, 'image/png')) + '</script>');
+  scripts.push('<script>' + read(file).replace('const medalImages = MedalSeason.active.images;', () => 'const medalImages = '+JSON.stringify(medals)+'[MedalSeason.active.year];') + '</script>');
   return '';
 });
 const licenses = ['Plex', 'Kufi', 'BarlowCondensed'].map(font =>
   '<script type="text/plain" data-license="' + font + '">' + read('assets/' + font + '-OFL.txt') + '</script>');
 html = html.replace('</body>', () => [...licenses, ...scripts, '</body>'].join('\n'));
-if (scripts.length !== 7 || /(?:href|src)="assets\/|url\(["']?assets\/|thmanyah/i.test(html)) throw new Error('Incomplete offline build');
-fs.writeFileSync(path.join(root,'CS2-2026-v11.html'), html, 'utf8');
-console.log('CS2-2026-v11.html', Buffer.byteLength(html), 'bytes');
+if (scripts.length !== 8 || /(?:href|src)="assets\/|url\(["']?assets\/|thmanyah/i.test(html)) throw new Error('Incomplete offline build');
+fs.writeFileSync(path.join(root,'LVL-CS2-preview.html'), html, 'utf8');
+console.log('LVL-CS2-preview.html', Buffer.byteLength(html), 'bytes');

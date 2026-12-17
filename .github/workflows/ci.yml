@@ -1,0 +1,72 @@
+name: Calculator checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Calculator tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node --test tests/*.test.js
+      - run: node tools/preview.cjs
+      - name: Render both seasons in Chrome in all three languages
+        run: |
+          python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -sSf --retry 5 --retry-connrefused http://127.0.0.1:8080/ -o /dev/null
+          node tools/check-ui.cjs
+  https:
+    name: Pages HTTPS redirect
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Check the public URL without sending cookies or credentials
+        shell: bash
+        run: |
+          url='mrm7md30.github.io/CS2-Medal-Calculator/'
+          target=$(curl -sS --max-time 20 --retry 2 -o /dev/null -w '%{redirect_url}' "http://$url")
+          echo "HTTP redirect target is $target"
+          test "$target" = "https://$url"
+          curl --fail --silent --show-error --max-time 20 --retry 2 --proto '=https' -o /dev/null "https://$url"
+  release:
+    name: Publish a versioned release
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release LVL CS2 v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the tested revision using its changelog entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$MESSAGE" =~ ^Release\ LVL\ CS2\ v([0-9]+\.[0-9]+\.[0-9]+)($|[[:space:]]) ]] || exit 1
+          version="${BASH_REMATCH[1]}"
+          gh api "repos/$GH_REPO/contents/CHANGELOG.md?ref=$GITHUB_SHA" --jq .content | base64 --decode > changes.md
+          awk -v version="$version" '/^## / { if (found) exit; found=($2==version); next } found {print}' changes.md > notes.md
+          grep -q '[[:alnum:]]' notes.md
+          gh release create "v$version" --target "$GITHUB_SHA" --title "LVL CS2 v$version" --notes-file notes.md

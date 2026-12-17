@@ -1,7 +1,8 @@
 /* Portable data has its own version. It contains no HTML, artwork or app version. */
 (function (root, calc) {
   'use strict';
-  const FORMAT = 'cs2-medal-calculator', VERSION = 1, SEASON = 2026;
+  const seasons = typeof module==='object' && module.exports ? require('./season') : root.MedalSeason;
+  const FORMAT = 'cs2-medal-calculator', VERSION = 1;
   const MAX_BYTES = 5 * 1024 * 1024;
   // Before file export existed, local profiles stored a position-based array.
   // Keep this list fixed when adding or reordering the modes in calculator.js.
@@ -10,11 +11,6 @@
   const integer = (value,low,high) => Number.isSafeInteger(value) && value>=low && value<=high;
   function assert(valid, reason='backupInvalid') {
     if (!valid) throw new Error(reason);
-  }
-  function date(value) {
-    if (typeof value!=='string' || !/^2026-\d{2}-\d{2}$/.test(value)) return false;
-    const t = Date.parse(value+'T00:00:00Z');
-    return Number.isFinite(t) && new Date(t).toISOString().slice(0,10)===value;
   }
   function week(value) {
     if (typeof value!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -60,10 +56,10 @@
     return {time:entry.time,week:id,mode:entry.mode,current:entry.current,estimated:entry.estimated,
       amount:entry.amount,before,after};
   }
-  function cleanProfile(s) {
+  function cleanProfile(s,year) {
     assert(object(s) && integer(s.current,0,5) && integer(s.target,s.current+1,6));
     assert(integer(s.level,1,40) && integer(s.xp,0,4999) && (s.level!==40 || s.xp===0));
-    assert(date(s.start) && date(s.end) && s.start<=s.end && week(s.week));
+    assert(seasons.validDate(s.start,year) && seasons.validDate(s.end,year) && s.start<=s.end && week(s.week));
     assert(integer(s.minutes,0,1440) && s.minutes%5===0 && integer(s.reward,0,5000));
     assert(integer(s.weekXP,0,calc.MAX_WEEK_XP) && Array.isArray(s.log));
     for (const flag of ['missions','custom','isXP','autoDate']) assert(typeof s[flag]==='boolean');
@@ -79,30 +75,34 @@
     return {lang:p.lang,theme:p.theme,sound:p.sound};
   }
   function create(profile,preferences,now=Date.now()) {
-    return {format:FORMAT,version:VERSION,season:SEASON,exportedAt:new Date(now).toISOString(),
-      profile:cleanProfile(profile),preferences:cleanPreferences(preferences)};
+    const season=Number(profile?.start?.slice?.(0,4));
+    assert(seasons.years.includes(season));
+    return {format:FORMAT,version:VERSION,season,exportedAt:new Date(now).toISOString(),
+      profile:cleanProfile(profile,season),preferences:cleanPreferences(preferences)};
   }
   // The name is for the player only. Restore reads the versioned payload.
-  function filename(exportedAt) {
+  function filename(exportedAt,season) {
     const d=new Date(exportedAt);
     if (!Number.isFinite(d.getTime())) throw new RangeError('Invalid export date');
     const short=n=>String(n).padStart(2,'0');
-    return 'LVL CS2 - '+d.getFullYear()+'-'+short(d.getMonth()+1)+'-'+short(d.getDate())+
+    const label=season && season!==d.getFullYear() ? 'S'+season+' - ' : '';
+    return 'LVL CS2 - '+label+d.getFullYear()+'-'+short(d.getMonth()+1)+'-'+short(d.getDate())+
       ' '+short(d.getHours())+'-'+short(d.getMinutes())+'.json';
   }
-  function parse(text) {
+  function parse(text,year=seasons.active?.year ?? seasons.years[0]) {
     assert(typeof text==='string' && text.length<=MAX_BYTES,'backupLarge');
     const doc=JSON.parse(text.replace(/^\uFEFF/,''));
     assert(object(doc) && doc.format===FORMAT && Number.isInteger(doc.version) && doc.version>=1);
     assert(doc.version<=VERSION,'backupNewer');
-    assert(doc.season===SEASON,'backupSeason');
+    assert(doc.season===year && seasons.years.includes(year),'backupSeason');
+    assert(seasons.validDate(doc.profile?.start,year));
     assert(typeof doc.exportedAt==='string' && Number.isFinite(Date.parse(doc.exportedAt)));
     // Future releases should migrate their supported versions here before cleaning.
     return create(doc.profile,doc.preferences,Date.parse(doc.exportedAt));
   }
   function forToday(profile,today,weekId) {
     const start=profile.autoDate ? today : profile.start;
-    const end=profile.end<start ? '2026-12-31' : profile.end;
+    const end=profile.end<start ? start.slice(0,4)+'-12-31' : profile.end;
     return {...profile,start,end,week:weekId,weekXP:profile.week===weekId ? profile.weekXP : 0};
   }
   // The full profile is written last. If saving it fails, undo any settings

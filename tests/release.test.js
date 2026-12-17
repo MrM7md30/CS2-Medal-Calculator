@@ -39,7 +39,7 @@ test('optional mission file accepts a short announcement and rejects inconsisten
   const week='2026-12-16';
   const short={week,mode:'Deathmatch'};
   assert.equal(missionForWeek(week,short).total,0);
-  for (const id of ['2027-02-03','2026-12-14','2026-02-31','bad','']) {
+  for (const id of ['2028-02-02','2026-12-14','2026-02-31','bad','']) {
     assert.equal(missionForWeek(id,{...short,week:id}),null);
   }
   for (const changed of [{mode:''},{map:1},{mode:'x'.repeat(25)},{mode:'A < B'},{objective:'other'},

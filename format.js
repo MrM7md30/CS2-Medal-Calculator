@@ -3,6 +3,8 @@
 // Keep the interface layout independent of text direction. Each time value is
 // a complete phrase in the active language or an explicitly labelled H:MM cell.
 (function(root) {
+  const seasons = typeof module==='object' && module.exports ? require('./season') : root.MedalSeason;
+
   const enNumbers = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
   const trNumbers = new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
   const number = (n,lang) => (lang==='tr' ? trNumbers : enNumbers).format(n);
@@ -70,8 +72,8 @@
   function localDay(now=new Date()) {
     return [now.getFullYear(), two(now.getMonth()+1), two(now.getDate())].join('-');
   }
-  function seasonDate(today) {
-    return today < '2026-01-01' ? '2026-01-01' : today > '2026-12-31' ? '2026-12-31' : today;
+  function seasonDate(today, year = seasons.active?.year ?? seasons.years[0]) {
+    return seasons.clamp(today,year);
   }
   function localTime(stamp,lang,options={}) {
     return new Intl.DateTimeFormat(lang==='ar'?'ar-EG':lang,{

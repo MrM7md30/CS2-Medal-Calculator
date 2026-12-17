@@ -1,6 +1,7 @@
 /* Independent CS2 profile XP model. The browser and the tests use the same code. */
 (function (root) {
   'use strict';
+  const seasons = typeof module==='object' && module.exports ? require('./season') : root.MedalSeason;
 
   const LEVEL = 5000;
   const MEDAL = 39 * LEVEL;
@@ -20,7 +21,7 @@
   // An optional announcement is separate from the forecast and never gives XP.
   // Only the active Wednesday (UTC) may appear. Ignore incomplete or stale files.
   function missionForWeek(id, data) {
-    if (!data || data.week !== id || !/^2026-\d{2}-\d{2}$/.test(id)) return null;
+    if (!data || data.week !== id || !seasons.validDate(id)) return null;
     const date = Date.parse(id+'T00:00:00Z');
     if (new Date(date).getUTCDay() !== 3 || toISO(date/DAY)!==id) return null;
     const {mode,map='',objective='roundWins',goals=[],payouts=[]} = data;
@@ -117,7 +118,7 @@
     const first = isoDay(state.start);
     const last = isoDay(state.end);
     const days = last - first + 1;
-    if (!Number.isInteger(days) || state.start !== toISO(first) || state.end !== toISO(last) || days < 1 || first < isoDay('2026-01-01') || last > isoDay('2026-12-31')) {
+    if (!Number.isInteger(days) || state.start !== toISO(first) || state.end !== toISO(last) || days < 1 || !seasons.validDate(state.start) || !seasons.validDate(state.end,Number(state.start.slice(0,4)))) {
       throw new RangeError('Invalid medal calendar');
     }
     if (!Number.isInteger(state.current) || !Number.isInteger(state.target) ||

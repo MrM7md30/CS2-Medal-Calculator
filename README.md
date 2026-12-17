@@ -1,12 +1,22 @@
 # LVL CS2 · Service Medal Calculator
 
-**Can you reach your next Service Medal before the end of 2026?** Pick a target to find the hours you need, or enter your daily playtime to see which medal and level you could reach.
+**[الدليل العربي المصوّر](README_AR.md)** · [English](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=en) · [العربية](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=ar) · [Türkçe](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=tr)
+
+[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.0.0 · Release notes](CHANGELOG.md)
+
+**Can you reach your next Service Medal before the end of the season?** Pick a target to find the hours you need, or enter your daily playtime to see which medal and level you could reach.
 
 **[Open LVL CS2 →](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=en)** &nbsp; · &nbsp; [Compare modes](#compare-game-modes) &nbsp; · &nbsp; [Estimate XP](#what-if-i-play-two-hours-a-day) &nbsp; · &nbsp; [Save progress](#keep-your-progress)
 
 [![LVL CS2 in dark mode with a Purple Service Medal and 5,800 weekly match XP at the 2× multiplier](docs/images/overview.jpg)](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=en)
 
 The calculator runs in your browser in **English, Arabic and Turkish**. No account or Steam connection is required. Switch between light and dark mode at the top of the page.
+
+## Choose a season
+
+Open the [2027 planner](https://mrm7md30.github.io/CS2-Medal-Calculator/?season=2027&lang=en) or [your 2026 plan](https://mrm7md30.github.io/CS2-Medal-Calculator/?season=2026&lang=en). Switch seasons under **Calculator settings**. The main link defaults to the current supported year on your device. Each season keeps a separate plan, level and match history. Log live matches only in the current season.
+
+[Valve announced](https://store.steampowered.com/news/app/730/view/687524885344290673) the 2027 medal for January 1, 2027. You can plan ahead using the previous season’s XP model. The default estimate of 876 XP per mission is based on 49 missions in 2026. The illustrated example below uses December 16–31, **2026** so you can reproduce the exact numbers.
 
 ## Plan for a medal
 
@@ -64,17 +74,25 @@ Progress stays in this browser. Before switching devices or clearing browser dat
 
 ---
 
+## Privacy and reporting
+
+Profiles and calculations stay in this browser. Export each season separately and import it with that same season selected. A backup contains your preferences, progress and dated match history. It is readable JSON. Never attach it to a public issue. Sharing the site link includes only the season, not your profile. The site requests the optional weekly announcement from its own host.
+
+For security concerns, follow the [private reporting instructions](SECURITY.md). For a calculation issue, include your season, mode and example numbers with personal details removed.
+
 **[Open the calculator](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=en)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/76gsTRV277) · [Support the project](https://buymeacoffee.com/mrm7md30)
 
 <details>
 <summary>Calculation notes, development and credits</summary>
 
-The estimates depend on your averages, complete matches, mission assumptions and community-reported XP rates. Queue time is excluded. For sources and assumptions, open **How it works** in the calculator. Additional maintainer notes in Arabic cover the [calculation model](docs/CALCULATIONS.md) and the [optional weekly mission](docs/MISSION.md).
+The level 40 medal requirement comes from Valve. Mode caps and weekly rate boundaries include community estimates, and results may vary after game updates. The estimates depend on your averages, complete matches, mission assumptions and community-reported XP rates. Queue time is excluded. For sources and assumptions, open **How it works** in the calculator. Additional maintainer notes in Arabic cover the [calculation model](docs/CALCULATIONS.md) and the [optional weekly mission](docs/MISSION.md).
 
 Open `index.html` to use the calculator offline. Serve the project over HTTP to load `mission.json`. Run `node --test tests/*.test.js` for the test suite and `node tools/preview.cjs` to build a standalone preview.
+
+The 2026 and 2027 medal images come from the CS2 game files via [renzynx](https://github.com/renzynx/cs2-assets/tree/main/static/panorama/images/econ/status_icons) and [ByMykel](https://github.com/ByMykel/counter-strike-image-tracker/tree/fcc7ee9b3de97165c2d30d4565d456ffd2e44f29/static/panorama/images/econ/status_icons).
 
 The [LVL CS2 wordmark](assets/lvl-cs2.svg) uses SVG paths. The site bundles [IBM Plex Sans Arabic](assets/Plex-OFL.txt), [Noto Kufi Arabic](assets/Kufi-OFL.txt) and [Barlow Condensed](assets/BarlowCondensed-OFL.txt) under the SIL Open Font License 1.1.
 
 </details>
 
-Built by [MrM7md30](https://github.com/MrM7md30). This independent fan project is unaffiliated with Valve. Counter-Strike 2 and its game artwork belong to Valve.
+Built by [MrM7md30](https://github.com/MrM7md30). This independent fan project is unaffiliated with Valve. Counter-Strike 2 and its game artwork belong to Valve. [Copyright and usage](LICENSE).

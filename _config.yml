@@ -1,0 +1,16 @@
+# GitHub Pages branch build. Keep maintainer material out of the web root.
+# All tracked files are still visible in the public GitHub repository.
+exclude:
+  - README.md
+  - README_AR.md
+  - CHANGELOG.md
+  - SECURITY.md
+  - LICENSE
+  - docs
+  - tests
+  - tools
+  - .github
+  - node_modules
+  - LVL-CS2-preview.html
+  - package.json
+  - package-lock.json

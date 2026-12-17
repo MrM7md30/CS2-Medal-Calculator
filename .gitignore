@@ -12,3 +12,16 @@ assets/mark.svg
 assets/hero.png
 assets/scene.png
 *thmanyah*
+
+# Local secrets and exported player profiles
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+LVL CS2 - *.json
+CS2-Medal-Calculator-*.json
+LVL-CS2-preview.html

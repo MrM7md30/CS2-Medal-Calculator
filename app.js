@@ -10,14 +10,18 @@
   const DEFAULT_MODE = 'competitive';
   const modeDefaults = () => MODES.map(mode => ({ ...mode }));
   const {localDay,seasonDate} = MedalFormat;
+  const season = MedalSeason.active;
+  const {year} = season;
+  // Replace the season placeholder in trusted UI copy, keeping historical dates intact.
+  const labels = JSON.parse(JSON.stringify(strings).replaceAll('{season}',String(year)));
   let today = localDay(), activeWeek = MedalCalc.matchWeek();
   let start = seasonDate(today);
   let log = [];
-  const defaults = { level: 1, xp: 0, start, end: '2026-12-31', minutes: 240, weekXP: 0, reward: AVERAGE };
-  const profileKey = 'cs2.plan.2026';
+  const defaults = { level: 1, xp: 0, start, end: season.last, minutes: 240, weekXP: 0, reward: AVERAGE };
+  const profileKey = season.key;
 
   let canStore = true;
-  let lang = 'ar', t = strings.ar, isXP = false, period = 'total';
+  let lang = 'ar', t = labels.ar, isXP = false, period = 'total';
   let preferredMode = DEFAULT_MODE;
   let current = 0, target = 1, modes = modeDefaults(), cal, results;
 
@@ -47,13 +51,16 @@
     const mission = announcement?.id === activeWeek.id ? announcement : null;
     const name = mission ? [mission.mode,mission.map].filter(Boolean).join(' · ') : '';
     text('missionName',name);
-    $('missionLink').hidden = !mission;
     $('missionLink').setAttribute('aria-label',t.missionTitle+' · '+name);
     $('missionLink').title = t.missionTitle;
-    $('seasonNotice').hidden = today <= '2026-12-31';
+    const live = today>=season.first && today<=season.last;
+    $('seasonNotice').hidden = live;
+    text('seasonNotice',live ? '' : today<season.first ? t.seasonFuture : t.seasonOver);
+    $('missionLink').hidden = !live || !mission;
+    $('logMatch').disabled = !live;
   }
   async function refreshMission(now) {
-    if (!/^https?:$/.test(location.protocol) || document.hidden) return;
+    if (today<season.first || today>season.last || !/^https?:$/.test(location.protocol) || document.hidden) return;
     const id = activeWeek.id;
     if (checkedWeek === id && now>=checkedAt && now-checkedAt<15*60000) return;
     checkedWeek = id;
@@ -121,17 +128,17 @@
     month.setAttribute('aria-label', t[id] + ' · ' + t.month);
     const formatter = new Intl.DateTimeFormat(lang, { month:'short', timeZone:'UTC', calendar:'gregory' });
     month.innerHTML = Array.from({length:12},(_,i) =>
-      '<option value="'+(i+1)+'">'+formatter.format(Date.UTC(2026,i,1))+'</option>').join('');
+      '<option value="'+(i+1)+'">'+formatter.format(Date.UTC(year,i,1))+'</option>').join('');
     month.value = String(chosen);
     function days(n) {
-      const length = new Date(Date.UTC(2026, +month.value, 0)).getUTCDate();
+      const length = new Date(Date.UTC(year, +month.value, 0)).getUTCDate();
       day.innerHTML = Array.from({length},(_,i) => '<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');
       day.value = String(Math.min(length,n));
     }
     days(+date.slice(8,10));
     month.onchange = () => { days(+day.value); day.onchange(); };
     day.onchange = () => {
-      $(id).value = '2026-' + month.value.padStart(2,'0') + '-' + day.value.padStart(2,'0');
+      $(id).value = year + '-' + month.value.padStart(2,'0') + '-' + day.value.padStart(2,'0');
       update();
     };
   }
@@ -201,7 +208,7 @@
     const oldStatus = $('transferStatus').textContent;
     const messageKey = oldStatus && Object.keys(t).find(key => t[key] === oldStatus);
     lang = code;
-    t = strings[lang];
+    t = labels[lang];
     if (oldStatus) transferStatus(t[messageKey] || '', $('transferStatus').classList.contains('problem'));
     document.documentElement.lang = code;
     document.documentElement.dir = 'ltr';
@@ -214,6 +221,8 @@
     text('weekMax','/ '+fmt(MAX_WEEK_XP)+' XP');
     text('levelMax','/ '+fmt(MedalCalc.LEVEL));
     $('language').value = lang;
+    $('guideLink').href = 'https://github.com/MrM7md30/CS2-Medal-Calculator/blob/main/' +
+      (lang==='ar' ? 'README_AR.md' : 'README.md');
     text('langText', $('language').selectedOptions[0].textContent);
     all('[data-t]').forEach(el => { el.textContent = t[el.dataset.t]; });
     all('[data-label]').forEach(el => el.setAttribute('aria-label', t[el.dataset.label]));
@@ -247,7 +256,7 @@
     text('purpose',isXP ? t.xpDesc : t.desc);
     text('switchTab',isXP ? t.toGoal : t.toTime);
     $('table').classList.toggle('forecast',isXP);
-    document.title = (isXP ? t.xpTitle : t.title) + ' 2026 | LVL CS2';
+    document.title = (isXP ? t.xpTitle : t.title) + ' ' + year + ' | LVL CS2';
     if (save) update(); else paint();
   }
 
@@ -310,7 +319,7 @@
   function invalid(state) {
     if (!$('level').validity.valid) return t.badLevel;
     if (!$('xp').validity.valid) return t.badXP;
-    if (!$('start').validity.valid || !$('end').validity.valid || state.start > state.end) return t.badDate;
+    if (!validDate(state.start) || !validDate(state.end) || state.start > state.end) return t.badDate;
     if (!validBalance(state.weekXP) || (state.missions && !$('reward').validity.valid)) return t.badWeek;
     return '';
   }
@@ -501,7 +510,7 @@
     $('dialog').showModal();
     $('dialog').scrollTop = 0;
   }
-  const projectURL = 'https://mrm7md30.github.io/CS2-Medal-Calculator/';
+  const projectURL = 'https://mrm7md30.github.io/CS2-Medal-Calculator/?season='+year;
   const coffeeURL = 'https://buymeacoffee.com/mrm7md30';
   function supportProject() {
     const nativeShare = typeof navigator.share === 'function';
@@ -535,7 +544,7 @@
     };
     if (nativeShare) $('shareSite').onclick = async () => {
       try {
-        await navigator.share({title:t.title+' 2026 | LVL CS2', text:t.shareText, url:projectURL});
+        await navigator.share({title:t.title+' '+year+' | LVL CS2', text:t.shareText, url:projectURL});
       } catch (error) {
         if (error.name !== 'AbortError') manualCopy();
       }
@@ -546,6 +555,8 @@
     const sections = [[t.purposeHelp,t.usage],[t.logHelp,t.logGuide],[t.avgHelp,t.avgText],
       ['XP Overload · 0.175×',t.overloadNote],...t.helpSections].map(([title, body]) => `<h3>${title}</h3><p>${body}</p>`).join('');
     const sources = [
+      ['Valve · 2027', 'https://store.steampowered.com/news/app/730/view/687524885344290673'],
+      ['CS2 Assets · 2027', 'https://github.com/ByMykel/counter-strike-image-tracker/tree/fcc7ee9b3de97165c2d30d4565d456ffd2e44f29/static/panorama/images/econ/status_icons'],
       ['Valve · 2026', 'https://www.counter-strike.net/newsentry/500593045099513267'],
       ['CS2 Assets · 2026', 'https://github.com/renzynx/cs2-assets/tree/main/static/panorama/images/econ/status_icons'],
       ['Valve · XP', 'https://www.counter-strike.net/newsentry/702141807556821888'],
@@ -634,9 +645,16 @@
     const latest = MedalCalc.matchWeek();
     const changed = latest.id !== activeWeek.id;
     if (now === today && !changed) return false;
+    const wasLive = today>=season.first && today<=season.last;
     activeWeek = latest;
     today = now;
     const nextStart = seasonDate(now);
+    if (today<season.first || today>season.last) {
+      if (wasLive && $('dialog').open) $('dialog').close();
+      announcement=null;
+      drawMission();
+      return wasLive;
+    }
     if ($('start').value === start && nextStart !== start) {
       $('start').value = nextStart;
       if ($('end').value < nextStart) $('end').value = defaults.end;
@@ -645,6 +663,7 @@
     }
     start = defaults.start = nextStart;
     if (changed) {
+      savedWeek = latest.id;
       announcement = null;
       clearTimeout(weekTimer);
       weekTimer = null;
@@ -656,10 +675,17 @@
     update();
     return changed;
   }
+  // A past or future plan is independent of the live weekly counter.
+  let savedWeek;
+  function profileWeek() {
+    if (today < season.first) return weekOf(season.first);
+    if (today > season.last) return savedWeek || weekOf(season.last);
+    return activeWeek.id;
+  }
   function profile() {
     const s=readState();
     if (!s.missions && !$('reward').validity.valid) s.reward=AVERAGE;
-    return {...s, log, week:activeWeek.id, mode:preferredMode, isXP, period, custom:$('custom').checked,
+    return {...s, log, week:profileWeek(), mode:preferredMode, isXP, period, custom:$('custom').checked,
       modes:MedalBackup.modeSettings(modes), autoDate:s.start===start};
   }
   function update(notify = false) {
@@ -672,11 +698,7 @@
       text('memory',t.memory);
     } catch { canStore=false; text('memory',t.unsaved); }
   }
-  function validDate(date) {
-    if (!/^2026-\d{2}-\d{2}$/.test(date)) return false;
-    const stamp = Date.parse(date + 'T00:00:00Z');
-    return Number.isFinite(stamp) && new Date(stamp).toISOString().slice(0,10) === date;
-  }
+  const validDate = value => MedalSeason.validDate(value,year);
   function applyProfile(s,fromFile=false) {
     if(!s || !Number.isInteger(s.current) || !Number.isInteger(s.target) ||
        s.current<0 || s.target>6 || s.target<=s.current || !validDate(s.start) || !validDate(s.end)) return;
@@ -691,11 +713,12 @@
     period=['total','day','week'].includes(s.period) ? s.period : 'total';
     preferredMode=MODES.some(m=>m.key===s.mode) ? s.mode : DEFAULT_MODE;
     $('end').value=s.end;
-    // The start date is intentionally fresh on every visit, even after a custom preview.
-    $('start').value=fromFile ? s.start : start;
+    // Current plans follow the device date. Other seasons retain their chosen dates.
+    $('start').value=fromFile || today<season.first || today>season.last ? s.start : start;
     if (s.end<$('start').value) $('end').value=defaults.end;
     const oldWeek = s.week || (s.autoDate ? weekOf(s.start) : activeWeek.id);
-    $('weekXP').value = oldWeek !== activeWeek.id ? 0 : weekBalance(s.weekXP);
+    savedWeek=oldWeek;
+    $('weekXP').value = oldWeek !== profileWeek() ? 0 : weekBalance(s.weekXP);
     if (Array.isArray(s.log)) {
       log = [];
       for (const entry of s.log) {
@@ -709,6 +732,7 @@
   }
   function loadProfile() {
     $('start').value=start;
+    $('end').value=defaults.end;
     $('level').value=defaults.level;
     try { applyProfile(JSON.parse(localStorage.getItem(profileKey))); }
     catch { canStore=false; }
@@ -736,7 +760,7 @@
       if (blob.size>MedalBackup.MAX_BYTES) return transferStatus(t.backupLarge,true);
       const link=document.createElement('a');
       link.href=URL.createObjectURL(blob);
-      link.download=MedalBackup.filename(data.exportedAt);
+      link.download=MedalBackup.filename(data.exportedAt,year);
       document.body.append(link);
       link.click();
       link.remove();
@@ -746,7 +770,7 @@
   }
   function restoreBackup(doc) {
     refreshDay();
-    const prefs=doc.preferences, data=MedalBackup.forToday(doc.profile,start,activeWeek.id);
+    const prefs=doc.preferences, data=today>season.last ? doc.profile : MedalBackup.forToday(doc.profile,start,profileWeek());
     try { MedalBackup.commit(localStorage,profileKey,data,prefs); }
     catch {
       text('restoreError',t.backupSaveError);
@@ -768,7 +792,7 @@
   function reviewBackup(doc) {
     const data=doc.profile;
     const date=dateTime(Date.parse(doc.exportedAt),{day:'numeric',month:'long',year:'numeric'});
-    const expired=data.week!==activeWeek.id;
+    const expired=today<=season.last && data.week!==profileWeek();
     const selectedMode=MODES.find(m=>m.key===data.mode);
     modal(icon('upload')+t.backupPreview,`<div class="restore-body">
       <div>${line(t.backupDate,'<bdi dir="auto">'+date+'</bdi>')}
@@ -811,7 +835,7 @@
     if (!file) return;
     if (file.size>MedalBackup.MAX_BYTES) return transferStatus(t.backupLarge,true);
     let doc;
-    try { doc=MedalBackup.parse(await file.text()); }
+    try { doc=MedalBackup.parse(await file.text(),year); }
     catch (error) {
       if (request!==importRequest) return;
       const known=['backupNewer','backupSeason','backupLarge'];
@@ -830,7 +854,7 @@
     for (const id of ['level','xp','weekXP']) $(id).value = id==='weekXP' ? weekBalance(values[id]) : values[id];
   }
   function canUndo(entry) {
-    return entry && entry.week === MedalCalc.matchWeek().id && entry.current === current &&
+    return today>=season.first && today<=season.last && entry && entry.week === MedalCalc.matchWeek().id && entry.current === current &&
       Object.entries(snapshot()).every(([key,v]) =>
         (key==='weekXP' ? weekBalance(entry.after[key]) : entry.after[key]) === v);
   }
@@ -856,6 +880,10 @@
   }
   function logDialog() {
     refreshDay();
+    if (today<season.first || today>season.last) {
+      modal(icon('info')+t.log,'<div class="help-body short"><p>'+t.onlyCurrent+'</p></div>');
+      return;
+    }
     const error = invalid(readState());
     if (error || +$('level').value === 40) {
       modal(icon('info')+t.log,'<div class="help-body short"><p>'+(error || t.maxRank)+'</p></div>');
@@ -986,6 +1014,27 @@
   }
 
   all('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+  text('seasonYear',year);
+  document.querySelector('link[rel="icon"]').href=medalImages[1];
+  all('.date-year').forEach(el=>el.textContent=year);
+  for (const option of MedalSeason.years) {
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.textContent=option;
+    pressed(btn,option===year);
+    btn.onclick=()=>{
+      if (option===year) return;
+      flushBalance();
+      if (invalid(readState())) { $('error').scrollIntoView({block:'center'}); return; }
+      if (!canStore && !window.confirm(t.unsaved+' '+t.switchAnyway)) return;
+      const url=new URL(location.href);
+      url.searchParams.set('season',option);
+      url.searchParams.set('lang',lang);
+      url.hash='';
+      location.assign(url.href);
+    };
+    $('seasonChoices').append(btn);
+  }
   makeChoices('current');
   makeChoices('target');
   loadProfile();

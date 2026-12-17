@@ -1,0 +1,28 @@
+# LVL CS2 release notes
+
+## 2.0.0 · 2026-12-17
+
+- Plan for the 2027 Service Medal with all six new medal images. Switch back to 2026 at any time.
+- Keep each season’s plan, match history and backups separate. Existing 2026 saves still work.
+- Open the [Arabic player guide](README_AR.md) or [English walkthrough](README.md). Both use the same worked example.
+- Add automated checks, a security reporting guide, a social preview and a multilingual 404 page.
+
+## 1.3.0 · 2026-12-16
+
+- Added an illustrated English guide, blue selection accents, revised Arabic wording and shorter export names.
+
+## 1.2.1 · 2026-12-16
+
+- Corrected Arabic dual forms for playtime and match estimates.
+
+## 1.2.0 · 2026-12-16
+
+- Added portable saves, expected levels, time breakdowns and fastest-mode comparisons.
+
+## 1.1.0
+
+- Added optional weekly announcements, a reset countdown and mobile improvements.
+
+## 1.0.0
+
+- Released the multilingual 2026 medal planner, XP estimator and match history.

@@ -100,8 +100,8 @@ test('duration groups keep hours before minutes and isolate the digits in each s
   assert.match(durationHTML(.1,'en'),/&lt; 1 min/);
 });
 test('an Arabic heading reads from the title to the year inside the fixed frame',()=>{
-  assert.match(read('index.html'),/<h1 data-flow dir="rtl"><span id="heroTitle"><\/span> <em dir="ltr">2026<\/em><\/h1>/);
-  assert.match(read('app.js'),/document\.title = \(isXP \? t\.xpTitle : t\.title\) \+ ' 2026/);
+  assert.match(read('index.html'),/<h1 data-flow dir="rtl"><span id="heroTitle"><\/span> <em id="seasonYear" dir="ltr"><\/em><\/h1>/);
+  assert.match(read('app.js'),/document\.title = \(isXP \? t\.xpTitle : t\.title\) \+ ' ' \+ year/);
   assert.match(read('style.css'),/\.duration\[dir=rtl\],\.measure\[dir=rtl\]\{direction:rtl\}/);
 });
 
@@ -119,7 +119,7 @@ test('local assets and external links have consistent browser settings',()=>{
     if(attrs.includes('target="_blank"'))assert.match(attrs,/rel="noopener noreferrer"/);
   }
   const scripts=[...page.matchAll(/<script defer src="([^"?]+)\?v=([\d.]+)"><\/script>/g)];
-  assert.equal(scripts.length,7);
+  assert.equal(scripts.length,8);
   for(const [,src,version] of scripts){
     assert.equal(version,scripts[0][2]);
     assert.ok(read(src).length);
@@ -133,5 +133,5 @@ test('the brand uses the same paths on the site and in its standalone SVG',()=>{
   assert.equal(paths(brand).length,5);
   assert.deepEqual(paths(brand),paths(logo));
   assert.doesNotMatch(logo,/<text|@font-face|href=/i);
-  assert.match(page,/<title>حاسبة ميدالية الخدمة 2026 \| LVL CS2<\/title>/);
+  assert.match(page,/<title>حاسبة ميدالية الخدمة في CS2 لموسمَي 2026 و2027 \| LVL CS2<\/title>/);
 });
