@@ -1,5 +1,12 @@
 # LVL CS2 release notes
 
+## 2.0.1 · 2026-12-17
+
+- Display imported progress as plain text in the backup preview. Existing saves still work.
+- Encode time labels consistently in Arabic, English and Turkish.
+- [Report a security concern privately](https://github.com/MrM7md30/CS2-Medal-Calculator/security/advisories/new).
+- Read the [Arabic guide](https://github.com/MrM7md30/CS2-Medal-Calculator/blob/main/README_AR.md) or [English guide](https://github.com/MrM7md30/CS2-Medal-Calculator/blob/main/README.md).
+
 ## 2.0.0 · 2026-12-17
 
 - Plan for the 2027 Service Medal with all six new medal images. Switch back to 2026 at any time.

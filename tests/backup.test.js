@@ -75,6 +75,15 @@ test('bad dates, unknown selections, invalid settings and inconsistent matches a
   assert.throws(()=>B.create(bad,prefs));
   assert.throws(()=>B.create(fixture(),{...prefs,lang:'zzz'}));
 });
+test('import checks the level as a whole number before opening the preview',()=>{
+  const doc=make();
+  for (const level of ['39','Level 39',null,false,0,39.5,41]) {
+    doc.profile.level=level;
+    assert.throws(()=>B.parse(JSON.stringify(doc)),/backupInvalid/);
+  }
+  doc.profile.level=39;
+  assert.equal(B.parse(JSON.stringify(doc)).profile.level,39);
+});
 test('insufficient storage rolls back preferences and retains the previous profile',()=>{
   const old=[['cs2.plan.2026','previous'],['medal.2026.lang','ar'],['cs2.sound','on']];
   const memory=new Map(old);

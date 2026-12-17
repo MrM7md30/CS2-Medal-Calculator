@@ -39,7 +39,9 @@
   function durationHTML(minutes,lang) {
     const ar=lang==='ar', dir=ar?'rtl':'ltr';
     const total=Math.round(minutes), h=Math.floor(total/60), m=total%60;
-    const label=duration(minutes,lang).replace('<','&lt;');
+    const label=duration(minutes,lang).replaceAll('&','&amp;')
+      .replaceAll('<','&lt;').replaceAll('>','&gt;')
+      .replaceAll('"','&quot;').replaceAll("'",'&#39;');
     if (minutes>0 && !total) return '<span dir="'+dir+'">'+label+'</span>';
     const part=(amount,key) => {
       const unit=ar ? forms[key][amount>=3 && amount<=10 ? 2 : 0]

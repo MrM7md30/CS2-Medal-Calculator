@@ -1,8 +1,8 @@
 # Reporting a security issue
 
-For a security concern, use **Security → Report a vulnerability** on
-[GitHub](https://github.com/MrM7md30/CS2-Medal-Calculator/security) if available.
-Otherwise, ask **MrM7md30** for a private conversation through the
+[Report a vulnerability privately on GitHub](https://github.com/MrM7md30/CS2-Medal-Calculator/security/advisories/new).
+Sign in to GitHub to send a private report to the maintainers.
+If you cannot access the form, ask **MrM7md30** for a private conversation through the
 [project Discord](https://discord.gg/76gsTRV277). Do not post details in a public
 channel or issue. Verify the recipient before sharing any details privately.
 
@@ -14,8 +14,9 @@ not need Steam credentials. For ordinary calculation or display problems,
 
 ## الإبلاغ عن مشكلة أمنية
 
-استخدم خيار **Report a vulnerability** في [صفحة الأمان](https://github.com/MrM7md30/CS2-Medal-Calculator/security) إذا كان متاحًا.
-وإذا لم تجده، فاطلب من **MrM7md30** محادثة خاصة عبر [مجتمع ديسكورد](https://discord.gg/76gsTRV277).
+[أرسل بلاغًا أمنيًا خاصًا عبر GitHub](https://github.com/MrM7md30/CS2-Medal-Calculator/security/advisories/new).
+سجّل دخولك إلى GitHub لإرسال البلاغ إلى القائمين على المشروع.
+إذا تعذّر عليك فتح النموذج، فاطلب من **MrM7md30** محادثة خاصة عبر [مجتمع ديسكورد](https://discord.gg/76gsTRV277).
 تأكّد من هوية المستلم قبل مشاركة التفاصيل، وتجنّب نشرها في قناة عامة أو بلاغ علني.
 
 اذكر الموسم والمتصفح والإصدار، واشرح ما توقّعت حدوثه بمثال يستخدم بيانات وهمية.

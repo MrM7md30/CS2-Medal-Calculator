@@ -2,7 +2,7 @@
 
 **[الدليل العربي المصوّر](README_AR.md)** · [English](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=en) · [العربية](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=ar) · [Türkçe](https://mrm7md30.github.io/CS2-Medal-Calculator/?lang=tr)
 
-[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.0.0 · Release notes](CHANGELOG.md)
+[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.0.1 · Release notes](CHANGELOG.md)
 
 **Can you reach your next Service Medal before the end of the season?** Pick a target to find the hours you need, or enter your daily playtime to see which medal and level you could reach.
 

@@ -795,17 +795,25 @@
     const expired=today<=season.last && data.week!==profileWeek();
     const selectedMode=MODES.find(m=>m.key===data.mode);
     modal(icon('upload')+t.backupPreview,`<div class="restore-body">
-      <div>${line(t.backupDate,'<bdi dir="auto">'+date+'</bdi>')}
-      ${line(t.current,'<bdi dir="auto">'+t.medals[data.current]+'</bdi>')}
-      ${line(t.level,data.level+' · '+fmt(data.xp)+' / '+fmt(MedalCalc.LEVEL)+' XP')}
-      ${line(t.weekXP,fmt(expired?0:data.weekXP)+' XP')}
-      ${line(t.mode,modeName(selectedMode))}${line(t.backupMatches,fmt(data.log.length))}</div>
+      <div>${line(t.backupDate,'<bdi id="reviewDate" dir="auto"></bdi>')}
+      ${line(t.current,'<bdi id="reviewMedal" dir="auto"></bdi>')}
+      ${line(t.level,'<bdi id="reviewLevel" dir="ltr"></bdi>')}
+      ${line(t.weekXP,'<bdi id="reviewWeek" dir="ltr"></bdi>')}
+      ${line(t.mode,'<bdi id="reviewMode" dir="auto"></bdi>')}
+      ${line(t.backupMatches,'<bdi id="reviewMatches" dir="ltr"></bdi>')}</div>
       ${expired ? '<p class="small-note">'+t.backupExpired+'</p>' : ''}
       <p class="caution">${t.backupConfirm}</p>
       <p role="alert" id="restoreError"></p>
       <div class="transfer-actions"><button type="button" class="record" id="cancelImport">${t.backupCancel}</button>
       <button type="button" class="primary" id="confirmImport">${t.replaceData}</button></div>
     </div>`);
+    // Even validated backup values belong in text nodes, outside the dialog template.
+    text('reviewDate',date);
+    text('reviewMedal',t.medals[data.current]);
+    text('reviewLevel',fmt(data.level)+' · '+fmt(data.xp)+' / '+fmt(MedalCalc.LEVEL)+' XP');
+    text('reviewWeek',fmt(expired?0:data.weekXP)+' XP');
+    text('reviewMode',modeName(selectedMode));
+    text('reviewMatches',fmt(data.log.length));
     $('cancelImport').onclick=()=>$('dialog').close();
     $('confirmImport').onclick=()=>{
       let previous;

@@ -99,6 +99,11 @@ test('duration groups keep hours before minutes and isolate the digits in each s
   assert.match(durationHTML(.1,'ar'),/أقل من دقيقة/);
   assert.match(durationHTML(.1,'en'),/&lt; 1 min/);
 });
+test('sub-minute values remain plain text in every language',()=>{
+  for (const [lang,dir,label] of [['tr','ltr','&lt; 1 dk'],['en','ltr','&lt; 1 min'],['ar','rtl','أقل من دقيقة']]) {
+    assert.equal(durationHTML(0.25,lang),`<span dir="${dir}">${label}</span>`);
+  }
+});
 test('an Arabic heading reads from the title to the year inside the fixed frame',()=>{
   assert.match(read('index.html'),/<h1 data-flow dir="rtl"><span id="heroTitle"><\/span> <em id="seasonYear" dir="ltr"><\/em><\/h1>/);
   assert.match(read('app.js'),/document\.title = \(isXP \? t\.xpTitle : t\.title\) \+ ' ' \+ year/);
