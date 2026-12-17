@@ -63,7 +63,7 @@ test('the second XP counter is independent of the bonus meter',()=>{
     assert.equal(weeklyProgress(n).fill+extra,n);
   }
 });
-test('all three locales define the same interface and field help',()=>{
+test('all six locales define the same interface and field help',()=>{
   const page=read('index.html');
   for(const locale of Object.values(locales)){
     assert.deepEqual(Object.keys(locale).sort(),Object.keys(locales.ar).sort());
@@ -124,7 +124,7 @@ test('local assets and external links have consistent browser settings',()=>{
     if(attrs.includes('target="_blank"'))assert.match(attrs,/rel="noopener noreferrer"/);
   }
   const scripts=[...page.matchAll(/<script defer src="([^"?]+)\?v=([\d.]+)"><\/script>/g)];
-  assert.equal(scripts.length,8);
+  assert.deepEqual(scripts.map(m=>m[1]),['season.js','calculator.js','art.js','languages.js','format.js','weekly.js','backup.js','app.js','guide.js']);
   for(const [,src,version] of scripts){
     assert.equal(version,scripts[0][2]);
     assert.ok(read(src).length);
@@ -139,4 +139,26 @@ test('the brand uses the same paths on the site and in its standalone SVG',()=>{
   assert.deepEqual(paths(brand),paths(logo));
   assert.doesNotMatch(logo,/<text|@font-face|href=/i);
   assert.match(page,/<title>حاسبة ميدالية الخدمة في CS2 لموسمَي 2026 و2027 \| LVL CS2<\/title>/);
+});
+
+test('all locales keep the full three decimal places of the reduced multiplier',()=>{
+  const {multiplier}=require('../format');
+  for (const lang of Object.keys(locales)) {
+    assert.equal(multiplier(.175,lang),['en','ar'].includes(lang)?'0.175×':'0,175×');
+    assert.deepEqual([4,2,1].map(rate=>multiplier(rate,lang)),['4×','2×','1×']);
+  }
+});
+test('simple copy and weekly counter labels are available in every supported language',()=>{
+  const source=read('guide.js');
+  const dictionary=vm.runInNewContext(source.slice(source.indexOf('const words='),source.indexOf('const $=id'))+';words');
+  const required=[...read('index.html').matchAll(/data-g="(w+)"/g)].map(m=>m[1])
+    .filter(k=>!['missionAverage','missionWarn','missionNote'].includes(k));
+  for(const [lang,t] of Object.entries(locales)){
+    for(const key of ['socialLinks','calculatorNav','weekTitle','reducedActive','overloadXP'])assert.ok(t[key],lang+' '+key);
+    for(const key of required)assert.ok(dictionary[lang][key],lang+' '+key);
+    for(const [key,english] of Object.entries(dictionary.en)){
+      const fields=value=>Array.from(value.matchAll(/{w+}/g),m=>m[0]).sort();
+      assert.deepEqual(fields(dictionary[lang][key]),fields(english),lang+' '+key);
+    }
+  }
 });

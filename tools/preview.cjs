@@ -20,12 +20,14 @@ const medals = Object.fromEntries(seasons.years.map(year => [year,
 ]));
 const scripts = [];
 html = html.replaceAll(/<script defer src="([^"]+)"><\/script>/g, (_, file) => {
-  scripts.push('<script>' + read(file).replace('const medalImages = MedalSeason.active.images;', () => 'const medalImages = '+JSON.stringify(medals)+'[MedalSeason.active.year];') + '</script>');
+  scripts.push('<script>' + read(file).replace('const medalImages = globalThis.GuidedMedals = MedalSeason.active.images;', () => 'const medalImages = globalThis.GuidedMedals = '+JSON.stringify(medals)+'[MedalSeason.active.year];') + '</script>');
   return '';
 });
+const current=JSON.stringify(JSON.parse(read('mission.json'))).replaceAll('<','\\u003c');
+const seed='<script>globalThis.MedalMissionPreview='+current+';</script>';
 const licenses = ['Plex', 'Kufi', 'BarlowCondensed'].map(font =>
   '<script type="text/plain" data-license="' + font + '">' + read('assets/' + font + '-OFL.txt') + '</script>');
-html = html.replace('</body>', () => [...licenses, ...scripts, '</body>'].join('\n'));
-if (scripts.length !== 8 || /(?:href|src)="assets\/|url\(["']?assets\/|thmanyah/i.test(html)) throw new Error('Incomplete offline build');
+html = html.replace('</body>', () => [...licenses, seed, ...scripts, '</body>'].join('\n'));
+if (scripts.length !== 9 || /(?:href|src)="assets\/|url\(["']?assets\/|thmanyah/i.test(html)) throw new Error('Incomplete offline build');
 fs.writeFileSync(path.join(root,'LVL-CS2-preview.html'), html, 'utf8');
 console.log('LVL-CS2-preview.html', Buffer.byteLength(html), 'bytes');

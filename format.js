@@ -7,7 +7,14 @@
 
   const enNumbers = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
   const trNumbers = new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
-  const number = (n,lang) => (lang==='tr' ? trNumbers : enNumbers).format(n);
+  const ruNumbers = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
+  const numbers = {en:enNumbers,tr:trNumbers,ru:ruNumbers,es:new Intl.NumberFormat('es-ES', {useGrouping:'always',maximumFractionDigits:2}),'pt-BR':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2})};
+  const number = (n,lang) => (numbers[lang]||enNumbers).format(n);
+  // The ordinary quantity formatter rounds to two decimals and would lose precision.
+  const multiplier = (n,lang) => String(n).replace('.', ['tr','es','ru','pt-BR'].includes(lang) ? ',' : '.') + '×';
+  const ruPlural = new Intl.PluralRules('ru-RU');
+  const ruForms = { day:{one:'день',few:'дня',many:'дней',other:'дня'}, match:{one:'матч',few:'матча',many:'матчей',other:'матча'} };
+  const russianCount = (n,unit) => number(n,'ru')+' '+ruForms[unit][ruPlural.select(n)];
   const two = n => String(n).padStart(2,'0');
   const forms = {
     hour:['ساعة','ساعتان','ساعات'],
@@ -24,15 +31,15 @@
   }
   function duration(minutes,lang,grammaticalCase='nominative') {
     const total = Math.round(minutes);
-    if (minutes > 0 && total === 0) return lang==='ar' ? 'أقل من دقيقة' : lang==='tr' ? '< 1 dk' : '< 1 min';
+    if (minutes > 0 && total === 0) return lang==='ar' ? 'أقل من دقيقة' : lang==='tr' ? '< 1 dk' : lang==='ru' ? 'меньше минуты' : lang==='es' ? 'menos de 1 min' : lang==='pt-BR' ? 'menos de 1 min' : '< 1 min';
     const h = Math.floor(total/60), m = total%60;
     if (lang==='ar') {
       const hours = h ? arabicCount(h,'hour',grammaticalCase) : '';
       const mins = m || !h ? arabicCount(m,'minute',grammaticalCase) : '';
       return [hours,mins].filter(Boolean).join(' و');
     }
-    return [h ? number(h,lang)+(lang==='tr'?' sa':' h') : '',
-      m || !h ? m+(lang==='tr'?' dk':' min') : ''].filter(Boolean).join(' ');
+    return [h ? number(h,lang)+(lang==='tr'?' sa':lang==='ru'?' ч':' h') : '',
+      m || !h ? m+(lang==='tr'?' dk':lang==='ru'?' мин':' min') : ''].filter(Boolean).join(' ');
   }
   // Units and digits are independent flex items. Browser bidi resolution can
   // otherwise put the minute count next to the hour label in an LTR layout.
@@ -45,7 +52,7 @@
     if (minutes>0 && !total) return '<span dir="'+dir+'">'+label+'</span>';
     const part=(amount,key) => {
       const unit=ar ? forms[key][amount>=3 && amount<=10 ? 2 : 0]
-        : key==='hour' ? (lang==='tr'?'sa':'h') : (lang==='tr'?'dk':'min');
+        : key==='hour' ? (lang==='tr'?'sa':lang==='ru'?'ч':'h') : (lang==='tr'?'dk':lang==='ru'?'мин':'min');
       return `<span class="measure" dir="${dir}"><bdi dir="ltr">${number(amount,lang)}</bdi> <span>${unit}</span></span>`;
     };
     const parts=[];
@@ -82,7 +89,37 @@
       calendar:'gregory',numberingSystem:'latn',hourCycle:'h23',hour:'2-digit',minute:'2-digit',...options
     }).format(new Date(stamp));
   }
-  const api = {number,arabicCount,duration,durationHTML,compactTime,splitTime,countdown,lastDay,localDay,seasonDate,localTime};
+  // The HTML min/max stop form submission; normalize typed or pasted values too.
+  function boundIntegerInput(el) {
+    if (!el.value) return; // Allow clearing the field while editing.
+    const n=el.valueAsNumber;
+    if (!Number.isFinite(n)) return;
+    const bounded=Math.min(+el.max,Math.max(+el.min,Math.trunc(n)));
+    if (el.value!==String(bounded)) el.value=String(bounded);
+  }
+  function totalHours(minutes,lang,unit) {
+    const fmt=new Intl.NumberFormat(lang==='ar'?'en':lang);
+    return (minutes>0 && minutes<60 ? '< '+fmt.format(1) : fmt.format(Math.round(minutes/60)))+' '+unit;
+  }
+  function modeOptions(select,entries,unranked,custom) {
+    const doc=select.ownerDocument;
+    const rank=new Set(['premier','competitive','wingman','rush']);
+    const rest=doc.createElement('optgroup');
+    rest.label=unranked;
+    rest.className='mode-unranked';
+    const extra=doc.createElement('optgroup');
+    extra.label=custom;
+    const children=[];
+    for(const [key,label] of entries){
+      const option=doc.createElement('option');
+      option.value=key;option.textContent=label;
+      if(rank.has(key)) children.push(option);
+      else (key==='custom'?extra:rest).append(option);
+    }
+    select.classList.add('mode-picker');
+    select.replaceChildren(...children,...[rest,extra].filter(g=>g.childElementCount));
+  }
+  const api = {multiplier,totalHours,modeOptions,boundIntegerInput,number,arabicCount,russianCount,duration,durationHTML,compactTime,splitTime,countdown,lastDay,localDay,seasonDate,localTime};
   if (typeof module==='object' && module.exports) module.exports = api;
   else root.MedalFormat=api;
 })(globalThis);

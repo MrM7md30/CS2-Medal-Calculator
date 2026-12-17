@@ -7,7 +7,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const profile=mkdtempSync(path.join(os.tmpdir(),'lvl-ui-'));
 try {
-  for (const [lang,year,width] of [['ar',2027,390],['en',2026,1440],['tr',2027,375]]) {
+  for (const [lang,year,width] of [['ar',2027,390],['en',2026,1440],['tr',2027,375],['es',2026,360],['ru',2027,768],['pt-BR',2026,1280]]) {
     const url='http://127.0.0.1:8080/?lang='+lang+'&season='+year;
     const dom=execFileSync('google-chrome',[
       '--headless','--disable-gpu','--disable-background-networking','--no-first-run',
@@ -20,6 +20,9 @@ try {
     assert.match(dom,/<button[^>]*data-mode="competitive"/);
     assert.doesNotMatch(dom,/\{season\}/);
     assert.ok(dom.includes('id="end" type="hidden" value="'+year+'-12-31"'),'end date');
+    assert.match(dom,/id="guided" dir="ltr"/);
+    assert.ok(dom.includes('id="g-season" dir="ltr">'+year+'</b>'));
+    assert.match(dom,/id="ringAmount" dir="ltr"><span class="overload-emblem"[^]*?id="ringValue"/);
     console.log('Rendered',lang,year,width);
   }
 } finally { rmSync(profile,{recursive:true,force:true}); }

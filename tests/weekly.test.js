@@ -92,3 +92,15 @@ test('the first progress cue waits for a suspended audio context to resume',asyn
   assert.equal($('audioMessage').hidden,true);
   assert.deepEqual(tones.map(x=>x.frequency),[494,622]);
 });
+
+test('the badge, bar and extra XP follow both sides of every weekly boundary',()=>{
+  const {meter,$}=setup({motion:false});
+  for(const [xp,stage] of [[0,0],[4499,0],[4500,1],[7499,1],[7500,2],[11165,2],[11166,3],[11167,3],[25000,3],[11165,2],[0,0]]){
+    meter.set(xp);
+    assert.equal($('ring').dataset.stage,stage);
+    assert.equal($('ring').full,xp>=11166);
+    assert.equal($('ringBolt').hidden,xp<11166);
+    assert.equal($('overloadValue').hidden,xp<=11166);
+    if(xp>11166)assert.equal($('overloadValue').textContent,'+'+(xp-11166).toLocaleString('en-US')+' XP');
+  }
+});

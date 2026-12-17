@@ -73,10 +73,11 @@ test('the Arabic walkthrough links to all seven illustrations and matches the wo
   for(const f of refs)assert.ok(fs.statSync(path.join(__dirname,'..',f)).size>0);
   for(const value of ['18,750','2,628','16,122','27,048','3,298','11,166','0.175×']) assert.ok(guide.includes(value));
 });
-test('social metadata, production exclusions and the 404 route agree with the project path',()=>{
+test('social metadata, production exclusions and the 404 route agree with the custom domain',()=>{
   const index=read('index.html');
   for(const key of ['og:type','og:url','og:image','twitter:card','canonical']) assert.ok(index.includes(key));
   assert.ok(fs.statSync(path.join(__dirname,'../assets/share.jpg')).size>10000);
-  for(const lang of ['ar','en','tr'])assert.ok(read('404.html').includes('/CS2-Medal-Calculator/?lang='+lang));
+  for(const lang of ['ar','en','tr','ru','es','pt-BR'])assert.ok(read('404.html').includes('/?lang='+lang));
+  assert.doesNotMatch(read('404.html'),/\/CS2-Medal-Calculator\//);
   for(const folder of ['tests','tools','docs']) assert.ok(read('_config.yml').includes('- '+folder));
 });
