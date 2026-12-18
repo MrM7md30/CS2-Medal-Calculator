@@ -2,7 +2,9 @@
 <html lang="en" dir="ltr" class="guide-mode">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com/gtag/js; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com">
+  <meta name="google-analytics-id" content="G-W2RLM8063Z">
+  <meta name="google-site-verification" content="p8aDeajYktYmuo-WcIWVY8t-9DPERnH35gt0g2PWJag">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0a0b0d">
@@ -46,17 +48,18 @@
   <link rel="icon" type="image/png" sizes="512x512" href="assets/lvl-cs2-512.png">
   <link rel="apple-touch-icon" href="assets/lvl-cs2-512.png">
   <link rel="preload" href="assets/PlexRegular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2.3.0">
-  <script defer src="season.js?v=2.3.0"></script>
-  <script defer src="calculator.js?v=2.3.0"></script>
-  <script defer src="art.js?v=2.3.0"></script>
-  <script defer src="languages.js?v=2.3.0"></script>
-  <script defer src="format.js?v=2.3.0"></script>
-  <script defer src="weekly.js?v=2.3.0"></script>
-  <script defer src="backup.js?v=2.3.0"></script>
-  <script defer src="insights.js?v=2.3.0"></script>
-  <script defer src="app.js?v=2.3.0"></script>
-  <script defer src="guide.js?v=2.3.0"></script>
+  <link rel="stylesheet" href="style.css?v=2.4.0">
+  <script defer src="season.js?v=2.4.0"></script>
+  <script defer src="calculator.js?v=2.4.0"></script>
+  <script defer src="art.js?v=2.4.0"></script>
+  <script defer src="languages.js?v=2.4.0"></script>
+  <script defer src="format.js?v=2.4.0"></script>
+  <script defer src="weekly.js?v=2.4.0"></script>
+  <script defer src="backup.js?v=2.4.0"></script>
+  <script defer src="insights.js?v=2.4.0"></script>
+  <script defer src="app.js?v=2.4.0"></script>
+  <script defer src="guide.js?v=2.4.0"></script>
+  <script defer src="analytics.js?v=2.4.0"></script>
 </head>
 <body>
 <header class="topbar">
@@ -100,6 +103,16 @@
     </div>
   </div>
 </header>
+
+<aside class="wrap analytics" id="analyticsNotice" data-flow data-label="analyticsOptions" tabindex="-1" hidden>
+  <p><span data-t="analyticsNotice"></span>
+    <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" data-t="analyticsPrivacy"></a>
+  </p>
+  <div>
+    <button type="button" class="record" id="analyticsAllow" data-t="analyticsAllow"></button>
+    <button type="button" class="record" id="analyticsDecline" data-t="analyticsDecline"></button>
+  </div>
+</aside>
 
 <main id="calculator"><section class="wrap guided" id="guided" dir="ltr" aria-labelledby="guided-title">
   <div class="guided-top"><span class="guide-kicker"><span aria-hidden="true"></span><span data-t="simpleMode"></span> <b id="g-season" dir="ltr"></b></span><button type="button" class="quiet" id="g-full"><span data-g="full"></span></button></div>
@@ -409,6 +422,7 @@
   <div class="copyright"><bdi>© 2026 MrM7md30</bdi> <span data-t="rights"></span></div>
   <div class="support"><a class="contact" href="mailto:info@lvlcs2.com" dir="ltr">info@lvlcs2.com</a><span>·</span><a href="https://github.com/MrM7md30/CS2-Medal-Calculator" target="_blank" rel="noopener noreferrer" class="star-project"><span aria-hidden="true">☆</span> <span data-t="starProject"></span></a><span>·</span><a id="guideLink" target="_blank" rel="noopener noreferrer" data-t="guideLink" href="https://github.com/MrM7md30/CS2-Medal-Calculator/blob/main/README_AR.md"></a><span>·</span><a href="https://github.com/MrM7md30/CS2-Medal-Calculator/issues" target="_blank" rel="noopener noreferrer" data-t="bug"></a><span>·</span><a href="https://discord.gg/ZDx4PfE" target="_blank" rel="noopener noreferrer" data-t="support"></a></div>
   <div class="legal" data-flow>
+    <button type="button" class="quiet" id="analyticsOptions" aria-controls="analyticsNotice" data-t="analyticsOptions" hidden></button>
     <span data-t="disclaimer"></span>
     <span class="ai-note" data-t="aiNote"></span>
     <span class="reviewed"><time datetime="2026-12-17" data-t="checked"></time><span aria-hidden="true"> · </span><a href="https://store.steampowered.com/news/app/730/view/697658505892463122" target="_blank" rel="noopener noreferrer" data-t="patchNotes"></a></span>

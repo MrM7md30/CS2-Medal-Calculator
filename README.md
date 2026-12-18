@@ -2,7 +2,7 @@
 
 **[الدليل العربي المصوّر](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
 
-[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.3.0 · Release notes](CHANGELOG.md)
+[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.4.0 · Release notes](CHANGELOG.md)
 
 **Can you reach your next Service Medal before the end of the season?** Pick a target to find the hours you need, or enter your daily playtime to see which medal and level you could reach.
 
@@ -83,6 +83,8 @@ Progress stays in this browser. Before switching devices or clearing browser dat
 ## Privacy and reporting
 
 Profiles and calculations stay in this browser. Export each season separately and import it with that same season selected. A backup contains your preferences, progress and dated match history. It is readable JSON. Never attach it to a public issue. Shared links include only the season and language. The site requests the optional weekly announcement from its own host.
+
+On lvlcs2.com, [Google Analytics](https://policies.google.com/technologies/partner-sites) loads only if you select **Allow**. It uses cookies to measure traffic sources, approximate location, device type, active time and returning visits. The site saves your choice in local storage. Advertising signals and enhanced measurement are disabled. The calculator works if you decline. Change your choice in **Analytics settings** at the bottom of the page. Withdrawing consent stops future measurement and removes the site's analytics cookies. Your saved progress is independent of this choice.
 
 For security concerns, follow the [private reporting instructions](SECURITY.md). For a calculation issue, include your season, mode and example numbers with personal details removed.
 
