@@ -1301,3 +1301,41 @@ html[lang="ar"] :is(.guided .guide-actions button,#g-full,.tools button,.primary
     html[lang="ar"] #stats .stat:nth-child(-n+2){grid-row:1 / span 2;grid-template-rows:subgrid;align-items:baseline}
   }
 }
+
+/* Weekly target and medal date use one schedule. */
+.pulse{margin:12px auto 10px;min-width:0;container-type:inline-size}
+#fullPulse{margin:12px clamp(12px,3vw,24px)}
+.pulse-grid{display:grid;grid-template-columns:1fr 1fr;border-radius:18px;border:1px solid var(--edge);background:linear-gradient(118deg,var(--sky-wash),transparent 47%,var(--wash));overflow:hidden}
+.pulse-grid>div{min-width:0;display:flex;flex-direction:column;gap:2px;text-align:center;align-items:center;justify-content:center;padding:10px 8px;line-height:1.36}
+.pulse-grid>div+div{border-left:1px solid var(--line)}
+.pulse-grid span{font-weight:700;color:var(--sub);font-size:.85rem}.pulse-grid .ask{width:18px;height:18px;vertical-align:middle;font-size:.73rem}.pulse-grid small{font-size:.8rem;line-height:1.35}
+.pulse-grid strong{font-size:clamp(1rem,3.2cqw,1.18rem);color:var(--sky);font-weight:700}
+.pulse-grid>div+div strong{color:var(--warm)}
+.pulse small,.share-card small,#roundPresets small{font-size:.84rem;line-height:1.5;color:var(--sub);text-wrap:pretty}
+.pulse-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:13px}
+.pulse-actions :is(button,a){font-size:.92rem;display:inline-flex;align-items:center;justify-content:center;color:var(--sub);background:transparent;border-radius:12px;border:1px solid var(--edge);padding:6px 14px;min-height:41px;font-weight:700;text-decoration:none;line-height:1.4;cursor:pointer}
+.pulse-actions :is(button:hover,a:hover,button[aria-pressed=true],.share-plan,a){color:var(--sky);background:var(--sky-wash);border-color:var(--sky-edge)}
+.pulse-actions .support-plan{color:var(--warm);border-color:transparent}
+#roundPresets small{flex-basis:100%;text-align:center}.pulse-rate{text-align:center}.pulse .pulse-actions{gap:5px 10px;margin-top:8px}.pulse .pulse-actions button{min-height:36px;padding:5px 10px;font-size:.87rem}.pulse .pulse-goal{padding-top:1px}
+#roundPresets{margin:16px 0 3px}
+.share-card{display:grid;gap:12px;justify-items:center;padding:20px;text-align:center}
+.share-card canvas{width:100%;max-width:465px;height:auto;border-radius:16px;border:1px solid var(--edge)}
+.share-card .pulse-actions{margin-top:0}
+.share-card textarea{width:100%;min-height:120px;color:var(--text);background:transparent}
+@container (width < 430px){
+  .pulse-grid{grid-template-columns:100%}
+  .pulse-grid>div{padding:9px}.pulse-rate{flex-basis:100%}
+  .pulse-grid>div+div{border-left:none;border-top:1px solid var(--line)}
+  .pulse-actions :is(button,a){font-size:.86rem;padding-inline:9px}
+}
+@media(max-width:550px){
+  html.guide-mode .bar .language>span{font-size:.85rem}
+}
+
+
+@media(min-width:1200px){.topbar #langText{max-inline-size:175px}}
+@media(max-width:1199px){.topbar .bar .tools .language #langText{font-size:0;min-width:22px;text-align:center}.bar #langText:after{content:attr(data-short);font-size:.89rem}}
+
+.save-menu .backups{padding:15px 0 3px}.save-menu summary{color:var(--sky)}.pulse-goal{display:flex;align-items:center;gap:6px;justify-content:center;max-width:100%;padding-top:4px}.pulse-goal progress{accent-color:var(--sky);border:0;height:5px;background:var(--edge);width:52px;border-radius:5px;overflow:hidden}.pulse-goal progress::-webkit-progress-bar{background:var(--edge)}.pulse-goal progress::-webkit-progress-value{background:var(--sky)}.pulse-goal small{font-size:.79rem;color:var(--sky)}.pulse-goal .ask{flex-shrink:0}
+
+.pulse-grid .arrival-label{display:inline-flex;align-items:center;gap:6px;justify-content:center}.pulse-grid .ask{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin:0}.pulse-grid>div{padding-block:9px}.pulse .pulse-actions{margin-bottom:3px}

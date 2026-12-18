@@ -140,7 +140,7 @@ test('local assets and external links have consistent browser settings',()=>{
     if(attrs.includes('target="_blank"'))assert.match(attrs,/rel="noopener noreferrer"/);
   }
   const scripts=[...page.matchAll(/<script defer src="([^"?]+)\?v=([\d.]+)"><\/script>/g)];
-  assert.deepEqual(scripts.map(m=>m[1]),['season.js','calculator.js','art.js','languages.js','format.js','weekly.js','backup.js','app.js','guide.js']);
+  assert.deepEqual(scripts.map(m=>m[1]),['season.js','calculator.js','art.js','languages.js','format.js','weekly.js','backup.js','insights.js','app.js','guide.js']);
   for(const [,src,version] of scripts){
     assert.equal(version,scripts[0][2]);
     assert.ok(read(src).length);
@@ -167,13 +167,13 @@ test('all locales keep the full three decimal places of the reduced multiplier',
 test('simple copy and weekly counter labels are available in every supported language',()=>{
   const source=read('guide.js');
   const dictionary=vm.runInNewContext(source.slice(source.indexOf('const words='),source.indexOf('const $=id'))+';words');
-  const required=[...read('index.html').matchAll(/data-g="(w+)"/g)].map(m=>m[1])
+  const required=[...read('index.html').matchAll(/data-g="(\w+)"/g)].map(m=>m[1])
     .filter(k=>!['missionAverage','missionWarn','missionNote'].includes(k));
   for(const [lang,t] of Object.entries(locales)){
     for(const key of ['socialLinks','calculatorNav','weekTitle','reducedActive','overloadXP'])assert.ok(t[key],lang+' '+key);
     for(const key of required)assert.ok(dictionary[lang][key],lang+' '+key);
     for(const [key,english] of Object.entries(dictionary.en)){
-      const fields=value=>Array.from(value.matchAll(/{w+}/g),m=>m[0]).sort();
+      const fields=value=>Array.from(value.matchAll(/{\w+}/g),m=>m[0]).sort();
       assert.deepEqual(fields(dictionary[lang][key]),fields(english),lang+' '+key);
     }
   }
