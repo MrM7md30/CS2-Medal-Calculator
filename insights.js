@@ -108,6 +108,120 @@ const MedalInsights = (() => {
     "A imagem contém apenas estes dados."
   ]
 };
+  const weekly = {
+  "ar": {
+    "log": "تسجيل الوقت",
+    "played": "إجمالي ما لعبته منذ آخر تجديد",
+    "left": "الوقت المتبقي للّعب",
+    "done": "بلغت حدّ الأسبوع",
+    "byTime": "حسب الوقت",
+    "estimate": "نقدّر الخبرة من المباريات المكتملة بهذا الطور. لنتيجة أدق، أدخل خبرة المباريات من دون المهام.",
+    "actual": "نعتمد الخبرة التي أدخلتها بدل تقدير الوقت. لا تشمل المهام ولا تغيّر مستواك.",
+    "week": "الأسبوع الحالي",
+    "daily": "متوسط اللعب اليومي المطلوب للشارة",
+    "estimated": "بحسب التقدير",
+    "edit": "تعديل الوقت",
+    "separate": "لا يؤثر تسجيل هذا الأسبوع على خطة الموسم المعروض."
+  },
+  "en": {
+    "log": "Log time",
+    "played": "Total played since reset",
+    "left": "Playtime left",
+    "done": "Weekly goal reached",
+    "byTime": "From playtime",
+    "estimate": "We count full matches in this mode. For a closer estimate, enter your match XP without missions.",
+    "actual": "Actual match XP takes priority over playtime. Exclude missions. Your level stays unchanged.",
+    "week": "This week",
+    "daily": "Daily average for XP Overload",
+    "estimated": "Estimated",
+    "edit": "Edit time",
+    "separate": "This week’s progress is separate from this season plan."
+  },
+  "de": {
+    "log": "Zeit erfassen",
+    "played": "Spielzeit seit dem Reset",
+    "left": "Restspielzeit",
+    "done": "Wochenziel erreicht",
+    "byTime": "Aus Spielzeit",
+    "estimate": "Wir zählen volle Matches in diesem Modus. Genauer geht es mit den Match-XP ohne Missionen.",
+    "actual": "Trage deine echten Match-XP ohne Missionen ein, falls bekannt. Sie ersetzen die Schätzung und ändern dein Level nicht.",
+    "week": "Diese Woche",
+    "daily": "Ø pro Tag nötig",
+    "estimated": "Geschätzt",
+    "edit": "Zeit ändern",
+    "separate": "Die aktuelle Woche ist vom angezeigten Saisonplan getrennt."
+  },
+  "pl": {
+    "log": "Zapisz czas",
+    "played": "Łączny czas gry od resetu",
+    "left": "Pozostały czas gry",
+    "done": "Cel tygodnia osiągnięty",
+    "byTime": "Na podstawie czasu",
+    "estimate": "Liczymy pełne mecze w tym trybie. Dokładniejszy wynik uzyskasz po wpisaniu PD z meczów bez misji.",
+    "actual": "Jeśli znasz faktyczną liczbę PD z meczów, wpisz ją bez misji. Zastąpi ona szacunek i nie zmieni poziomu.",
+    "week": "Ten tydzień",
+    "daily": "Średnio dziennie",
+    "estimated": "Szacunek",
+    "edit": "Edytuj czas",
+    "separate": "Bieżący tydzień jest niezależny od planu wybranego sezonu."
+  },
+  "tr": {
+    "log": "Süre gir",
+    "played": "Sıfırlamadan beri toplam süre",
+    "left": "Kalan oyun süresi",
+    "done": "Haftalık hedefe ulaştın",
+    "byTime": "Süreye göre",
+    "estimate": "Bu moddaki tam maçları sayıyoruz. Daha net bir sonuç için görevler hariç maç XP’sini gir.",
+    "actual": "Biliyorsan görevler hariç gerçek maç XP’sini gir. Tahminin yerine geçer ve seviyeni değiştirmez.",
+    "week": "Bu hafta",
+    "daily": "Günlük gereken ortalama",
+    "estimated": "Tahmini",
+    "edit": "Süreyi düzenle",
+    "separate": "Bu hafta, gösterilen sezon planından bağımsızdır."
+  },
+  "es": {
+    "log": "Registrar tiempo",
+    "played": "Tiempo jugado desde el reinicio",
+    "left": "Tiempo de juego restante",
+    "done": "Objetivo semanal alcanzado",
+    "byTime": "Según el tiempo",
+    "estimate": "Contamos partidas completas en este modo. Para mayor precisión, introduce tu XP de partidas sin misiones.",
+    "actual": "Si conoces tu XP real de partidas, introdúcela sin misiones. Sustituye la estimación y no cambia tu nivel.",
+    "week": "Esta semana",
+    "daily": "Media diaria necesaria",
+    "estimated": "Estimado",
+    "edit": "Editar tiempo",
+    "separate": "La semana actual es independiente del plan de la temporada mostrada."
+  },
+  "ru": {
+    "log": "Записать время",
+    "played": "Всего сыграно с момента сброса",
+    "left": "Осталось сыграть",
+    "done": "Цель недели достигнута",
+    "byTime": "По времени игры",
+    "estimate": "Учитываются полные матчи в этом режиме. Для уточнения введите опыт за матчи без заданий.",
+    "actual": "Если знаете точный опыт за матчи, укажите его без заданий. Он заменит оценку и не изменит уровень.",
+    "week": "Эта неделя",
+    "daily": "В среднем в день",
+    "estimated": "Оценка",
+    "edit": "Изменить время",
+    "separate": "Текущая неделя не связана с планом выбранного сезона."
+  },
+  "pt-BR": {
+    "log": "Registrar tempo",
+    "played": "Total jogado desde a redefinição",
+    "left": "Tempo de jogo restante",
+    "done": "Meta semanal atingida",
+    "byTime": "Pelo tempo",
+    "estimate": "Contamos partidas completas neste modo. Para maior precisão, informe a XP das partidas sem missões.",
+    "actual": "Se souber a XP real de partidas, informe o valor sem missões. Ele substitui a estimativa e não altera seu nível.",
+    "week": "Esta semana",
+    "daily": "Média diária necessária",
+    "estimated": "Estimativa",
+    "edit": "Editar tempo",
+    "separate": "A semana atual é independente do plano da temporada exibida."
+  }
+};
   function outcome(cal,plan,tier) {
     const required=tier*calc.MEDAL-cal.ownedXP;
     if(required<=0)return {date:'ready',deficit:0};
@@ -156,22 +270,19 @@ const MedalInsights = (() => {
     const actions=node('div',null,'pulse-actions');
     const section=(name,main,line)=>{
       const col=node('div');col.dir=dir;
-      col.append(node('span',name),node('strong',main),node('small',line));grid.append(col);
+      col.append(node('span',name),node('strong',main));
+      if(line) col.append(node('small',line));
+      grid.append(col);
       return col;
     };
     const dateRange=week.start===week.end?day(week.start):day(week.start)+' – '+day(week.end);
-    const rounds=mode.type==='rounds' ? t.rounds+' · '+num(mode.value) : '';
+
     const amount=mode.type==='hourly'?time(week.minutes):[lang==='ar'?MedalFormat.arabicCount(week.count,'match'):lang==='en'?num(week.count)+(week.count===1?' match':' matches'):t.matches+' '+num(week.count),time(week.minutes)].join(' · ');
-    const xp='\u2066'+num(Math.floor(week.xp+1e-7))+' XP\u2069'+(week.mission?' + \u2066'+num(week.mission)+' XP\u2069 ('+t.tasks+')':'');
     const ready=cal.ownedXP>=tier*calc.MEDAL;
-    const goal=section(l[0],ready?l[9]:plan.impossible?t.impossible:amount,ready||plan.impossible?title:dateRange);
-    if(!ready&&!plan.impossible){
-      goal.append(node('small',xp));
-      const bar=node('div',null,'pulse-goal'),meter=node('progress');
-      bar.dir='ltr';meter.max=100;meter.value=overload(cal,week);meter.setAttribute('aria-label','XP Overload');
-      const hint=button('?',null);hint.className='ask';hint.dataset.hint='threshold';
-      bar.append(meter,node('small',meter.value+'% · XP Overload'),hint);goal.append(bar);
-    }
+    const games=mode.type==='hourly'?MedalFormat.number(Math.floor(week.xp+1e-7),lang)+' XP':
+      lang==='ar'?MedalFormat.arabicCount(week.count,'match'):lang==='en'?num(week.count)+(week.count===1?' match':' matches'):t.matches+' · '+num(week.count);
+    if(!ready&&!plan.impossible) section(l[0],games,dateRange);
+    else grid.classList.add('pulse-single');
     // Do not turn a rounded daily label back into a budget. One lost match
     // at a weekly boundary can change the date and multiplier.
     const {date,deficit,next}=outcome(cal,plan,tier);
@@ -182,17 +293,11 @@ const MedalInsights = (() => {
     const missing='\u2066'+num(deficit)+' XP\u2069';
     const details=plan.impossible?t.end+' · '+day(plan.schedule.at(-1).end)
       :ready?t.levelShort+' 40'
-      :date?perDay+' · '+average:l[5]+' · '+missing;
+      :!date?l[5]+' · '+missing:next?t.nextMedal+' · '+t.medals[next.tier]+' · '+day(next.date):null;
     const arrival=section(l[1]+' · '+title,eta,details);
     const result=arrival.querySelector('strong');
     result.setAttribute('aria-live','polite');
     if (date && !ready) result.dataset.date=date;
-    if(!ready && !plan.impossible){
-      const totals=next ? t.nextMedal+' · '+t.medals[next.tier]+' · '+day(next.date)
-        :mode.type==='hourly'?t.hoursSum+' · '+time(plan.minutes)
-        :[lang==='ar'?MedalFormat.arabicCount(plan.count,'match'):lang==='en'?num(plan.count)+(plan.count===1?' match':' matches'):t.matches+' · '+num(plan.count),time(plan.minutes)].join(' · ');
-      arrival.append(node('small',totals));
-    }
     const explain=button('?',null);
     explain.className='ask';explain.dataset.hint='arrival';
     const heading=arrival.querySelector('span');
@@ -208,10 +313,6 @@ const MedalInsights = (() => {
     share.className='share-plan';
     const support=button(t.coffeeTitle,()=>medalPlanner.supportProject());support.className='support-plan';
     actions.append(share,support);
-    if(rounds&&!ready) {
-      const note=node('small',rounds,'pulse-rate');note.dir=dir;
-      actions.prepend(note);
-    }
     box.replaceChildren(grid,actions);
   }
   // The card is built from visible aggregates. No profile data, URLs with state,
@@ -270,6 +371,6 @@ const MedalInsights = (() => {
       });
     }catch{ copy.focus(); }
   }
-  return {render,presets,outcome,labels,overload};
+  return {render,presets,outcome,labels,overload,weekly};
 })();
 if (typeof module==='object') module.exports=MedalInsights;

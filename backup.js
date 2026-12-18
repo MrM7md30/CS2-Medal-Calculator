@@ -66,7 +66,9 @@
     assert(['total','week','day'].includes(s.period));
     assert(calc.MODES.some(m=>m.key===s.mode && (s.custom || m.type!=='hourly')));
     const modes=modeSettings(restoreModes(s.modes,true));
+    if (s.weekMinutes!==undefined) assert(integer(s.weekMinutes,0,169*60));
     return {current:s.current,target:s.target,level:s.level,xp:s.xp,week:s.week,weekXP:s.weekXP,
+      ...(s.weekMinutes!==undefined ? {weekMinutes:s.weekMinutes} : {}),
       start:s.start,end:s.end,autoDate:s.autoDate,minutes:s.minutes,missions:s.missions,reward:s.reward,
       mode:s.mode,modes,custom:s.custom,isXP:s.isXP,period:s.period,log:s.log.map(cleanEntry)};
   }
@@ -109,7 +111,10 @@
     const weekXP=live && integer(local.weekXP,0,calc.MAX_WEEK_XP) ? local.weekXP : 0;
     const history=(profile.log || []).filter(e=>e.week!==weekId);
     const recent=live ? (local.log || []).filter(e=>e.week===weekId) : [];
-    return {...profile,start,end,week:weekId,weekXP,log:[...recent,...history]};
+    const result={...profile,start,end,week:weekId,weekXP,log:[...recent,...history]};
+    delete result.weekMinutes;
+    if(live && integer(local.weekMinutes,0,169*60)) result.weekMinutes=local.weekMinutes;
+    return result;
   }
   // A second tab may have saved a match while this tab was editing its plan.
   // Apply only the edits made since the snapshot both tabs started from.
@@ -131,6 +136,7 @@
       if (previous.minutes !== mode.minutes || previous.value !== mode.value) result.modes[key] = mode;
     }
 
+    if (edited.week === saved.week && edited.weekMinutes !== base.weekMinutes && edited.weekMinutes!==undefined) result.weekMinutes=edited.weekMinutes;
     // Recompute simultaneous match additions against the latest XP and rank.
     // A stale undo or an old weekly balance must never replace a newer log.
     const progress = ['level','xp','week','weekXP'];
@@ -138,6 +144,7 @@
       saved.log[0]?.time === base.log[0]?.time;
     if (sameHistory && progress.every(key => saved[key] === base[key])) {
       for (const key of progress) result[key] = edited[key];
+      if (saved.week !== edited.week) result.weekMinutes=edited.weekMinutes ?? 0;
       result.log = edited.log;
     } else if (edited.log.length > base.log.length && saved.week === edited.week &&
                saved.current === edited.current && saved.log.length > base.log.length) {

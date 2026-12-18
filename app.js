@@ -30,6 +30,9 @@ const medalPlanner = (() => {
   let log = [];
   const defaults = { level: 1, xp: 0, start, end: season.last, minutes: 240, weekXP: 0, reward: AVERAGE };
   const profileKey = season.key;
+  const liveKey = 'cs2.plan.overload';
+  const inSeason = () => today>=season.first && today<=season.last;
+  let live = {week: activeWeek.id, played:0, xp:null};
 
   let canStore = true;
   let lang = 'en', t = labels.en, isXP = false, period = 'total';
@@ -135,6 +138,7 @@ const medalPlanner = (() => {
     const now = Date.now();
     if (force || now >= activeWeek.next || localDay() !== today) refreshDay();
     const next = activeWeek.next;
+    if (now >= paceRefresh || now < paceRefresh-61000) refreshPace(now);
     if (force || $('resetDate').dataset.next !== String(next)) {
       const date = $('resetDate');
       date.dataset.next = String(next);
@@ -528,6 +532,7 @@ const medalPlanner = (() => {
     const r = selected();
     forecast(r);
     MedalInsights.render($('fullPulse'),cal,r,isXP ? Math.max(current+1,r.medals) : target,lang,isXP ? readState().minutes : null);
+    weeklyStrip($('fullPulse'),r.mode);
     const hours = stat('clock','hoursSum', duration(r.minutes));
     $('stats').classList.toggle('unreachable',r.impossible);
     $('stats').innerHTML = isXP
@@ -766,12 +771,19 @@ const medalPlanner = (() => {
     const wasLive = today>=season.first && today<=season.last;
     activeWeek = latest;
     today = now;
+    if (changed) {
+      live={week:latest.id,played:0,xp:null};
+      if ($('timeEntry') && $('dialog').open) $('dialog').close();
+    }
     const nextStart = seasonDate(now);
     if (today<season.first || today>season.last) {
       if ((wasLive || (changed && $('missionDialog'))) && $('dialog').open) $('dialog').close();
       if(changed) announcement=null;
       drawMission();
-      if(wasLive)document.dispatchEvent(new Event('plannerdaychange'));
+      if(wasLive || changed) {
+        refreshPace();
+        document.dispatchEvent(new Event('plannerdaychange'));
+      }
       return wasLive;
     }
     if (nextStart > $('end').value) autoDate = false;
@@ -809,6 +821,7 @@ const medalPlanner = (() => {
     const s=readState();
     if (!s.missions && !$('reward').validity.valid) s.reward=AVERAGE;
     return {...s, log:log.slice(), week:profileWeek(), mode:preferredMode, isXP, period, custom:$('custom').checked,
+      ...(inSeason() ? {weekMinutes:live.played} : {}),
       modes:MedalBackup.modeSettings(modes), autoDate};
   }
   let storedText = null, baseProfile, pendingProfile;
@@ -827,6 +840,7 @@ const medalPlanner = (() => {
     resetOptions(false);
     text('lastChange','');
     applyProfile(data);
+    readLive();
     dateMenus('start');
     dateMenus('end');
     changeTab(isXP, false);
@@ -870,6 +884,9 @@ const medalPlanner = (() => {
     else savePending();
   }
   function update(notify = false) {
+    if (inSeason() && validBalance(+$('weekXP').value) && +$('weekXP').value !== (live.xp ?? 0)) {
+      saveLive(live.played,+$('weekXP').value || null);
+    }
     paint(notify === true);
     saveProfile();
   }
@@ -894,6 +911,10 @@ const medalPlanner = (() => {
     const oldWeek = s.week || (s.autoDate ? weekOf(s.start) : activeWeek.id);
     savedWeek=oldWeek;
     $('weekXP').value = oldWeek !== profileWeek() ? 0 : weekBalance(s.weekXP);
+    if (inSeason() && oldWeek===activeWeek.id) {
+      const played = Number.isInteger(s.weekMinutes) && s.weekMinutes>=0 && s.weekMinutes<=169*60 ? s.weekMinutes : 0;
+      live={week:activeWeek.id,played,xp:weekBalance(s.weekXP)||null};
+    }
     if (Array.isArray(s.log)) {
       log = [];
       for (const entry of s.log) {
@@ -949,7 +970,7 @@ const medalPlanner = (() => {
   function planRestore(doc) {
     if (today>season.last) return doc.profile;
     return MedalBackup.forToday(doc.profile,start,profileWeek(),{
-      week:profileWeek(), weekXP:weekBalance(+$('weekXP').value), log
+      week:profileWeek(), weekXP:weekBalance(+$('weekXP').value), weekMinutes:live.played, log
     });
   }
   function restoreBackup(doc) {
@@ -975,6 +996,7 @@ const medalPlanner = (() => {
     $('dialog').close();
     $('phaseDetails').open=$('advanced').open=false;
     applyProfile(data,true);
+    if (inSeason()) saveLive(live.played,live.xp);
     baseProfile = profile();
     theme(prefs.theme==='light');
     meter.setSound(prefs.sound);
@@ -1061,6 +1083,136 @@ const medalPlanner = (() => {
       Object.entries(snapshot()).every(([key,v]) =>
         (key==='weekXP' ? weekBalance(entry.after[key]) : entry.after[key]) === v);
   }
+  // The season selector also opens future plans. The playtime widget always
+  // refers to the real reset window, independently of the plan's calendar.
+  let paceRefresh=0;
+  const weekStrips = new Map();
+  let previewTime=null;
+  function readLive(){
+    try {
+      const data=JSON.parse(localStorage.getItem(liveKey));
+      if (data?.week===activeWeek.id && Number.isInteger(data.played) && data.played>=0 && data.played<=169*60 &&
+          (data.xp===null || Number.isInteger(data.xp) && data.xp>=0 && data.xp<=MAX_WEEK_XP)) {
+        live={week:data.week,played:data.played,xp:data.xp};
+        if (inSeason()) $('weekXP').value=live.xp??0;
+      } else if (!inSeason()) {
+        const key=MedalSeason.select(String(today.slice(0,4)),Number(today.slice(0,4))).key;
+        const real=JSON.parse(localStorage.getItem(key));
+        if (real?.week===activeWeek.id) live.xp=weekBalance(real.weekXP)||null;
+      }
+    } catch { /* The season profile is a usable fallback. */ }
+  }
+  function saveLive(played,xp){
+    live={week:activeWeek.id,played,xp};
+    try { localStorage.setItem(liveKey,JSON.stringify(live));return true; }
+    catch { return false; }
+  }
+  const paceLabel=(goal,c)=>{
+    if (!goal.left) return c.done;
+    if (goal.impossible) return t.impossible;
+    return MedalFormat.duration(goal.daily,lang)+' · '+t.daily;
+  };
+  function refreshPace(now=Date.now()){
+    paceRefresh=now+60000-now%60000;
+    const c=MedalInsights.weekly[lang];
+    for (const [box,{mode,bar}] of weekStrips) {
+      if (!box.contains(bar)) { weekStrips.delete(box);continue; }
+      const goal=MedalCalc.overloadGoal(mode,live.played,live.xp,now);
+      const pct=bar.querySelector('.live-percent');
+      pct.textContent=(goal.estimated?'≈ ':'')+goal.percent+'%';
+      pct.title=goal.estimated?c.estimated:t.weekXP;
+      bar.querySelector('progress').value=goal.percent;
+      bar.querySelector('.live-needed').textContent=paceLabel(goal,c);
+      bar.querySelector('.live-edit').textContent=live.played?c.edit:c.log;
+      bar.classList.toggle('live-done',!goal.left);
+      bar.classList.toggle('live-late',goal.impossible);
+    }
+    if ($('timeEntry') && $('dialog').open) previewTime?.();
+  }
+  function weeklyStrip(box,mode){
+    const bar=document.createElement('button');
+    bar.type='button';
+    bar.className='live-pace';
+    bar.setAttribute('aria-haspopup','dialog');
+    bar.innerHTML='<span class="live-badge" dir="ltr">XP Overload <b class="live-percent"></b></span>'+
+      '<progress aria-hidden="true" max="100"></progress><span class="live-needed" dir="auto"></span><span class="live-edit" dir="auto"></span>';
+    bar.querySelector('.live-badge').prepend($('g-live').querySelector('img').cloneNode());
+    bar.querySelector('.live-needed').dir=lang==='ar'?'rtl':'ltr';
+    bar.onclick=()=>timeDialog(mode);
+    box.querySelector('.pulse-grid').after(bar);
+    weekStrips.set(box,{bar,mode});
+    refreshPace();
+  }
+  function timeDialog(mode){
+    refreshDay();flushBalance();
+    const c=MedalInsights.weekly[lang], opened=activeWeek.id;
+    const dir=lang==='ar'?'rtl':'ltr';
+    const countdown=dateTime(activeWeek.next,{weekday:'short',day:'numeric',month:'short'});
+    const previous=MedalCalc.matchWeek(activeWeek.next-8*86400000).next;
+    const maxMinutes=Math.round((activeWeek.next-previous)/60000);
+    const input=(id,label,max,value)=>'<label class="field"><span>'+label+'</span><span class="input"><input type="number" min="0" step="1" inputmode="numeric" id="'+id+'" max="'+max+'" value="'+value+'"></span></label>';
+    modal(icon('bolt')+'XP Overload',`<form id="timeEntry" class="editor">
+      <div class="pace-heading" dir="${dir}"><bdi dir="ltr">${modeName(mode)}</bdi> · ${c.week}</div>
+      <section class="pace-summary" aria-live="polite">
+        <span dir="${dir}">${c.daily}</span>
+        <strong dir="${dir}" id="paceDaily"></strong>
+        <div id="paceBalance" dir="ltr"></div>
+        <progress id="paceMeter" aria-label="XP Overload" max="100"></progress>
+        <div class="line"><span>${c.left}</span><b dir="${dir}" id="paceLeft"></b></div>
+        <div class="line"><span>${t.nextReset}</span><b dir="${dir}">${countdown}</b></div>
+      </section>
+      <fieldset><legend dir="${dir}">${c.played}</legend>
+        <div class="time-fields">${input('playedH',t.clockHours,169,Math.floor(live.played/60))}${input('playedM',t.clockMinutes,59,live.played%60)}</div>
+      </fieldset>
+      <div>${input('actualWeek',t.weekXP,MAX_WEEK_XP,live.xp??'')}
+        <p class="pace-info" id="paceHint"></p>
+        ${inSeason()?'':'<p class="pace-info">'+c.separate+'</p>'}
+      </div>
+      <p role="alert" id="paceWarning" hidden></p>
+      <button type="submit" class="primary" id="saveTime">${icon('check')}${t.apply}</button>
+    </form>`);
+    const form=$('timeEntry'), actual=$('actualWeek');
+    actual.placeholder=c.byTime;
+    actual.setAttribute('aria-describedby','paceHint');
+    const total=()=>+$('playedH').value*60 + +$('playedM').value;
+    const xp=()=>actual.value===''?null:+actual.value;
+    previewTime=()=>{
+      const bad=!form.checkValidity() || total()>maxMinutes || ($('playedH').value==='' && $('playedM').value==='');
+      $('saveTime').disabled=bad;
+      $('paceWarning').hidden=!bad;
+      form.querySelector('.pace-summary').hidden=bad;
+      text('paceWarning',!actual.validity.valid?t.badWeek:t.badNumber+' '+numericRange(0,maxMinutes/60)+' '+t.clockHours+' · '+numericRange(0,59)+' '+t.clockMinutes);
+      text('paceHint',xp()===null?c.estimate:c.actual);
+      if (bad) return;
+      const goal=MedalCalc.overloadGoal(mode,total(),xp());
+      text('paceDaily',!goal.left?c.done:goal.impossible?t.impossible:MedalFormat.duration(goal.daily,lang));
+      $('paceDaily').classList.toggle('late',goal.impossible);
+      const left=MedalFormat.duration(goal.minutes,lang);
+      const games=goal.matches ? (lang==='ar'?MedalFormat.arabicCount(goal.matches,'match'):lang==='en'?fmt(goal.matches)+(goal.matches===1?' match':' matches'):t.matches+' '+fmt(goal.matches)) : '';
+      text('paceLeft',games?left+' · '+games:left);
+      text('paceBalance',(goal.estimated?'≈ ':'')+fmt(MedalCalc.WEEK_CAP-goal.left)+' / '+fmt(MedalCalc.WEEK_CAP)+' XP · '+goal.percent+'%');
+      $('paceMeter').value=goal.percent;
+    };
+    form.oninput=previewTime;
+    form.onsubmit=e=>{
+      e.preventDefault();
+      if (refreshDay() || activeWeek.id!==opened || !$('dialog').open) return;
+      previewTime();
+      if ($('saveTime').disabled) return;
+      const saved=saveLive(total(),xp());
+      if (inSeason()) $('weekXP').value=live.xp??0;
+      $('dialog').close();
+      previewTime=null;
+      if (inSeason()) update(true);
+      refreshPace();
+      document.dispatchEvent(new Event('playtimechange'));
+      if (!saved) showSaveStatus(false);
+    };
+    previewTime();
+    $('playedH').focus({preventScroll:true});
+    $('playedH').select();
+  }
+
   function showHistory() {
     const last = log[0];
     const list = log.map(entry => {
@@ -1188,6 +1340,7 @@ const medalPlanner = (() => {
     start = defaults.start = seasonDate(today);
     autoDate = true;
     activeWeek = MedalCalc.matchWeek();
+    if (inSeason()) saveLive(0,null);
     text('lastChange','');
     current = 0;
     target = 1;
@@ -1243,6 +1396,8 @@ const medalPlanner = (() => {
   makeChoices('current');
   makeChoices('target');
   loadProfile();
+  readLive();
+  baseProfile=profile();
   $('language').onchange = e => setLanguage(e.target.value);
   $('medalTab').onclick = () => changeTab(false);
   $('xpTab').onclick = () => changeTab(true);
@@ -1296,6 +1451,13 @@ const medalPlanner = (() => {
   }
   window.addEventListener('storage',event=>{
     if (event.key === profileKey) syncProfile();
+    if (event.key === liveKey && event.newValue && !weekTimer) {
+      readLive();
+      if ($('dialog').open && ($('timeEntry') || $('entryForm') || $('undoMatch'))) $('dialog').close();
+      if (inSeason()) paint();
+      refreshPace();
+      document.dispatchEvent(new Event('playtimechange'));
+    }
   });
   window.addEventListener('focus',resumePlanner);
   window.addEventListener('pageshow',resumePlanner);
@@ -1387,7 +1549,7 @@ const medalPlanner = (() => {
   resumeClock();
   // Both views use a single profile. Only transfer fields that the guide edits.
   return {
-    modal, supportProject, hints,
+    modal, supportProject, hints, weeklyStrip, timeDialog,
     dateMenus,
     forecastWeekXP,
     state(){

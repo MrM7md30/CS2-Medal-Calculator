@@ -1,5 +1,11 @@
 # LVL CS2 release notes
 
+## 2.5.0 · 2026-12-18
+
+- Log playtime since reset in either calculator and see how much time per day is left for XP Overload. Enter actual match XP to replace the estimate without changing your profile level.
+- Separate live progress from season forecasts and keep saved plans, match history and the chosen view across visits. A shared link opens its requested view without changing your preference.
+- Simplify the first-week and medal date cards. The shared plan still includes the full time breakdown.
+
 ## 2.4.0 · 2026-12-18
 
 - Offer optional Google Analytics on lvlcs2.com in all eight languages. Declining or changing your choice leaves your saved progress intact.
