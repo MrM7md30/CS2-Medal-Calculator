@@ -110,6 +110,8 @@
 
 **[افتح الحاسبة](https://lvlcs2.com/?lang=ar)** · [أبلغ عن مشكلة](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [الإبلاغ عن مشكلة أمنية](SECURITY.md) · [مجتمع ديسكورد](https://discord.gg/76gsTRV277) · [ادعم المشروع](https://buymeacoffee.com/mrm7md30)
 
+يستخدم الموقع خط Calibri للعربية إذا كان متاحًا على جهازك، وإلا يعرض النص بخط [Noto Sans Arabic](assets/NotoSansArabic-OFL.txt).
+
 طوّر [MrM7md30](https://github.com/MrM7md30) هذه الحاسبة لمجتمع اللاعبين. المشروع مستقلّ عن Valve. تعود ملكية اللعبة وصورها إلى Valve، وتخضع الخطوط لتراخيصها المرفقة. [حقوق الاستخدام](LICENSE).
 
 </div>

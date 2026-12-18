@@ -4,6 +4,19 @@
 @font-face{font-family:Kufi;src:url("assets/Kufi.ttf") format("truetype");font-weight:100 900;font-display:swap}
 @font-face{font-family:Barlow;src:url("assets/BarlowCondensed.ttf") format("truetype");font-weight:700;font-display:swap}
 
+/* Calibri stays on the device. Only Arabic characters use these faces. */
+@font-face {
+  font-family: 'Noto Sans Arabic';
+  font-style: normal;
+  font-weight: 400 800;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("assets/NotoSansArabic.woff2") format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F, U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face{font-family:LVLCalibri;src:local("Calibri"),local("Calibri Regular");font-weight:400;font-style:normal;font-display:swap;size-adjust:116%;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+@font-face{font-family:LVLCalibri;src:local("Calibri Bold"),local("Calibri-Bold");font-weight:700;font-style:normal;font-display:swap;size-adjust:116%;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF}
+
 :root{
   color-scheme:dark;
   --bg:#0a0b0d;--bottom:#040506;--panel:#111316;--well:#0b0d10;--lift:#191c20;
@@ -15,7 +28,12 @@
   --pad:26px;--radius:20px;--title:"Segoe UI",Plex,sans-serif;--sans:"Segoe UI",Plex,sans-serif;
   font:16px/1.5 var(--sans);font-variant-numeric:tabular-nums;scroll-behavior:smooth;
 }
-:root[lang=ar]{--sans:Plex,"Segoe UI",sans-serif;--title:Kufi,Plex,sans-serif;font-size:16px}
+:root[lang=ar]{
+  --arabic-ui:LVLCalibri,"Noto Sans Arabic";
+  --sans:var(--arabic-ui),Plex,"Segoe UI",sans-serif;
+  --title:var(--arabic-ui),Plex,Kufi,sans-serif;
+  font-size:16px;
+}
 :root[data-theme=light]{
   color-scheme:light;
   --bg:#eae5dc;--bottom:#ded7cb;--panel:#f6f1e8;--well:#ede7dc;--lift:#e7dfd2;
@@ -110,7 +128,7 @@ option{background:var(--panel);color:var(--text)}
 .eyebrow b:last-child{width:15px;height:10px;transform:skew(-23deg);background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 6px)}
 .intro h1,.by{display:flex;width:fit-content;max-width:100%;align-items:baseline;unicode-bidi:isolate}
 .intro h1{font:700 4.3cqw/1.13 Barlow,sans-serif;gap:.22em;letter-spacing:-.012em;margin:13px 0 8px}
-.intro h1[dir=rtl]{font:800 3cqw/1.65 Kufi,Plex,sans-serif;letter-spacing:-.025em;gap:.35em;margin:8px 0 2px}
+.intro h1[dir=rtl]{font:800 3cqw/1.65 var(--title);letter-spacing:normal;gap:.35em;margin:8px 0 2px}
 .intro em{font:inherit;font-style:normal;color:var(--gold)}
 .intro h1[dir=rtl] em{font:700 1.45em/1 Barlow,sans-serif;letter-spacing:0}
 .by{font-size:.97rem;color:#bdbcb9;gap:6px}
@@ -1262,4 +1280,24 @@ footer .reviewed a:hover{text-decoration:underline}
  .g-showcase{width:82px}
  #g-medal-motion{width:88px;height:75px}
  #g-full{font-size:.8rem}
+}
+
+/* Arabic line spacing and alignment on narrow screens. */
+html[lang="ar"] .guided h1{letter-spacing:normal;line-height:1.52;font-weight:750;text-wrap:balance}
+html[lang="ar"] :is(.guide-step h2,.panel-title h2,.help-body h3){font-weight:700;line-height:1.65}
+html[lang="ar"] .guide-intro .guided-lede{font-weight:450;line-height:1.75;text-wrap:pretty;color:#e4e6e9}
+html[lang="ar"] .guided label:not(.g-medal){font-weight:500;line-height:1.55}
+html[lang="ar"] .guided .guide-optional summary{font-weight:600;line-height:1.6}
+html[lang="ar"] :is(.mission-status,.small-note,.help-body p,.intro .by,footer .legal){line-height:1.75}
+html[lang="ar"] .guided .g-medal span{line-height:1.5}
+html[lang="ar"] :is(.guided .guide-actions button,#g-full,.tools button,.primary){line-height:1.5}
+@media(max-width:570px){
+  html[lang="ar"] .guided label:not(.g-medal){font-size:.9rem}
+  html[lang="ar"] .guided .guide-intro .guided-lede{font-size:.9rem}
+}
+@media(max-width:430px){
+  html[lang="ar"] #stats .stat:nth-child(-n+2)>div{gap:5px;font-size:clamp(.8rem,3.85vw,.88rem)}
+  @supports (grid-template-rows:subgrid){
+    html[lang="ar"] #stats .stat:nth-child(-n+2){grid-row:1 / span 2;grid-template-rows:subgrid;align-items:baseline}
+  }
 }
