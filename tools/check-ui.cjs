@@ -7,7 +7,16 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const profile=mkdtempSync(path.join(os.tmpdir(),'lvl-ui-'));
 try {
-  for (const [lang,year,width] of [['ar',2027,390],['en',2026,1440],['tr',2027,375],['es',2026,360],['ru',2027,768],['pt-BR',2026,1280]]) {
+  for (const [lang,year,width] of [
+    ['ar',2027,390],
+    ['en',2026,1440],
+    ['tr',2027,375],
+    ['es',2026,360],
+    ['ru',2027,768],
+    ['pt-BR',2026,1280],
+    ['de',2027,1024],
+    ['pl',2026,412]
+  ]) {
     const url='http://127.0.0.1:8080/?lang='+lang+'&season='+year;
     const dom=execFileSync('google-chrome',[
       '--headless','--disable-gpu','--disable-background-networking','--no-first-run',

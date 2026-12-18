@@ -1,0 +1,71 @@
+name: Bug report / الإبلاغ عن مشكلة
+description: Report a calculation, display or translation issue / أبلغ عن خطأ في الحساب أو العرض أو الترجمة
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy** — Never share your JSON backup, Steam account information, cookies or personal screenshots. [Report security issues privately](https://github.com/MrM7md30/CS2-Medal-Calculator/security/advisories/new).
+
+        **الخصوصية** — لا تُرفق أبدًا نسخة JSON الاحتياطية أو معلومات حساب Steam أو ملفات تعريف الارتباط أو صورًا فيها بيانات شخصية. [أبلغ عن الثغرات الأمنية بسرّية](https://github.com/MrM7md30/CS2-Medal-Calculator/security/advisories/new).
+  - type: dropdown
+    id: season
+    attributes:
+      label: Season / الموسم
+      options:
+        - "2027"
+        - "2026"
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language / اللغة
+      options:
+        - English (EN)
+        - العربية (AR)
+        - Español (ES)
+        - Português (PT-BR)
+        - Русский (RU)
+        - Türkçe (TR)
+        - Deutsch (DE)
+        - Polski (PL)
+    validations:
+      required: true
+  - type: dropdown
+    id: view
+    attributes:
+      label: Calculator view / الواجهة
+      options:
+        - Simple Mode / الوضع المبسّط
+        - Medal calculator / حاسبة الميدالية
+        - XP calculator / حاسبة الخبرة
+        - Weekly breakdown / الخطة الأسبوعية
+        - Match log & backup / سجل المباريات والنسخ الاحتياطي
+        - Share plan image / مشاركة الخطة
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser & device / المتصفح والجهاز
+      placeholder: "Chrome on Windows 11 / سفاري على آيفون"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / خطوات إعادة إظهار المشكلة
+      description: Use made-up values for level, XP, mode and dates. استخدم أمثلة وهمية للمستوى والخبرة ونمط اللعب والتواريخ.
+      placeholder: |
+        1. Choose 2027 and Competitive. / اختر موسم 2027 واللعب التنافسي.
+        2. Enter level 36 and 1250 XP. / أدخل المستوى 36 و1250 نقطة خبرة.
+        3. Select Calculate my plan. / اضغط «احسب خطتي».
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual behavior / النتيجة المتوقعة مقابل الفعلية
+    validations:
+      required: true
