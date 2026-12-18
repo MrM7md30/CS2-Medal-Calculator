@@ -13,8 +13,7 @@ const css = read('style.css').replaceAll(/assets\/[\w-]+\.(ttf|woff2)/g,
   (file, format) => dataURL(file, 'font/' + format));
 html = html.replace('<link rel="stylesheet" href="style.css">', () => '<style>' + css + '</style>')
   .replaceAll(/(?<=")assets\/[\w-]+\.jpg/g, file => dataURL(file, 'image/jpeg'))
-  .replaceAll(/assets\/[\w-]+\.png/g, file => dataURL(file, 'image/png'));
-html = html.replace('href="assets/lvl-cs2.svg"', () => 'href="'+dataURL('assets/lvl-cs2.svg','image/svg+xml')+'"');
+  .replaceAll(/(?<=")assets\/[\w-]+\.png/g, file => dataURL(file, 'image/png'));
 const seasons = require('../season');
 const medals = Object.fromEntries(seasons.years.map(year => [year,
   seasons.select(String(year),year).images.map(asset=>asset && dataURL(asset,'image/png'))

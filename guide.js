@@ -299,7 +299,7 @@ let day=MedalFormat.localDay();
 const defaultStart=day>last?first:day<first?first:day;
 let inSeason=day>=first&&day<=last;
 let calc=null;
-const lang=()=>Object.hasOwn(words,root.lang)?root.lang:'ar';
+const lang=()=>Object.hasOwn(words,root.lang)?root.lang:'en';
 const text=key=>words[lang()][key];
 const set=(id,str)=>{$(id).textContent=str;};
 function replace(msg,values){return msg.replace(/\{(\w+)\}/g,(_,key)=>values[key]??'');}
@@ -441,7 +441,10 @@ function refreshDates(){
   if(day===now)return;
   day=now;inSeason=day>=first&&day<=last;
   $('g-today-label').hidden=!inSeason;
-  if(!inSeason)todayEl.checked=false;
+  if(todayEl.checked && (!inSeason || day>endEl.value)) {
+    customDate=startEl.value;
+    todayEl.checked=false;
+  }
   dates();
 }
 todayEl.onchange=()=>{refreshDates();dates()};
@@ -451,37 +454,60 @@ document.addEventListener('plannerdaychange',()=>{
   if(!root.classList.contains('guide-mode'))return;
   refreshDates();
   if(!calc || $('g-result').hidden)return;
-  if(todayEl.checked && endEl.value<startEl.value){endEl.value=last;syncCalendars();}
   if(calculate())result(false);
 });
 dates();
 let dirty=false;
-form.addEventListener('input',()=>{dirty=true;setError(null)});
-form.addEventListener('change',()=>{dirty=true;setError(null)});
-function calculate(){
+function saveAnswers() {
+  dirty=true;
+  const answers=readAnswers(false);
+  if (!answers) return;
+  const {state,mode}=answers;
+  Object.assign(gameMode(),mode);
+  medalPlanner.apply(state,mode,false);
+}
+// Selects and checkboxes finish updating related controls on change. Number
+// inputs also need to survive a refresh before they have lost focus.
+form.addEventListener('input',event=>{
+  if (event.target.type==='number') saveAnswers();
+});
+form.addEventListener('change',event=>{
+  if (event.target.type!=='number') saveAnswers();
+});
+function readAnswers(report){
   refreshDates();
   setError(null);
   if(!MedalSeason.validDate(startEl.value,year)||!MedalSeason.validDate(endEl.value,year)||endEl.value<startEl.value){
-    setError('badDate');$('g-dateDay').focus();return false;
+    if(report){setError('badDate');$('g-dateDay').focus();}
+    return;
   }
   const fields=['g-level','g-xp','g-performance','g-length'].map($);
   if($('g-missions').checked) fields.push($('g-reward'));
-  const invalid=fields.find(el=>!el.checkValidity());
+  const invalid=fields.find(el=>!el.validity.valid);
   if(invalid){
+    if(!report)return;
     setError('bad');
     if(invalid.closest('details')) invalid.closest('details').open=true;
     invalid.focus();return;
   }
   const target=form.querySelector('[name="g-target"]:checked');
   if(!target){
+    if(!report)return;
     setError('badTarget');form.querySelector('[name="g-target"]')?.focus();return;
   }
   const mode={...gameMode(),value:Number($('g-performance').value),minutes:Number($('g-length').value)};
   const reward=$('g-reward').valueAsNumber;
-  const balance=medalPlanner.state().weekXP;
   const state={start:startEl.value,end:endEl.value,level:+$('g-level').value,xp:+$('g-xp').value,current:+$('g-owned').value,
-    target:+target.value,weekXP:medalPlanner.forecastWeekXP(startEl.value,balance),missions:$('g-missions').checked,
+    target:+target.value,autoDate:todayEl.checked,missions:$('g-missions').checked,
     reward:Number.isInteger(reward) && reward>=0 && reward<=5000 ? reward : MedalCalc.AVERAGE};
+  return {state,mode};
+}
+function calculate(){
+  const answers=readAnswers(true);
+  if (!answers) return false;
+  const {state,mode}=answers;
+  const balance=medalPlanner.state().weekXP;
+  state.weekXP=medalPlanner.forecastWeekXP(state.start,balance);
   const calendar=MedalCalc.calendar(state);
   calc={state,calendar,plan:MedalCalc.estimate(calendar,mode),differentWeek:state.weekXP!==balance};
   $('g-result-details').open=false;
@@ -500,7 +526,7 @@ function syncForm(){
   $('g-owned').value=s.current;targets();
   form.querySelector('[name=g-target][value="'+s.target+'"]').checked=true;medalPreview();
   $('g-level').value=s.level||1;$('g-xp').value=s.xp;$('g-level').oninput();
-  customDate=s.start||defaultStart;todayEl.checked=inSeason&&customDate===day;endEl.value=s.end||last;dates();
+  customDate=s.start||defaultStart;todayEl.checked=inSeason&&s.autoDate;endEl.value=s.end||last;dates();
   $('g-mode').value=modeList.some(m=>m.key===s.mode)?s.mode:'competitive';modeInputs(true);
   $('g-missions').checked=s.missions;$('g-reward').value=s.reward;showMissionOverride();
 }
@@ -524,6 +550,12 @@ ret.onclick=()=>{
   window.scrollTo({top:0,behavior:'instant'});$('guided-title').focus({preventScroll:true});
 };
 $('language').addEventListener('change',render);
+document.addEventListener('plannerprofilechange',()=>{
+  if (!root.classList.contains('guide-mode')) return;
+  const showingResult=!$('g-result').hidden;
+  syncForm();
+  if (showingResult && calculate()) result(false);
+});
 if(new URLSearchParams(location.search).get('view')==='full'){render();goFull(false);}
 else {root.classList.add('guide-mode');syncForm();}
 })();

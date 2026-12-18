@@ -2,7 +2,7 @@
 
 **[الدليل العربي المصوّر](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
 
-[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.2.0 · Release notes](CHANGELOG.md)
+[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.3.0 · Release notes](CHANGELOG.md)
 
 **Can you reach your next Service Medal before the end of the season?** Pick a target to find the hours you need, or enter your daily playtime to see which medal and level you could reach.
 
@@ -70,6 +70,8 @@ The weekly meter tracks match XP since the last reset. At **5,800 XP**, the play
 
 ## Keep your progress
 
+Valid edits in both modes save automatically in this browser. Tabs for the same season stay in sync. The weekly counter follows the game’s reset schedule. Your level, medals and match history carry over between weeks.
+
 Use **Log match** after a new game. Enter its actual XP or estimate it from the result. Check **Match history** to review your entries. When you reach level 40, claim the medal in CS2 and update your profile in the calculator.
 
 ![View play plan, Export data and Import data controls beneath the settings](docs/images/backup.jpg)
@@ -80,7 +82,7 @@ Progress stays in this browser. Before switching devices or clearing browser dat
 
 ## Privacy and reporting
 
-Profiles and calculations stay in this browser. Export each season separately and import it with that same season selected. A backup contains your preferences, progress and dated match history. It is readable JSON. Never attach it to a public issue. Sharing the site link includes only the season, not your profile. The site requests the optional weekly announcement from its own host.
+Profiles and calculations stay in this browser. Export each season separately and import it with that same season selected. A backup contains your preferences, progress and dated match history. It is readable JSON. Never attach it to a public issue. Shared links include only the season and language. The site requests the optional weekly announcement from its own host.
 
 For security concerns, follow the [private reporting instructions](SECURITY.md). For a calculation issue, include your season, mode and example numbers with personal details removed.
 
