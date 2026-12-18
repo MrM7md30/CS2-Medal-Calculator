@@ -513,8 +513,21 @@ footer>span{width:100%;text-align:left;color:var(--quiet);font-size:.82rem}
 .coffee-body .primary,.coffee-body .record{display:flex;justify-content:center;align-items:center;gap:9px;font-weight:700;width:100%}
 .coffee-body .primary:hover{filter:brightness(1.05);transform:translateY(-1px)}
 .coffee-body .cup{width:20px;height:20px}
+.coffee-community{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.coffee-community .record{
+  background:var(--sky-wash);color:var(--sky);border-color:var(--sky-edge);
+  min-height:52px;padding:7px 8px;gap:6px;text-align:center;font-size:.89rem;line-height:1.35
+}
+.coffee-community .record:hover{background:color-mix(in srgb,var(--sky) 13%,transparent);border-color:var(--sky)}
+.coffee-community .icon{width:17px;height:17px}
+.coffee-community bdi{overflow-wrap:anywhere;text-wrap:balance}
+.coffee-community span{font-size:1.12rem;color:var(--gold)}
 .share-actions{display:flex;gap:9px}
 .share-actions .record+button{width:46px;padding:0;flex:none}
+@media(max-width:359px){
+  .coffee-community{grid-template-columns:1fr}
+  .coffee-community .record{min-height:44px}
+}
 #shareFeedback:not(:empty){color:var(--green);font-size:.9rem}
 #shareFeedback:empty{display:none}
 #shareAddress{width:100%;font-weight:400;font-size:.9rem}

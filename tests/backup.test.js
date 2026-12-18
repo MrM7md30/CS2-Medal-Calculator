@@ -14,6 +14,29 @@ function fixture(){
     reward:876,autoDate:true,isXP:true};
 }
 const make=()=>B.create(fixture(),prefs,instant);
+test('a stale tab can edit a target without overwriting a match or reviving a reset',()=>{
+  const played=fixture();
+  const base={...played,...played.log[0].before,log:[]};
+  const edited={...base,target:5};
+  assert.deepEqual(B.mergeChanges(base,edited,played),{...played,target:5});
+  assert.deepEqual(B.mergeChanges(base,played,edited),{...played,target:5});
+  const reset={...base,current:0,target:1,level:1,xp:0,weekXP:0};
+  assert.deepEqual(B.mergeChanges(played,{...played,minutes:300},reset),{...reset,minutes:300});
+});
+test('simultaneous saved matches replay in order, including a level change',()=>{
+  const first=fixture();
+  const before=first.log[0].before;
+  const base={...first,...before,log:[]};
+  const after=C.recordMatch(before,200);
+  const second={...base,...after,log:[{...first.log[0],time:instant+1,amount:200,after}]};
+  const merged=B.mergeChanges(base,second,first);
+  assert.deepEqual(merged.log.map(m=>m.amount),[200,160]);
+  assert.deepEqual(merged.log[0].before,first.log[0].after);
+  assert.equal(merged.level,39);
+  assert.equal(merged.xp,310);
+  assert.deepEqual(B.create(merged,prefs,instant).profile,merged);
+  assert.equal(first.log.length,1);
+});
 test('a local backup round trip preserves the log, capped XP, mode, time and preferences',()=>{
   const d=make();
   const file=JSON.stringify(d);

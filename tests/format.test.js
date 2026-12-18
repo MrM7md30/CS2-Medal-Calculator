@@ -154,7 +154,37 @@ test('the brand uses the same paths on the site and in its standalone SVG',()=>{
   assert.equal(paths(brand).length,5);
   assert.deepEqual(paths(brand),paths(logo));
   assert.doesNotMatch(logo,/<text|@font-face|href=/i);
-  assert.match(page,/<title>حاسبة ميدالية الخدمة في CS2 لموسمَي 2026 و2027 \| LVL CS2<\/title>/);
+  assert.match(page,/<title>Service Medal Calculator 2027<\/title>/);
+});
+
+test('shared language takes precedence over saved and browser languages, then falls back to English',()=>{
+  const app = read('app.js');
+  const source = app.slice(app.indexOf('function preferredLanguage('),app.indexOf('function updateMetadata('));
+  const language = (search,saved,languages)=>vm.runInNewContext(source+';preferredLanguage()', {
+    URLSearchParams, labels:locales, location:{search}, navigator:{languages},
+    localStorage:{getItem:key=>key==='medal.2026.lang' ? saved : null}
+  });
+  assert.equal(language('?lang=en&season=2026','ar',['de-DE']),'en');
+  assert.equal(language('?lang=constructor','ar',['de-DE']),'ar');
+  assert.equal(language('',null,['ar-IQ']),'ar');
+  assert.equal(language('',null,['fr-FR','pt-PT']),'pt-BR');
+  assert.equal(language('',null,['ja-JP']),'en');
+  assert.equal(language('',null,[]),'en');
+});
+
+test('English search and social metadata point to every language in the sitemap',()=>{
+  const page = read('index.html');
+  const sitemap = read('sitemap.xml');
+  assert.match(page,/<html lang="en"/);
+  const site = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(site.name,'Service Medal Calculator 2027');
+  assert.equal(site.url,'https://lvlcs2.com/');
+  for (const field of ['og:title','twitter:title']) assert.ok(page.includes(`"${field}" content="${site.name}"`));
+  for (const lang of ['x-default',...Object.keys(locales)]) {
+    const url = lang==='x-default' ? site.url : site.url+'?lang='+lang;
+    assert.ok(page.includes(`hreflang="${lang}" href="${url}"`),lang);
+    assert.ok(sitemap.includes(`<loc>${url}</loc>`),lang);
+  }
 });
 
 test('all locales keep the full three decimal places of the reduced multiplier',()=>{

@@ -219,7 +219,8 @@ const MedalInsights = (() => {
   async function sharePlan(lang,year,tier,mode,rows) {
     const l=labels[lang],t=strings[lang],rtl=lang==='ar';
     const caption=t.medals[tier]+'  /  '+mode+'  /  '+year;
-    const summary=['LVL CS2',caption,...rows.map(r=>r.join(' · ')),'https://lvlcs2.com/'].join('\n');
+    const url = 'https://lvlcs2.com/?season=' + year + '&lang=' + lang;
+    const summary=['LVL CS2',caption,...rows.map(r=>r.join(' · ')),url].join('\n');
     medalPlanner.modal(l[3],'<div class="share-card"></div>');
     const panel=document.querySelector('#modalBody .share-card');
     const canvas=node('canvas');canvas.width=1080;canvas.height=930;

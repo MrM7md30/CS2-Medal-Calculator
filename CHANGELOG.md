@@ -1,5 +1,13 @@
 # LVL CS2 release notes
 
+## 2.3.0 · 2026-12-18
+
+- Save valid Simple Mode edits automatically and synchronize plans and match history across tabs for the same season.
+- Keep the selected language on reload. New visitors see a supported browser language, with English as the fallback.
+- Include both season and language in copied plan links.
+- Add a square LVL CS2 icon and update the 2027 search and social previews.
+- Add Steam guides, GitHub and sharing options to the support dialog.
+
 ## 2.2.0 · 2026-12-18
 
 - Show the first active week’s play goal, XP Overload progress and projected medal dates in both Simple Mode and the full calculator.

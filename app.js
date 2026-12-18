@@ -26,12 +26,13 @@ const medalPlanner = (() => {
   const labels = JSON.parse(JSON.stringify(strings).replaceAll('{season}',String(year)));
   let today = localDay(), activeWeek = MedalCalc.matchWeek();
   let start = seasonDate(today);
+  let autoDate = true;
   let log = [];
   const defaults = { level: 1, xp: 0, start, end: season.last, minutes: 240, weekXP: 0, reward: AVERAGE };
   const profileKey = season.key;
 
   let canStore = true;
-  let lang = 'ar', t = labels.ar, isXP = false, period = 'total';
+  let lang = 'en', t = labels.en, isXP = false, period = 'total';
   let preferredMode = DEFAULT_MODE;
   let current = 0, target = 1, modes = modeDefaults(), cal, results;
 
@@ -175,6 +176,7 @@ const medalPlanner = (() => {
     month.onchange = () => { days(+day.value); day.onchange(); };
     day.onchange = () => {
       $(id).value = year + '-' + month.value.padStart(2,'0') + '-' + day.value.padStart(2,'0');
+      if (id === 'start') autoDate = $(id).value === start;
       onPick();
     };
   }
@@ -239,6 +241,53 @@ const medalPlanner = (() => {
   window.addEventListener('scroll',hideHint,{passive:true});
   const ask = key => '<button class="ask" type="button" data-hint="'+key+'">?</button>';
 
+  function preferredLanguage() {
+    const linked = new URLSearchParams(location.search).get('lang');
+    if (Object.hasOwn(labels, linked)) return linked;
+    try {
+      const saved = localStorage.getItem('medal.2026.lang');
+      if (Object.hasOwn(labels, saved)) return saved;
+    } catch { /* Browser storage is optional. */ }
+    const locales = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
+    for (const locale of locales) {
+      const base = locale.toLowerCase().split('-')[0];
+      if (base === 'pt') return 'pt-BR';
+      if (Object.hasOwn(labels, base)) return base;
+    }
+    return 'en';
+  }
+
+  function updateMetadata() {
+    const descriptions = {
+      en: `Plan your ${year} CS2 Service Medal. Estimate the XP, matches and daily playtime you need to reach level 40. Compare game modes and track weekly bonuses.`,
+      ar: `خطّط لميدالية الخدمة في CS2 لعام ${year}. احسب الخبرة وعدد المباريات ووقت اللعب اليومي للوصول إلى المستوى 40، وقارن بين الأطوار وتابع مكافآت الأسبوع.`,
+      es: `Planifica tu medalla de servicio de CS2 de ${year}. Calcula la XP, las partidas y el tiempo diario para llegar al nivel 40 y compara los modos de juego.`,
+      'pt-BR': `Planeje sua medalha de serviço de ${year} no CS2. Calcule o XP, as partidas e o tempo diário para alcançar o nível 40 e compare os modos de jogo.`,
+      ru: `Рассчитайте, сколько опыта, матчей и времени в день нужно для 40-го уровня и медали за службу в CS2 в ${year} году. Сравните режимы игры.`,
+      tr: `CS2 ${year} Hizmet Madalyası için 40. seviyeye ulaşmak üzere gereken XP, maç sayısı ve günlük oyun süresini hesapla. Oyun modlarını karşılaştır.`,
+      de: `Plane deine CS2-Dienstmedaille ${year}. Berechne XP, Matches und tägliche Spielzeit bis Stufe 40 und vergleiche die Spielmodi.`,
+      pl: `Zaplanuj zdobycie medalu za służbę w CS2 w ${year} roku. Oblicz, ile XP, meczów i czasu dziennie potrzebujesz do poziomu 40. Porównaj tryby gry.`
+    };
+    for (const meta of all('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')) {
+      meta.content = descriptions[lang];
+    }
+    for (const meta of all('meta[property="og:title"], meta[name="twitter:title"]')) {
+      meta.content = t.title + ' ' + year;
+    }
+    // Keep the automatic landing page distinct from explicit language links.
+    const explicit = new URLSearchParams(location.search).get('lang') === lang;
+    for (const link of all('link[hreflang]')) {
+      const url = new URL('https://lvlcs2.com/');
+      if (year !== MedalSeason.years.at(-1)) url.searchParams.set('season', year);
+      if (link.hreflang !== 'x-default') url.searchParams.set('lang', link.hreflang);
+      link.href = url.href;
+      if (link.hreflang === (explicit ? lang : 'x-default')) {
+        document.querySelector('link[rel="canonical"]').href = url.href;
+        document.querySelector('meta[property="og:url"]').content = url.href;
+      }
+    }
+  }
+
   function setLanguage(code, persist=true) {
     hideHint();
     const oldStatus = $('transferStatus').textContent;
@@ -272,7 +321,15 @@ const medalPlanner = (() => {
       btn.title = name;
       btn.setAttribute('aria-label', name);
     });
-    if (persist) { try { localStorage.setItem('medal.2026.lang', lang); } catch {} }
+    if (persist) {
+      try { localStorage.setItem('medal.2026.lang', lang); } catch {}
+      try {
+        const url = new URL(location.href);
+        url.searchParams.set('lang', lang);
+        history.replaceState(history.state, '', url.href);
+      } catch { /* Local file previews can restrict URL changes. */ }
+    }
+    updateMetadata();
     clock(true);
     meter.refresh();
     $('coffee').title = t.coffee;
@@ -287,7 +344,7 @@ const medalPlanner = (() => {
     $('timeBlock').hidden = !isXP;
     $('period').hidden = isXP;
     text('heroTitle', isXP ? t.xpTitle : t.title);
-    text('memory', canStore ? t.memory : t.unsaved);
+    showSaveStatus(canStore);
     text('explain', isXP ? t.xpExplain : t.explain);
     $('colXP').innerHTML = '<span>' + (isXP ? t.outcome : t.reduced) + '</span>' + ask(isXP ? 'achieved' : 'reduced');
     text('colTime', isXP ? t.time : t.totalTime);
@@ -295,7 +352,7 @@ const medalPlanner = (() => {
     text('purpose',isXP ? t.xpDesc : t.desc);
     text('switchTab',isXP ? t.toGoal : t.toTime);
     $('table').classList.toggle('forecast',isXP);
-    document.title = (isXP ? t.xpTitle : t.title) + ' ' + year + ' | LVL CS2';
+    document.title = (isXP ? t.xpTitle : t.title) + ' ' + year;
     if (save) update(); else paint();
   }
 
@@ -557,16 +614,24 @@ const medalPlanner = (() => {
   }
   const coffeeURL = 'https://buymeacoffee.com/mrm7md30';
   function supportProject() {
-    const nativeShare = typeof navigator.share === 'function';
     const projectURL = 'https://lvlcs2.com/?season='+year+'&lang='+lang;
     const cup = $('coffee').querySelector('svg').outerHTML;
-    const share = nativeShare ? `<button class="record" id="shareSite" type="button">${icon('share')}<span>${t.shareSite}</span></button>` : '';
+    const repositoryURL = document.querySelector('.star-project').href;
     modal(cup + t.coffeeTitle, `<div class="coffee-body">
       <p>${t.coffeeMessage}</p>
       <a href="${coffeeURL}" target="_blank" rel="noopener noreferrer" class="primary">${cup}<span>${t.coffeeAction}</span></a>
-      <div class="share-actions">${share}
+      <div class="coffee-community">
+        <a href="${repositoryURL}" target="_blank" rel="noopener noreferrer" class="record">
+          ${icon('github')}<bdi>${t.starProject}</bdi><span aria-hidden="true">☆</span>
+        </a>
+        <a href="https://steamcommunity.com/app/730/guides/" target="_blank" rel="noopener noreferrer" class="record">
+          ${icon('steam')}<bdi>${t.steamGuides}</bdi>
+        </a>
+      </div>
+      <div class="share-actions">
+        <button class="record" id="shareSite" type="button">${icon('share')}<span>${t.shareSite}</span></button>
         <button class="record" type="button" id="copyLink" aria-label="${t.copyLink}" title="${t.copyLink}">
-          ${icon('copy')}${nativeShare?'':'<span>'+t.copyLink+'</span>'}
+          ${icon('copy')}
         </button>
       </div>
       <p id="shareFeedback" role="status"></p>
@@ -581,19 +646,24 @@ const medalPlanner = (() => {
       address.focus();
       address.select();
     }
-    $('copyLink').onclick = async () => {
+    async function copyLink(message) {
       try {
-        await navigator.clipboard.writeText(projectURL);
+        await navigator.clipboard.writeText(message);
         feedback.textContent = t.copied;
         address.hidden = true;
       } catch { manualCopy(); }
-    };
-    if (nativeShare) $('shareSite').onclick = async () => {
-      try {
-        await navigator.share({title:t.title+' '+year+' | LVL CS2', text:t.shareText, url:projectURL});
-      } catch (error) {
-        if (error.name !== 'AbortError') manualCopy();
+    }
+    $('copyLink').onclick = () => copyLink(projectURL);
+    $('shareSite').onclick = async () => {
+      if (typeof navigator.share === 'function') {
+        try {
+          await navigator.share({title:t.title+' '+year, text:t.shareText, url:projectURL});
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        }
       }
+      await copyLink(t.shareText+'\n'+projectURL);
     };
   }
 
@@ -704,11 +774,10 @@ const medalPlanner = (() => {
       if(wasLive)document.dispatchEvent(new Event('plannerdaychange'));
       return wasLive;
     }
-    if ($('start').value === start && nextStart !== start) {
+    if (nextStart > $('end').value) autoDate = false;
+    if (autoDate && nextStart !== start) {
       $('start').value = nextStart;
-      if ($('end').value < nextStart) $('end').value = defaults.end;
       dateMenus('start');
-      dateMenus('end');
     }
     start = defaults.start = nextStart;
     if (changed) {
@@ -739,18 +808,70 @@ const medalPlanner = (() => {
   function profile() {
     const s=readState();
     if (!s.missions && !$('reward').validity.valid) s.reward=AVERAGE;
-    return {...s, log, week:profileWeek(), mode:preferredMode, isXP, period, custom:$('custom').checked,
-      modes:MedalBackup.modeSettings(modes), autoDate:s.start===start};
+    return {...s, log:log.slice(), week:profileWeek(), mode:preferredMode, isXP, period, custom:$('custom').checked,
+      modes:MedalBackup.modeSettings(modes), autoDate};
+  }
+  let storedText = null, baseProfile, pendingProfile;
+  function showSaveStatus(available) {
+    canStore = available;
+    text('memory', available ? t.memory : t.unsaved);
+    $('g-unsaved').hidden = available;
+  }
+  function displaySharedProfile(data) {
+    clearTimeout(weekTimer);
+    weekTimer = null;
+    // A pending confirmation contains a snapshot of the previous progress.
+    if ($('dialog').open && $('dialog').querySelector('#entryForm, #editForm, .history, .restore-body')) {
+      $('dialog').close();
+    }
+    resetOptions(false);
+    text('lastChange','');
+    applyProfile(data);
+    dateMenus('start');
+    dateMenus('end');
+    changeTab(isXP, false);
+    baseProfile = profile();
+    document.dispatchEvent(new Event('plannerprofilechange'));
+  }
+  function syncProfile() {
+    if (pendingProfile || weekTimer) return;
+    try {
+      const latest = localStorage.getItem(profileKey);
+      if (!latest || latest === storedText) return;
+      const data = JSON.parse(latest);
+      storedText = latest;
+      displaySharedProfile(data);
+    } catch { showSaveStatus(false); }
+  }
+  function savePending() {
+    if (!pendingProfile) return;
+    const draft = pendingProfile;
+    pendingProfile = null;
+    try {
+      const latest = localStorage.getItem(profileKey);
+      const changed = latest && latest !== storedText;
+      const data = changed ? MedalBackup.mergeChanges(baseProfile, draft, JSON.parse(latest)) : draft;
+      const encoded = JSON.stringify(data);
+      if (latest !== encoded) localStorage.setItem(profileKey, encoded);
+      storedText = encoded;
+      baseProfile = data;
+      showSaveStatus(true);
+      if (changed) displaySharedProfile(data);
+    } catch { showSaveStatus(false); }
+  }
+  function saveProfile() {
+    if (invalid(readState())) return;
+    const queued = !!pendingProfile;
+    pendingProfile = profile();
+    if (queued) return;
+    // Serialize read/merge/write across tabs. Local files and older browsers
+    // can use the same version check without the Web Locks API.
+    if (navigator.locks) navigator.locks.request(profileKey, savePending).catch(savePending);
+    else savePending();
   }
   function update(notify = false) {
     paint(notify === true);
-    const s = readState();
-    if (invalid(s)) return;
-    try {
-      localStorage.setItem(profileKey, JSON.stringify(profile()));
-      canStore=true;
-      text('memory',t.memory);
-    } catch { canStore=false; text('memory',t.unsaved); }
+    saveProfile();
   }
   const validDate = value => MedalSeason.validDate(value,year);
   function applyProfile(s,fromFile=false) {
@@ -767,9 +888,9 @@ const medalPlanner = (() => {
     period=['total','day','week'].includes(s.period) ? s.period : 'total';
     preferredMode=MODES.some(m=>m.key===s.mode) ? s.mode : DEFAULT_MODE;
     $('end').value=s.end;
-    // Current plans follow the device date. Other seasons retain their chosen dates.
-    $('start').value=fromFile || s.autoDate===false || today<season.first || today>season.last ? s.start : start;
-    if (s.end<$('start').value) $('end').value=defaults.end;
+    // Only a live "start today" plan follows the clock. Keep past deadlines intact.
+    autoDate = s.autoDate !== false && s.end >= today;
+    $('start').value = !fromFile && autoDate && today>=season.first ? start : s.start;
     const oldWeek = s.week || (s.autoDate ? weekOf(s.start) : activeWeek.id);
     savedWeek=oldWeek;
     $('weekXP').value = oldWeek !== profileWeek() ? 0 : weekBalance(s.weekXP);
@@ -788,8 +909,11 @@ const medalPlanner = (() => {
     $('start').value=start;
     $('end').value=defaults.end;
     $('level').value=defaults.level;
-    try { applyProfile(JSON.parse(localStorage.getItem(profileKey))); }
-    catch { canStore=false; }
+    try {
+      storedText = localStorage.getItem(profileKey);
+      applyProfile(JSON.parse(storedText));
+    } catch { canStore=false; }
+    baseProfile = profile();
   }
   function preferences() {
     return {lang,theme:document.documentElement.dataset.theme,sound:meter.getSound()};
@@ -830,8 +954,16 @@ const medalPlanner = (() => {
   }
   function restoreBackup(doc) {
     refreshDay();
+    savePending();
     const prefs=doc.preferences, data=planRestore(doc);
-    try { MedalBackup.commit(localStorage,profileKey,data,prefs); }
+    try {
+      if (localStorage.getItem(profileKey) !== storedText) {
+        syncProfile();
+        return false;
+      }
+      MedalBackup.commit(localStorage,profileKey,data,prefs);
+      storedText = JSON.stringify(data);
+    }
     catch {
       text('restoreError',t.backupSaveError);
       return false;
@@ -843,6 +975,7 @@ const medalPlanner = (() => {
     $('dialog').close();
     $('phaseDetails').open=$('advanced').open=false;
     applyProfile(data,true);
+    baseProfile = profile();
     theme(prefs.theme==='light');
     meter.setSound(prefs.sound);
     setLanguage(prefs.lang);
@@ -1053,6 +1186,7 @@ const medalPlanner = (() => {
     weekTimer = null;
     today = localDay();
     start = defaults.start = seasonDate(today);
+    autoDate = true;
     activeWeek = MedalCalc.matchWeek();
     text('lastChange','');
     current = 0;
@@ -1085,7 +1219,6 @@ const medalPlanner = (() => {
 
   all('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
   text('seasonYear',year);
-  document.querySelector('link[rel="icon"]').href=medalImages[1];
   all('.date-year').forEach(el=>el.textContent=year);
   for (const option of MedalSeason.years) {
     const btn=document.createElement('button');
@@ -1095,6 +1228,7 @@ const medalPlanner = (() => {
     btn.onclick=()=>{
       if (option===year) return;
       flushBalance();
+      savePending();
       if (invalid(readState())) { $('error').scrollIntoView({block:'center'}); return; }
       if (!canStore && !window.confirm(t.unsaved+' '+t.switchAnyway)) return;
       const url=new URL(location.href);
@@ -1152,12 +1286,23 @@ const medalPlanner = (() => {
   $('ring').onclick = $('logMatch').onclick = logDialog;
   $('history').onclick = showHistory;
   $('missionLink').onclick = showMission;
-  window.addEventListener('focus',()=>resumeClock());
-  window.addEventListener('pageshow',()=>resumeClock());
-  document.addEventListener('visibilitychange',()=>{
-    if (document.hidden) flushBalance(); else resumeClock();
+  function resumePlanner() {
+    syncProfile();
+    resumeClock();
+  }
+  function flushProfile() {
+    flushBalance();
+    savePending();
+  }
+  window.addEventListener('storage',event=>{
+    if (event.key === profileKey) syncProfile();
   });
-  window.addEventListener('pagehide',flushBalance);
+  window.addEventListener('focus',resumePlanner);
+  window.addEventListener('pageshow',resumePlanner);
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) flushProfile(); else resumePlanner();
+  });
+  window.addEventListener('pagehide',flushProfile);
   $('close').onclick = () => $('dialog').close();
   $('dialog').onclick = e => { if (e.target === $('dialog')) $('dialog').close(); };
   $('reset').onclick = () => log.length ? resetOptions($('resetOptions').hidden) : reset();
@@ -1237,17 +1382,8 @@ const medalPlanner = (() => {
   };
   $('sparks').innerHTML = Array.from({ length: 22 }, (_, n) =>
     `<i style="left:${(n*37)%94+2}%;bottom:${(n*17)%57}%;animation-delay:-${(n*13)%16*.33}s;animation-duration:${3+n%4*.7}s"></i>`).join('');
-  try { const saved = localStorage.getItem('medal.2026.lang'); if (Object.hasOwn(strings, saved)) lang = saved; } catch {}
-  // An explicit link from the guide should not replace a returning player's preference.
-  const linkedLanguage = new URLSearchParams(location.search).get('lang');
-  if (Object.hasOwn(strings,linkedLanguage)) {
-    setLanguage(linkedLanguage,false);
-    try {
-      const url=new URL(location.href);
-      url.searchParams.delete('lang');
-      history.replaceState(null,'',url.href);
-    } catch { /* Local file previews can restrict URL changes. */ }
-  } else setLanguage(lang);
+  // A shared link survives reloads without changing the visitor's saved preference.
+  setLanguage(preferredLanguage(), false);
   resumeClock();
   // Both views use a single profile. Only transfer fields that the guide edits.
   return {
@@ -1256,15 +1392,21 @@ const medalPlanner = (() => {
     forecastWeekXP,
     state(){
       refreshDay();flushBalance();
-      return {...readState(),weekXP:weekBalance(+$('weekXP').value),mode:preferredMode,modes:modes.map(m=>({...m}))};
+      return {...readState(),autoDate,weekXP:weekBalance(+$('weekXP').value),mode:preferredMode,modes:modes.map(m=>({...m}))};
     },
-    apply(s,mode){
+    apply(s,mode,openFull=true){
       refreshDay();flushBalance();
-      current=s.current;target=s.target;period='total';preferredMode=mode.key;
+      current=s.current;target=s.target;preferredMode=mode.key;
+      autoDate=s.autoDate;
       modes=modes.map(m=>m.key===mode.key ? {...m,value:mode.value,minutes:mode.minutes} : m);
       for(const key of ['level','xp','start','end','reward']) $(key).value=s[key];
       $('missions').checked=s.missions;
       $('mode').value=preferredMode;
+      if (!openFull) {
+        saveProfile();
+        return;
+      }
+      period='total';
       dateMenus('start');dateMenus('end');
       changeTab(false);
     }

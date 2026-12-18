@@ -111,6 +111,48 @@
     const recent=live ? (local.log || []).filter(e=>e.week===weekId) : [];
     return {...profile,start,end,week:weekId,weekXP,log:[...recent,...history]};
   }
+  // A second tab may have saved a match while this tab was editing its plan.
+  // Apply only the edits made since the snapshot both tabs started from.
+  function mergeChanges(base, edited, saved) {
+    const result = {...saved};
+    for (const field of ['target','current','minutes','missions','reward','period','isXP','mode','custom']) {
+      if (edited[field] !== base[field]) result[field] = edited[field];
+    }
+    result.target = Math.max(result.current + 1, result.target);
+    if (!result.custom && result.mode === 'custom') result.mode = 'competitive';
+    if (edited.start !== base.start || edited.end !== base.end || edited.autoDate !== base.autoDate) {
+      result.start = edited.start;
+      result.end = edited.end;
+      result.autoDate = edited.autoDate;
+    }
+    result.modes = {...saved.modes};
+    for (const [key, mode] of Object.entries(edited.modes)) {
+      const previous = base.modes[key];
+      if (previous.minutes !== mode.minutes || previous.value !== mode.value) result.modes[key] = mode;
+    }
+
+    // Recompute simultaneous match additions against the latest XP and rank.
+    // A stale undo or an old weekly balance must never replace a newer log.
+    const progress = ['level','xp','week','weekXP'];
+    const sameHistory = saved.log.length === base.log.length &&
+      saved.log[0]?.time === base.log[0]?.time;
+    if (sameHistory && progress.every(key => saved[key] === base[key])) {
+      for (const key of progress) result[key] = edited[key];
+      result.log = edited.log;
+    } else if (edited.log.length > base.log.length && saved.week === edited.week &&
+               saved.current === edited.current && saved.log.length > base.log.length) {
+      result.log = [...saved.log];
+      const additions = edited.log.slice(0, edited.log.length - base.log.length);
+      for (const entry of additions.reverse()) {
+        if (result.level === 40) break;
+        const before = {level:result.level, xp:result.xp, weekXP:result.weekXP};
+        const after = calc.recordMatch(before, entry.amount);
+        result.log.unshift({...entry, before, after});
+        Object.assign(result, after);
+      }
+    }
+    return result;
+  }
   // The full profile is written last. If saving it fails, undo any settings
   // writes already made, and never apply a partial restore to the open page.
   function commit(store,key,profile,preferences) {
@@ -132,7 +174,7 @@
       throw error;
     }
   }
-  const api={MAX_BYTES,create,filename,parse,commit,forToday,modeSettings,restoreModes,cleanEntry};
+  const api={MAX_BYTES,create,filename,parse,commit,forToday,mergeChanges,modeSettings,restoreModes,cleanEntry};
   if (typeof module==='object' && module.exports) module.exports=api;
   else root.MedalBackup=api;
 })(globalThis,typeof module==='object' && module.exports ? require('./calculator') : globalThis.MedalCalc);
