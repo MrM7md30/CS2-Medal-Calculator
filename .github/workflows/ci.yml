@@ -25,7 +25,7 @@ jobs:
           package-manager-cache: false
       - run: node --test tests/*.test.js
       - run: node tools/preview.cjs
-      - name: Render both seasons in Chrome in all three languages
+      - name: Render both seasons in Chrome in all eight languages
         run: |
           python3 -m http.server 8080 --bind 127.0.0.1 > /dev/null 2>&1 &
           server=$!

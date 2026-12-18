@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability privately / الإبلاغ عن ثغرة أمنية بشكل خاص
+    url: https://github.com/MrM7md30/CS2-Medal-Calculator/security/advisories/new
+    about: Report privately here. استخدم هذا الرابط للإبلاغ بسرّية.
+  - name: Discord Community / مجتمع ديسكورد
+    url: https://discord.gg/ZDx4PfE
+    about: Ask questions and share feedback. اطرح أسئلتك وشارك اقتراحاتك.

@@ -1,5 +1,15 @@
 # LVL CS2 release notes
 
+## 2.2.0 · 2026-12-18
+
+- Show the first active week’s play goal, XP Overload progress and projected medal dates in both Simple Mode and the full calculator.
+- Share plans as a downloadable PNG summary card or plain text without exposing personal profile or match history data.
+- Add German (`de`) and Polish (`pl`) translations across the calculator and 404 page, bringing total language support to 8 languages.
+- Add quick round-win presets for Competitive and Premier modes in Simple Mode.
+- Apply saved weekly match XP only to plans starting in the current week. Later weeks begin at 4× while keeping local weekly progress intact.
+- Use local Calibri for Arabic text when available on the device, with bundled Noto Sans Arabic as a fallback.
+- Verify the HTTPS redirect for `lvlcs2.com` in CI, expand Chrome UI smoke checks to all 8 languages, and add search indexing files (`robots.txt`, `sitemap.xml`) and GitHub issue templates.
+
 ## 2.1.2 · 2026-12-17
 
 - Keep controls in place when switching languages and display playtime down to the minute.

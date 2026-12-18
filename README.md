@@ -1,8 +1,8 @@
 # LVL CS2 · Service Medal Calculator
 
-**[الدليل العربي المصوّر](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr)
+**[الدليل العربي المصوّر](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
 
-[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.1.2 · Release notes](CHANGELOG.md)
+[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.2.0 · Release notes](CHANGELOG.md)
 
 **Can you reach your next Service Medal before the end of the season?** Pick a target to find the hours you need, or enter your daily playtime to see which medal and level you could reach.
 
@@ -10,11 +10,11 @@
 
 [![LVL CS2 in dark mode with a Purple Service Medal and 5,800 weekly match XP at the 2× multiplier](docs/images/overview.jpg)](https://lvlcs2.com/?lang=en)
 
-The calculator runs in your browser in **English, Arabic, Spanish, Brazilian Portuguese, Russian and Turkish**. No account or Steam connection is required. Switch between light and dark mode at the top of the page.
+The calculator runs in your browser in **English, Arabic, Spanish, Brazilian Portuguese, Russian, Turkish, German and Polish**. No account or Steam connection is required. Switch between light and dark mode at the top of the page.
 
 ## Choose a season
 
-In **Simple Mode**, enter the level and XP on your profile, select a medal and set a deadline. The weekly missions switch starts on. Turn it off to plan with matches alone. **Calculate my plan** shows your daily average and the number of whole matches. Choose **Full calculator** to carry those inputs into the detailed view, or edit your answers to try a different plan.
+In **Simple Mode**, enter the level and XP on your profile, select a medal and set a deadline. The weekly missions switch starts on. Turn it off to plan with matches alone. **Calculate my plan** shows your daily average, the number of whole matches, your first active week target and expected medal date. Choose **Full calculator** to carry those inputs into the detailed view, or edit your answers to try a different plan.
 
 Open the [2027 planner](https://lvlcs2.com/?season=2027&lang=en) or [your 2026 plan](https://lvlcs2.com/?season=2026&lang=en). Switch seasons under **Calculator settings**. The main link opens the 2027 planner in Simple Mode. Each season keeps a separate plan, level and match history. Log live matches only in the current season.
 
@@ -36,6 +36,8 @@ The player needs **18,750 XP** to reach level 40. Three expected weekly missions
 ![Competitive play plan showing 13 hours 52 minutes in total, 52 minutes a day and 16,122 match XP needed](docs/images/plan.jpg)
 
 At 10 rounds won per match and 32 minutes per game, that means **26 Competitive matches**. The daily figure is an average. You can play more on some days and less on others. Open **Weekly breakdown** to see how the plan divides that time between resets.
+
+Both Simple Mode and the full calculator show your **First active week** target, projected XP Overload progress and **Expected medal date**. Select **Share plan** to download a PNG card or copy the plan as text. The card includes only visible plan totals and leaves out your profile and match log.
 
 ## Compare game modes
 
@@ -82,7 +84,7 @@ Profiles and calculations stay in this browser. Export each season separately an
 
 For security concerns, follow the [private reporting instructions](SECURITY.md). For a calculation issue, include your season, mode and example numbers with personal details removed.
 
-**[Open the calculator](https://lvlcs2.com/?lang=en)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/76gsTRV277) · [Support the project](https://buymeacoffee.com/mrm7md30)
+**[Open the calculator](https://lvlcs2.com/?lang=en)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/ZDx4PfE) · [Support the project](https://buymeacoffee.com/mrm7md30)
 
 <details>
 <summary>Calculation notes, development and credits</summary>
