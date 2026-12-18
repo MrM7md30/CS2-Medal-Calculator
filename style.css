@@ -1370,3 +1370,58 @@ html[lang="ar"] :is(.guided .guide-actions button,#g-full,.tools button,.primary
 .save-menu .backups{padding:15px 0 3px}.save-menu summary{color:var(--sky)}.pulse-goal{display:flex;align-items:center;gap:6px;justify-content:center;max-width:100%;padding-top:4px}.pulse-goal progress{accent-color:var(--sky);border:0;height:5px;background:var(--edge);width:52px;border-radius:5px;overflow:hidden}.pulse-goal progress::-webkit-progress-bar{background:var(--edge)}.pulse-goal progress::-webkit-progress-value{background:var(--sky)}.pulse-goal small{font-size:.79rem;color:var(--sky)}.pulse-goal .ask{flex-shrink:0}
 
 .pulse-grid .arrival-label{display:inline-flex;align-items:center;gap:6px;justify-content:center}.pulse-grid .ask{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin:0}.pulse-grid>div{padding-block:9px}.pulse .pulse-actions{margin-bottom:3px}
+
+/* Keep the real-week shortcut outside the two season projections. */
+#g-form .live-shortcut{display:inline-flex;align-items:center;gap:7px;color:var(--warm);font-size:.94rem;font-weight:700}
+.pulse-grid.pulse-single{grid-template-columns:1fr}
+.pulse-grid .arrival-label{line-height:1.4}
+.pulse-grid>div{padding:11px 9px;gap:3px}
+.pulse-grid>div+div strong{color:var(--warm)}
+.live-pace{display:flex;align-items:center;justify-content:center;gap:6px 12px;width:100%;padding:11px 8px;
+  color:var(--text);font-size:.87rem;line-height:1.45;border:1px solid var(--edge);border-top:1px solid var(--line);
+  border-radius:0 0 17px 17px;background:var(--wash);transition:background .18s ease;flex-wrap:wrap}
+.pulse-grid:has(+.live-pace){border-radius:17px 17px 0 0;border-bottom:0}
+.live-pace:hover,.live-pace:focus-visible{background:var(--sky-wash)}
+.live-badge{display:inline-flex;align-items:center;gap:6px;color:var(--warm);font-weight:700;white-space:nowrap}
+.live-badge img,.live-shortcut img{width:19px;object-fit:contain;height:20px}
+.live-percent{color:var(--sky);font-variant-numeric:tabular-nums}
+.live-needed{font-weight:600;unicode-bidi:isolate;text-align:center}
+.live-edit{color:var(--sky);font-weight:700;border-bottom:1px dotted currentColor}
+.live-done :is(.live-percent,.live-needed){color:var(--green)}
+.live-late .live-needed,#paceDaily.late,#modalBody #paceWarning{color:var(--red)}
+.live-pace progress,#paceMeter{appearance:none;display:block;border-radius:8px;width:58px;height:5px;border:none;background:var(--edge);overflow:hidden;accent-color:var(--sky)}
+:is(.live-pace,#timeEntry) progress::-webkit-progress-bar{background:var(--edge)}
+:is(.live-pace,#timeEntry) progress::-webkit-progress-value{background:var(--sky);border-radius:8px}
+:is(.live-pace,#timeEntry) progress::-moz-progress-bar{background:var(--sky)}
+.live-done progress::-webkit-progress-value,#paceMeter[value="100"]::-webkit-progress-value{background:var(--green)}
+@container (width < 540px){
+  .live-pace{gap:5px 12px;display:grid;grid-template-columns:auto auto;align-items:center;justify-content:space-around}
+  .live-pace progress{display:none}
+  .live-needed{grid-row:2;grid-column:1/-1;font-size:.84rem}
+  .live-edit{justify-self:center}
+}
+#timeEntry{gap:14px}
+#timeEntry .pace-heading{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:700;color:var(--warm);text-align:center;flex-wrap:wrap}
+.pace-summary{background:linear-gradient(130deg,var(--sky-wash),transparent);border:1px solid var(--edge);padding:12px 16px;border-radius:15px;text-align:center;line-height:1.5}
+.pace-summary>span,#paceBalance{font-size:.88rem;color:var(--sub)}
+.pace-summary>strong{color:var(--sky);font-size:1.34rem;display:block}
+.pace-summary .line{font-size:.88rem;min-height:31px;gap:4px 10px;padding:5px 0}
+.pace-summary .line:last-child{border:none;padding-bottom:0}
+.pace-summary .line b{text-align:right;unicode-bidi:isolate}
+#paceMeter{width:100%;margin:8px auto}
+#timeEntry fieldset{min-inline-size:0;border:0;margin:0;padding:0}
+#timeEntry legend{margin-bottom:8px;font-weight:650;color:var(--text);font-size:.96rem}
+#timeEntry .time-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#timeEntry .field{min-width:0}
+#timeEntry .time-fields .field>span:first-child{display:block;text-align:center;margin-bottom:2px}
+#timeEntry .input{min-height:44px;height:46px}
+#timeEntry .input input{min-width:0;text-align:center;font-size:1rem;font-weight:700}
+#timeEntry #actualWeek::placeholder{font-size:.9rem;font-weight:500;color:var(--sub)}
+#modalBody #timeEntry .pace-info{font-size:.84rem;line-height:1.5;margin-top:7px}
+#timeEntry .primary{width:100%}
+#dialog:has(#timeEntry){width:min(480px,calc(100% - 20px))}
+@media(max-width:460px){
+ #dialog:has(#timeEntry) #modalBody{padding:15px}
+ #timeEntry .pace-summary{padding:9px 12px}
+ #timeEntry{gap:10px}
+}

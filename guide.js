@@ -406,7 +406,7 @@ function result(focus=true) {
   $('g-note').hidden=$('g-applied').hidden=!c.calendar.missing;
   $('g-week-hint').hidden=!c.differentWeek || !c.calendar.missing;
   set('g-note',c.plan.impossible?text('short'):replace(text('note'),{start:formatDate(c.state.start),date:formatDate(c.state.end),mode:selected}));
-  const fields=[['time',duration(c.plan.minutes)],['matches',MedalFormat.number(c.plan.count,lang())],
+  const fields=[['time',duration(c.plan.minutes)],
     ['need',MedalFormat.number(c.plan.needed,lang())+' XP']];
   $('g-breakdown').replaceChildren(...fields.flatMap(([label,value])=>{
     const dt=document.createElement('dt'),dd=document.createElement('dd');dt.dir=lang()==='ar'?'rtl':'ltr';dt.textContent=text(label);dd.textContent=value;dd.dir=label==='need'?'ltr':dt.dir;return [dt,dd];
@@ -414,6 +414,7 @@ function result(focus=true) {
   form.hidden=true;$('g-full').hidden=true;
   $('g-result').hidden=false;
   MedalInsights.render($('simplePulse'),c.calendar,c.plan,c.state.target,lang());
+  medalPlanner.weeklyStrip($('simplePulse'),c.plan.mode);
   medalPlanner.hints();
   if(focus){window.scrollTo({top:0,behavior:'instant'});$('g-daily').focus({preventScroll:true});}
 }
@@ -458,6 +459,27 @@ document.addEventListener('plannerdaychange',()=>{
 });
 dates();
 let dirty=false;
+const viewKey=MedalSeason.active.key+'.view';
+function lastView(){
+  try{return localStorage.getItem(viewKey);}catch{return null;}
+}
+function rememberView(view){
+  try{localStorage.setItem(viewKey,view);}catch{$('g-unsaved').hidden=false;}
+  const url=new URL(location.href);
+  if(url.searchParams.has('view') && url.searchParams.get('view')!==view){
+    url.searchParams.delete('view');
+    try{history.replaceState(null,'',url.href);}catch{}
+  }
+}
+$('g-live').onclick=()=>{
+  const mode=gameMode();
+  const perf=$('g-performance'),length=$('g-length');
+  medalPlanner.timeDialog(perf.validity.valid && length.validity.valid
+    ? {...mode,value:+perf.value,minutes:+length.value} : mode);
+};
+document.addEventListener('playtimechange',()=>{
+  if(root.classList.contains('guide-mode') && calc && !$('g-result').hidden && calculate())result(false);
+});
 function saveAnswers() {
   dirty=true;
   const answers=readAnswers(false);
@@ -513,11 +535,11 @@ function calculate(){
   $('g-result-details').open=false;
   return true;
 }
-form.onsubmit=e=>{e.preventDefault();if(calculate())result()};
+form.onsubmit=e=>{e.preventDefault();if(calculate()){medalPlanner.apply(calc.state,calc.plan.mode,false);rememberView('result');result()}};
 function showForm(){
   calc=null;$('g-result').hidden=true;form.hidden=false;$('g-full').hidden=false;setError(null);
 }
-$('g-edit').onclick=()=>{showForm();window.scrollTo(0,0);$('g-level').focus({preventScroll:true});};
+$('g-edit').onclick=()=>{rememberView('simple');showForm();window.scrollTo(0,0);$('g-level').focus({preventScroll:true});};
 function syncForm(){
   refreshDates();dirty=false;
   const s=medalPlanner.state();
@@ -534,7 +556,8 @@ const ret=document.createElement('button');ret.id='g-return';ret.type='button';r
 ret.innerHTML='<span class="simple-mark" aria-hidden="true">?</span><span id="g-return-label"></span>';
 ret.hidden=true;
 document.querySelector('.topbar .tools').prepend(ret);
-function goFull(apply) {
+function goFull(apply,remember=true) {
+  if(remember)rememberView('full');
   root.classList.remove('guide-mode');ret.hidden=false;
   if(apply&&calc)medalPlanner.apply(calc.state,calc.plan.mode);
   window.scrollTo({top:0,behavior:'instant'});
@@ -546,6 +569,7 @@ $('g-full').onclick=()=>{
   else if(calculate())goFull(true);
 };
 ret.onclick=()=>{
+  rememberView('simple');
   root.classList.add('guide-mode');ret.hidden=true;syncForm();
   window.scrollTo({top:0,behavior:'instant'});$('guided-title').focus({preventScroll:true});
 };
@@ -556,6 +580,11 @@ document.addEventListener('plannerprofilechange',()=>{
   syncForm();
   if (showingResult && calculate()) result(false);
 });
-if(new URLSearchParams(location.search).get('view')==='full'){render();goFull(false);}
-else {root.classList.add('guide-mode');syncForm();}
+const initial=new URLSearchParams(location.search).get('view')||lastView();
+// A shared link must not overwrite the view chosen in another tab.
+if(initial==='full'){render();goFull(false,false);}
+else {
+  root.classList.add('guide-mode');syncForm();
+  if(initial==='result' && calculate())result(false);
+}
 })();

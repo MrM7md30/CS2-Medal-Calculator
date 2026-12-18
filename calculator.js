@@ -122,6 +122,36 @@
     return Math.floor(fromBase(toBase(used) + baseXP(mode)) - used + 1e-7);
   }
 
+  // A weekly time estimate is never credited to the player's profile. A match
+  // payout already includes the bonus and replaces the estimate, even at zero.
+  function overloadGoal(mode, played, balance, now = Date.now()) {
+    const unit = baseXP(mode);
+    if (!Number.isSafeInteger(played) || played < 0 || played > 169*60 ||
+        !Number.isInteger(unit) || unit < 1 || !Number.isInteger(mode.minutes) || mode.minutes < 1 ||
+        (balance != null && (!Number.isInteger(balance) || balance < 0 || balance > MAX_WEEK_XP))) {
+      throw new RangeError('Invalid weekly playtime or match XP');
+    }
+    const {id, next} = matchWeek(now);
+    const hourly = mode.type === 'hourly';
+    const base = hourly ? played * unit / 60 : Math.floor(played / mode.minutes) * unit;
+    const earned = balance ?? Math.floor(fromBase(base) + 1e-7);
+    const remaining = Math.max(0, toBase(WEEK_CAP) - (balance == null ? base : toBase(balance)));
+    const matches = hourly ? null : Math.ceil(remaining / unit);
+    const minutes = hourly ? Math.ceil(remaining * 60 / unit - 1e-9) || 0 : matches * mode.minutes;
+    const available = Math.floor((next - now) / 60000);
+    const days = Math.min(7, Math.ceil((next - now) / DAY));
+    // The last block may have only a few minutes left before reset. Spread
+    // whole games it cannot accommodate across the other days.
+    const tail = available - (days - 1) * 1440;
+    const capacity = hourly ? tail : Math.floor(tail / mode.minutes) * mode.minutes;
+    const average = Math.ceil(minutes / days);
+    const daily = days > 1 && capacity < average
+      ? Math.ceil((minutes - capacity) / (days - 1)) : average;
+    return {id,next,days,minutes,daily,matches,available,estimated:balance == null && played>0,
+      left:Math.max(0,WEEK_CAP-earned),percent:Math.min(100,Math.floor(earned*100/WEEK_CAP)),
+      impossible:minutes > available};
+  }
+
   const isoDay = date => Date.parse(date + 'T00:00:00Z') / DAY;
   const toISO = day => new Date(day * DAY).toISOString().slice(0, 10);
 
@@ -274,7 +304,7 @@
     return dates;
   }
 
-  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, weekOf, planWeekXP, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, fromBase, toBase, calendar, estimate, forecastRank, leadingModes, milestones, weekCount };
+  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, weekOf, planWeekXP, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, overloadGoal, fromBase, toBase, calendar, estimate, forecastRank, leadingModes, milestones, weekCount };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MedalCalc = api;
 })(globalThis);

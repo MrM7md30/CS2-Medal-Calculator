@@ -2,7 +2,7 @@
 
 **[الدليل العربي المصوّر](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
 
-[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.4.0 · Release notes](CHANGELOG.md)
+[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.5.0 · Release notes](CHANGELOG.md)
 
 **Can you reach your next Service Medal before the end of the season?** Pick a target to find the hours you need, or enter your daily playtime to see which medal and level you could reach.
 
@@ -37,7 +37,9 @@ The player needs **18,750 XP** to reach level 40. Three expected weekly missions
 
 At 10 rounds won per match and 32 minutes per game, that means **26 Competitive matches**. The daily figure is an average. You can play more on some days and less on others. Open **Weekly breakdown** to see how the plan divides that time between resets.
 
-Both Simple Mode and the full calculator show your **First active week** target, projected XP Overload progress and **Expected medal date**. Select **Share plan** to download a PNG card or copy the plan as text. The card includes only visible plan totals and leaves out your profile and match log.
+Open **XP Overload** in either calculator. Enter your total hours and minutes since the last reset to estimate the daily playtime you still need. When you know your match XP, enter it without mission rewards. It replaces the estimate and leaves your profile level unchanged. The weekly tracker resets independently of your season plan.
+
+Your **First active week** target and **Expected medal date** refer to your selected season. Select **Share plan** to download a PNG card or copy the plan as text. The card includes only visible plan totals and leaves out your profile and match log.
 
 ## Compare game modes
 
