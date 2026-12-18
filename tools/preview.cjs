@@ -8,6 +8,7 @@ const dataURL = (file, type) => 'data:' + type + ';base64,' +
 
 // The hosted policy allows only external scripts. This standalone copy embeds them.
 let html = read('index.html').replace(/  <meta http-equiv="Content-Security-Policy"[^>]+>\s*/, '')
+  .replace(/  <script defer src="analytics\.js[^"]*"><\/script>\s*/, '')
   .replace(/\?v=[\d.]+(?=")/g,'').replaceAll(/<link rel="preload"[^>]+>\s*/g, '');
 const css = read('style.css').replaceAll(/assets\/[\w-]+\.(ttf|woff2)/g,
   (file, format) => dataURL(file, 'font/' + format));

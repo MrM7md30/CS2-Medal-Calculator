@@ -84,6 +84,8 @@ Progress stays in this browser. Before switching devices or clearing browser dat
 
 Profiles and calculations stay in this browser. Export each season separately and import it with that same season selected. A backup contains your preferences, progress and dated match history. It is readable JSON. Never attach it to a public issue. Shared links include only the season and language. The site requests the optional weekly announcement from its own host.
 
+When enabled on lvlcs2.com, [Google Analytics](https://policies.google.com/technologies/partner-sites) loads only if you select **Allow**. It uses cookies to measure visit sources and active time. The calculator works if you decline. Change your choice in **Analytics settings** at the bottom of the page. Withdrawing consent stops future measurement and removes the site's analytics cookies. Your saved progress is independent of this choice.
+
 For security concerns, follow the [private reporting instructions](SECURITY.md). For a calculation issue, include your season, mode and example numbers with personal details removed.
 
 **[Open the calculator](https://lvlcs2.com/?lang=en)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/ZDx4PfE) · [Support the project](https://buymeacoffee.com/mrm7md30)

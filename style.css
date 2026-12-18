@@ -494,6 +494,24 @@ footer.wrap{border-top:1px solid var(--line);margin-top:35px;padding:24px 0 42px
 footer>span{width:100%;text-align:left;color:var(--quiet);font-size:.82rem}
 .support a{color:var(--sub)}
 
+.analytics{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  margin-top:16px;padding:15px 18px;scroll-margin-top:95px;
+  background:var(--panel);border:1px solid var(--edge);border-radius:16px;
+  font-size:.91rem;line-height:1.6;color:var(--sub)
+}
+.guide-mode .analytics{max-width:1000px}
+.analytics p{flex:1 1 32rem}
+.analytics a,#analyticsOptions{color:var(--sky);text-decoration:underline;text-underline-offset:3px}
+.analytics div{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.analytics .record{min-height:44px;padding:8px 12px;overflow-wrap:anywhere}
+.analytics .record[aria-pressed=true]{border-color:var(--gold)}
+#analyticsOptions{justify-self:start;min-height:40px}
+@media(max-width:850px){
+  .analytics{padding:14px;gap:12px;width:min(680px,calc(100% - 30px))}
+  .analytics div{width:100%}
+}
+
 /* Optional support */
 #coffee{
   position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:20;

@@ -140,7 +140,7 @@ test('local assets and external links have consistent browser settings',()=>{
     if(attrs.includes('target="_blank"'))assert.match(attrs,/rel="noopener noreferrer"/);
   }
   const scripts=[...page.matchAll(/<script defer src="([^"?]+)\?v=([\d.]+)"><\/script>/g)];
-  assert.deepEqual(scripts.map(m=>m[1]),['season.js','calculator.js','art.js','languages.js','format.js','weekly.js','backup.js','insights.js','app.js','guide.js']);
+  assert.deepEqual(scripts.map(m=>m[1]),['season.js','calculator.js','art.js','languages.js','format.js','weekly.js','backup.js','insights.js','app.js','guide.js','analytics.js']);
   for(const [,src,version] of scripts){
     assert.equal(version,scripts[0][2]);
     assert.ok(read(src).length);
