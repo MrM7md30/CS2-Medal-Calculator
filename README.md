@@ -93,7 +93,7 @@ Open `index.html` to use the calculator offline. Serve the project over HTTP to 
 
 The 2026 and 2027 medal images come from the CS2 game files via [renzynx](https://github.com/renzynx/cs2-assets/tree/main/static/panorama/images/econ/status_icons) and [ByMykel](https://github.com/ByMykel/counter-strike-image-tracker/tree/fcc7ee9b3de97165c2d30d4565d456ffd2e44f29/static/panorama/images/econ/status_icons).
 
-The [LVL CS2 wordmark](assets/lvl-cs2.svg) uses SVG paths. The site bundles [IBM Plex Sans Arabic](assets/Plex-OFL.txt), [Noto Kufi Arabic](assets/Kufi-OFL.txt) and [Barlow Condensed](assets/BarlowCondensed-OFL.txt) under the SIL Open Font License 1.1.
+The [LVL CS2 wordmark](assets/lvl-cs2.svg) uses SVG paths. Arabic text uses Calibri when it is available on your device and [Noto Sans Arabic](assets/NotoSansArabic-OFL.txt) otherwise. The site includes Noto Sans Arabic, [IBM Plex Sans Arabic](assets/Plex-OFL.txt), [Noto Kufi Arabic](assets/Kufi-OFL.txt) and [Barlow Condensed](assets/BarlowCondensed-OFL.txt) under the SIL Open Font License 1.1.
 
 </details>
 

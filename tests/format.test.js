@@ -72,20 +72,36 @@ test('all six locales define the same interface and field help',()=>{
   }
   assert.doesNotMatch(JSON.stringify(locales.ar),/\{all\}|1,809 س |لمستوى 35/);
 });
-test('the published CSS uses only verified, licensed Google Fonts files',()=>{
-  const known = {PlexRegular:'e779068718b9801b809605b2bf3067121cce524c',PlexBold:'211ff62d8d1778bff69a1b3a906b2ad1686564bc',Kufi:'9bb606f2ba004955109ea00a883cc23959b8d8e2',BarlowCondensed:'9e480f467d703009e3abfce290b2ec2b7d24e188'};
+test('bundled fonts have verified files and licenses',()=>{
+  const known = {PlexRegular:'e779068718b9801b809605b2bf3067121cce524c',PlexBold:'211ff62d8d1778bff69a1b3a906b2ad1686564bc',Kufi:'9bb606f2ba004955109ea00a883cc23959b8d8e2',BarlowCondensed:'9e480f467d703009e3abfce290b2ec2b7d24e188',NotoSansArabic:'c80ecec81070a912b111f3915e4f53981e8fe319'};
   const css=read('style.css');
-  assert.doesNotMatch([css,read('index.html'),read('app.js'),read('assets/lvl-cs2.svg')].join('\n'),/thmanyah|ثمانية|\.woff2?/i);
-  const fonts=[...css.matchAll(/url\("assets\/(\w+)\.ttf"\)/g)].map(m=>m[1]);
-  assert.deepEqual(fonts,Object.keys(known));
-  assert.equal((css.match(/@font-face/g)||[]).length,Object.keys(known).length);
-  for(const font of fonts) {
-    const b=fs.readFileSync(path.join(__dirname,'../assets',font+'.ttf'));
+  const sources=[css,read('index.html'),read('app.js'),read('assets/lvl-cs2.svg')].join('\n');
+  assert.doesNotMatch(sources,/thmanyah|ثمانية/i);
+  assert.deepEqual(sources.match(/[\w/-]+\.woff2?/gi),['assets/NotoSansArabic.woff2']);
+  const fonts=[...css.matchAll(/url\("assets\/(\w+)\.(ttf|woff2)"\)/g)];
+  assert.deepEqual(fonts.map(m=>m[1]),Object.keys(known));
+  assert.equal((css.match(/@font-face/g)||[]).length,fonts.length+2);
+  for(const [,font,ext] of fonts) {
+    const b=fs.readFileSync(path.join(__dirname,'../assets',font+'.'+ext));
     const sha=createHash('sha1').update('blob '+b.length+'\x00').update(b).digest('hex');
     assert.equal(sha,known[font]);
     assert.match(read('assets/'+(font.startsWith('Plex')?'Plex':font)+'-OFL.txt'),/SIL Open Font License, Version 1.1/);
   }
 });
+test('Arabic uses local Calibri and falls back to the bundled Noto Sans Arabic',()=>{
+  const css=read('style.css');
+  const faces=css.match(/@font-face\s*\{[^}]*\}/g).filter(f=>f.includes('font-family:LVLCalibri'));
+  assert.equal(faces.length,2);
+  assert.match(faces[0],/src:local\("Calibri"\).*font-weight:400/);
+  assert.match(faces[1],/src:local\("Calibri Bold"\).*font-weight:700/);
+  for(const face of faces){
+    assert.doesNotMatch(face,/url\s*\(/i);
+    assert.match(face,/unicode-range:U\+0600-06FF/);
+  }
+  assert.match(css,/:root\[lang=ar\]\{\s*--arabic-ui:LVLCalibri,"Noto Sans Arabic"/);
+  assert.ok(!fs.readdirSync(path.join(__dirname,'../assets')).some(f=>/^calibri/i.test(f)));
+});
+
 test('duration groups keep hours before minutes and isolate the digits in each script',()=>{
   const groups = (value,lang)=>Array.from(durationHTML(value,lang).matchAll(
     /class="measure" dir="(\w+)"><bdi dir="ltr">([\d,]+)<\/bdi> <span>([^<]+)<\/span>/g),m=>m.slice(1));

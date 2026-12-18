@@ -9,7 +9,8 @@ const dataURL = (file, type) => 'data:' + type + ';base64,' +
 // The hosted policy allows only external scripts. This standalone copy embeds them.
 let html = read('index.html').replace(/  <meta http-equiv="Content-Security-Policy"[^>]+>\s*/, '')
   .replace(/\?v=[\d.]+(?=")/g,'').replaceAll(/<link rel="preload"[^>]+>\s*/g, '');
-const css = read('style.css').replaceAll(/assets\/[\w-]+\.ttf/g, file => dataURL(file, 'font/ttf'));
+const css = read('style.css').replaceAll(/assets\/[\w-]+\.(ttf|woff2)/g,
+  (file, format) => dataURL(file, 'font/' + format));
 html = html.replace('<link rel="stylesheet" href="style.css">', () => '<style>' + css + '</style>')
   .replaceAll(/(?<=")assets\/[\w-]+\.jpg/g, file => dataURL(file, 'image/jpeg'))
   .replaceAll(/assets\/[\w-]+\.png/g, file => dataURL(file, 'image/png'));
@@ -25,7 +26,7 @@ html = html.replaceAll(/<script defer src="([^"]+)"><\/script>/g, (_, file) => {
 });
 const current=JSON.stringify(JSON.parse(read('mission.json'))).replaceAll('<','\\u003c');
 const seed='<script>globalThis.MedalMissionPreview='+current+';</script>';
-const licenses = ['Plex', 'Kufi', 'BarlowCondensed'].map(font =>
+const licenses = ['Plex', 'Kufi', 'BarlowCondensed', 'NotoSansArabic'].map(font =>
   '<script type="text/plain" data-license="' + font + '">' + read('assets/' + font + '-OFL.txt') + '</script>');
 html = html.replace('</body>', () => [...licenses, seed, ...scripts, '</body>'].join('\n'));
 if (scripts.length !== 9 || /(?:href|src)="assets\/|url\(["']?assets\/|thmanyah/i.test(html)) throw new Error('Incomplete offline build');
