@@ -8,10 +8,10 @@
   const enNumbers = new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
   const trNumbers = new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2});
   const ruNumbers = new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
-  const numbers = {en:enNumbers,tr:trNumbers,ru:ruNumbers,es:new Intl.NumberFormat('es-ES', {useGrouping:'always',maximumFractionDigits:2}),'pt-BR':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2})};
+  const numbers = {de:new Intl.NumberFormat("de-DE",{maximumFractionDigits:2}),pl:new Intl.NumberFormat("pl-PL",{maximumFractionDigits:2}),en:enNumbers,tr:trNumbers,ru:ruNumbers,es:new Intl.NumberFormat('es-ES', {useGrouping:'always',maximumFractionDigits:2}),'pt-BR':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2})};
   const number = (n,lang) => (numbers[lang]||enNumbers).format(n);
   // The ordinary quantity formatter rounds to two decimals and would lose precision.
-  const multiplier = (n,lang) => String(n).replace('.', ['tr','es','ru','pt-BR'].includes(lang) ? ',' : '.') + '×';
+  const multiplier = (n,lang) => String(n).replace('.', ['tr','es','ru','pt-BR','de','pl'].includes(lang) ? ',' : '.') + '×';
   const ruPlural = new Intl.PluralRules('ru-RU');
   const ruForms = { day:{one:'день',few:'дня',many:'дней',other:'дня'}, match:{one:'матч',few:'матча',many:'матчей',other:'матча'} };
   const russianCount = (n,unit) => number(n,'ru')+' '+ruForms[unit][ruPlural.select(n)];

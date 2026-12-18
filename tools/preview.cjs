@@ -29,6 +29,14 @@ const seed='<script>globalThis.MedalMissionPreview='+current+';</script>';
 const licenses = ['Plex', 'Kufi', 'BarlowCondensed', 'NotoSansArabic'].map(font =>
   '<script type="text/plain" data-license="' + font + '">' + read('assets/' + font + '-OFL.txt') + '</script>');
 html = html.replace('</body>', () => [...licenses, seed, ...scripts, '</body>'].join('\n'));
-if (scripts.length !== 9 || /(?:href|src)="assets\/|url\(["']?assets\/|thmanyah/i.test(html)) throw new Error('Incomplete offline build');
+if (scripts.length !== 10 || /(?:href|src)="assets\/|url\(["']?assets\/|thmanyah/i.test(html)) throw new Error('Incomplete offline build');
+
+const {createHash}=require('node:crypto');
+// Sandbox this file preview from other copies opened in the same browser.
+html=html.replaceAll("cs2.plan.","review.cs2.plan.").replaceAll("medal.2026.","review.medal.2026.");
+const hashes=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g),m=>
+  "'sha256-"+createHash('sha256').update(m[1].replace(/\r\n?/g,'\n')).digest('base64')+"'");
+const policy="default-src 'none'; script-src "+hashes.join(" ")+"; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+html=html.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'">');
 fs.writeFileSync(path.join(root,'LVL-CS2-preview.html'), html, 'utf8');
 console.log('LVL-CS2-preview.html', Buffer.byteLength(html), 'bytes');

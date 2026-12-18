@@ -71,7 +71,7 @@
       mode:s.mode,modes,custom:s.custom,isXP:s.isXP,period:s.period,log:s.log.map(cleanEntry)};
   }
   function cleanPreferences(p) {
-    assert(object(p) && ['ar','en','tr','ru','es','pt-BR'].includes(p.lang) && ['light','dark'].includes(p.theme) && typeof p.sound==='boolean');
+    assert(object(p) && ['ar','en','tr','ru','es','pt-BR','pl','de'].includes(p.lang) && ['light','dark'].includes(p.theme) && typeof p.sound==='boolean');
     return {lang:p.lang,theme:p.theme,sound:p.sound};
   }
   function create(profile,preferences,now=Date.now()) {

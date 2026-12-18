@@ -216,6 +216,78 @@ const words={
     "matches": "Partidas",
     "need": "XP necessário em partidas",
     "bad": "Confira o campo destacado para continuar."
+  },
+  "de": {
+    "full": "Vollständiger Rechner",
+    "title": "Plane deine Dienstmedaille",
+    "lead": "Wähle Medaille und Termin für deinen täglichen Zeitbedarf.",
+    "q1": "Auf welcher Stufe bist du?",
+    "level": "CS2-Stufe",
+    "owned": "Aktuelle Medaille",
+    "xp": "Aktuelle XP (0–4.999)",
+    "medalHint": "Wähle eine Medaille zur Vorschau",
+    "pink": "Rosa erfordert viel Zeit. Lass deinen Plan berechnen.",
+    "red": "Rot ist die höchste Stufe. Prüfe, ob deine Zeit ausreicht.",
+    "q2": "Welche Medaille ist dein Ziel?",
+    "q3": "Wann möchtest du spielen?",
+    "start": "Startdatum",
+    "today": "Heute starten",
+    "badDate": "Das Ende darf nicht vor dem Start liegen.",
+    "badTarget": "Wähle eine Zielmedaille.",
+    "date": "Zieldatum",
+    "advanced": "Spieloptionen",
+    "rounds": "Ø gewonnene Runden pro Spiel",
+    "score": "Ø Punkte pro Spiel",
+    "armsLevel": "Ø Stufe bei Spielende",
+    "matchLength": "Ø Spieldauer in Minuten",
+    "mode": "Spielmodus",
+    "result": "Dein Tagesplan",
+    "details": "Details anzeigen",
+    "calc": "Plan berechnen",
+    "daily": "Etwa {time} pro Tag",
+    "impossible": "Für dieses Ziel fehlt die Zeit",
+    "short": "Wähle einen späteren Termin oder eine niedrigere Medaille.",
+    "note": "{mode} vom {start} bis {date}.",
+    "time": "Gesamte Spielzeit",
+    "matches": "Spiele",
+    "need": "Benötigte Spiel-XP",
+    "bad": "Prüfe das markierte Feld."
+  },
+  "pl": {
+    "full": "Pełny kalkulator",
+    "title": "Zaplanuj medal za służbę",
+    "lead": "Wybierz medal i termin, aby poznać potrzebny czas gry dziennie.",
+    "q1": "Jaki masz poziom?",
+    "level": "Poziom w CS2",
+    "owned": "Obecny medal",
+    "xp": "Obecne XP (0–4999)",
+    "medalHint": "Wybierz medal, aby go zobaczyć",
+    "pink": "Różowy medal wymaga dużo czasu. Oblicz plan.",
+    "red": "Czerwony to najwyższy medal. Sprawdź, czy zdążysz.",
+    "q2": "Jaki medal chcesz zdobyć?",
+    "q3": "Kiedy chcesz grać?",
+    "start": "Data rozpoczęcia",
+    "today": "Zacznij dziś",
+    "badDate": "Koniec nie może być przed początkiem.",
+    "badTarget": "Wybierz docelowy medal.",
+    "date": "Termin",
+    "advanced": "Opcje gry",
+    "rounds": "Średnia wygranych rund na mecz",
+    "score": "Średni wynik na mecz",
+    "armsLevel": "Średni poziom na koniec meczu",
+    "matchLength": "Średni czas meczu w minutach",
+    "mode": "Tryb gry",
+    "result": "Twój plan dzienny",
+    "details": "Pokaż szczegóły",
+    "calc": "Oblicz plan",
+    "daily": "Około {time} dziennie",
+    "impossible": "Za mało czasu na ten cel",
+    "short": "Wybierz późniejszy termin lub niższy medal.",
+    "note": "Tryb {mode} od {start} do {date}.",
+    "time": "Łączny czas gry",
+    "matches": "Mecze",
+    "need": "Potrzebne XP z meczów",
+    "bad": "Sprawdź zaznaczone pole."
   }
 };
 const $=id=>document.getElementById(id);
@@ -276,6 +348,7 @@ function modeInputs(reset=false){
   p.min=m.key==='deathmatch'?5:1;p.max=m.max;
   set('g-performance-label',text(m.type));
   if(reset||uninitialized){p.value=m.value;length.value=m.minutes;}
+  MedalInsights.presets(m,p,lang());
 }
 function render() {
   // Preserve the order of all components. Only text runs follow the reading direction.
@@ -340,6 +413,8 @@ function result(focus=true) {
   }));
   form.hidden=true;$('g-full').hidden=true;
   $('g-result').hidden=false;
+  MedalInsights.render($('simplePulse'),c.calendar,c.plan,c.state.target,lang());
+  medalPlanner.hints();
   if(focus){window.scrollTo({top:0,behavior:'instant'});$('g-daily').focus({preventScroll:true});}
 }
 $('g-owned').onchange=targets;

@@ -257,10 +257,12 @@ const medalPlanner = (() => {
     text('weekMax','/ '+fmt(MAX_WEEK_XP)+' XP');
     text('levelMax','/ '+fmt(MedalCalc.LEVEL));
     $('language').value = lang;
-    $('language').setAttribute('aria-label',({ar:'اللغة',en:'Language',es:'Idioma','pt-BR':'Idioma',tr:'Dil',ru:'Язык'})[lang]);
+    $('language').setAttribute('aria-label',({ar:'اللغة',en:'Language',es:'Idioma','pt-BR':'Idioma',tr:'Dil',ru:'Язык',de:'Sprache',pl:'Język'})[lang]);
     $('guideLink').href = 'https://github.com/MrM7md30/CS2-Medal-Calculator/blob/main/' +
       (lang==='ar' ? 'README_AR.md' : 'README.md');
     text('langText', $('language').selectedOptions[0].textContent);
+    $('langText').dataset.short=lang==='pt-BR'?'PT':lang.toUpperCase();
+    $('language').title=$('language').selectedOptions[0].textContent;
     all('[data-t]').forEach(el => { el.textContent = t[el.dataset.t]; });
     all('[data-label]').forEach(el => el.setAttribute('aria-label', t[el.dataset.label]));
     $('help').setAttribute('aria-label', t.help);
@@ -406,6 +408,7 @@ const medalPlanner = (() => {
     text('colCount', isXP || period === 'total' ? t.matches : period === 'week' ? t.countWeek : t.countDay);
     text('tip', isXP ? t.xpTip : period === 'total' ? t.tip : t.periods);
     if (message) {
+      $('fullPulse').replaceChildren();
       hints();
       text('missionSum', '');
       $('openingWeekHint').hidden=true;
@@ -467,6 +470,7 @@ const medalPlanner = (() => {
   function renderPlan() {
     const r = selected();
     forecast(r);
+    MedalInsights.render($('fullPulse'),cal,r,isXP ? Math.max(current+1,r.medals) : target,lang,isXP ? readState().minutes : null);
     const hours = stat('clock','hoursSum', duration(r.minutes));
     $('stats').classList.toggle('unreachable',r.impossible);
     $('stats').innerHTML = isXP
@@ -485,7 +489,7 @@ const medalPlanner = (() => {
       segment('before', t.beforeReduced,before,r.matchXP-extra) +
       segment('after',t.afterReduced,after,extra) + '</div>' : '';
     const note = hasSplit ? t.splitNote : r.minutes ? t.normal : isXP ? t.noPlay : t.ready;
-    const days = lang==='ar' ? MedalFormat.arabicCount(cal.days,'day') : lang==='ru' ? MedalFormat.russianCount(cal.days,'day') : fmt(cal.days)+' '+(cal.days===1?({en:'day',es:'día','pt-BR':'dia'}[lang]||t.daysUnit):t.daysUnit);
+    const days = lang==='ar' ? MedalFormat.arabicCount(cal.days,'day') : lang==='ru' ? MedalFormat.russianCount(cal.days,'day') : fmt(cal.days)+' '+(cal.days===1?({de:'Tag',pl:'dzień',en:'day',es:'día','pt-BR':'dia'}[lang]||t.daysUnit):t.daysUnit);
     const legend = r.bands.map((b,i) => {
       const bandTime = duration(b.minutes);
       return `<div class="band" data-stage="${i}"><bdi dir="ltr">${rateText(b.rate)}</bdi><span>${bandTime}</span></div>`;
@@ -966,7 +970,7 @@ const medalPlanner = (() => {
         <p>${t.checkProfile}</p>
         ${line(t.level, '<bdi dir="ltr">'+before.level+' · '+fmt(before.xp)+' / '+fmt(MedalCalc.LEVEL)+' XP</bdi>')}
         ${line(t.weekXP, '<bdi dir="ltr">'+fmt(before.weekXP)+' XP · '+rateText(startRate)+'</bdi>')}
-        ${until ? line(t.toLimit, '<bdi dir="ltr">'+fmt(until)+' XP</bdi>') : line(lang==='ru'?t.overLabel:'XP Overload',lang==='tr'?'%17,5':['ru','es','pt-BR'].includes(lang)?'17,5%':'17.5%')}
+        ${until ? line(t.toLimit, '<bdi dir="ltr">'+fmt(until)+' XP</bdi>') : line(lang==='ru'?t.overLabel:'XP Overload',lang==='tr'?'%17,5':['ru','es','pt-BR','de','pl'].includes(lang)?'17,5%':'17.5%')}
         ${line(t.nextReset, '<bdi>'+resetAt+'</bdi>')}
       </div>
       <label class="field"><span>${t.mode}</span><select class="input" id="played" dir="ltr">${options}</select></label>
@@ -1176,7 +1180,7 @@ const medalPlanner = (() => {
     const raw = event.clipboardData?.getData('text')?.trim();
     if (!raw) return;
     const digits = normalizeDigits(raw).replace(/[\u2066-\u2069]/g,'').trim().replace(/\s*XP$/i,'');
-    if (digits.includes('.') && !['es','pt-BR','tr'].includes(lang)) return;
+    if (digits.includes('.') && !['es','pt-BR','tr','de','pl'].includes(lang)) return;
     if (!/^(?:\d+|\d{1,3}(?:[,٬\s.]\d{3})+)$/.test(digits)) return;
     event.preventDefault();
     $('weekXP').value = digits.replace(/[,٬\s.]/g,'');
@@ -1247,6 +1251,7 @@ const medalPlanner = (() => {
   resumeClock();
   // Both views use a single profile. Only transfer fields that the guide edits.
   return {
+    modal, supportProject, hints,
     dateMenus,
     forecastWeekXP,
     state(){
