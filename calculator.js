@@ -64,6 +64,17 @@
     if (now < instant(day)) day -= 7;
     return { id: toISO(day), next: instant(day+7) };
   }
+  function weekOf(date) {
+    if (!seasons.validDate(date)) return null;
+    const first = isoDay(date);
+    return toISO(first - (new Date(first * DAY).getUTCDay() + 4) % 7);
+  }
+  // Date-only plans use a Wednesday boundary. For today, respect the live
+  // reset instant even when the local date and the weekly date differ.
+  function planWeekXP(start, amount, balanceWeek, liveDate) {
+    const week = weekOf(start);
+    return week && (start === liveDate || week === balanceWeek) ? weekBalance(amount) : 0;
+  }
   function weeklyProgress(amount) {
     const xp = Number.isSafeInteger(Math.floor(Number(amount))) ? Math.max(0, Math.floor(Number(amount))) : 0;
     const stage = STAGES.filter(end => xp >= end).length;
@@ -263,7 +274,7 @@
     return dates;
   }
 
-  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, fromBase, toBase, calendar, estimate, forecastRank, leadingModes, milestones, weekCount };
+  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, weekOf, planWeekXP, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, fromBase, toBase, calendar, estimate, forecastRank, leadingModes, milestones, weekCount };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MedalCalc = api;
 })(globalThis);

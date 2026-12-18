@@ -27,7 +27,7 @@ Say you have **Blue**, want **Purple**, and have 16 days left. Open **Medal calc
 | 1 · Your level and target | 2 · Your weekly bonus |
 | --- | --- |
 | ![Blue selected as the current medal, Purple as the target, level 36 with 1,250 XP, and dates December 16–31](docs/images/settings.jpg) | ![Weekly match XP at 5,800 and three estimated mission rewards of 876 XP each](docs/images/weekly.jpg) |
-| Enter the level and XP shown on your CS2 profile bar. Here the player is at level **36** with **1,250 XP** toward the next level. Both dates count. | Enter the XP awarded for matches since the weekly reset, including bonuses. Leave out mission rewards. This field sets your multiplier. It never adds that XP to your level a second time. |
+| Enter the level and XP shown on your CS2 profile bar. Here the player is at level **36** with **1,250 XP** toward the next level. Both dates count. | Enter the XP awarded for matches since the weekly reset, including bonuses. Leave out mission rewards. This field sets your multiplier. It never adds that XP to your level a second time. A plan starting in a different week uses a fresh 4× multiplier and keeps your saved match XP intact. |
 
 ### Read your play plan
 

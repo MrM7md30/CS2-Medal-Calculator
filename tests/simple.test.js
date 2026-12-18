@@ -9,6 +9,51 @@ const competitive=C.MODES.find(m=>m.key==='competitive');
 const profile={level:1,xp:0,current:0,target:1,weekXP:0,
   start:'2027-01-01',end:'2027-12-31',missions:true,reward:C.AVERAGE};
 function plan(extra={}){return C.estimate(C.calendar({...profile,...extra}),competitive)}
+test('a later plan starts with a fresh bonus without losing the saved balance',()=>{
+  const active='2026-12-16', live='2026-12-18';
+  const player={...profile,level:39,xp:4000,weekXP:11166,missions:false};
+  const forecast=(start,end)=>{
+    const weekXP=C.planWeekXP(start,player.weekXP,active,live);
+    return C.calendar({...player,start,end,weekXP});
+  };
+  const current=forecast('2026-12-18','2026-12-22');
+  const next=forecast('2026-12-24','2026-12-29');
+  assert.equal(current.missing,1000);
+  assert.equal(C.estimate(current,competitive).count,20);
+  assert.equal(C.estimate(next,competitive).count,1);
+  assert.equal(C.estimate(next,competitive).minutes,32);
+  // Six 300 base XP matches exhaust 1,125 at 4x and leave 675 at 2x.
+  assert.equal(C.estimate(next,competitive,32).earned,1125*4+675*2);
+  assert.equal(forecast('2026-12-22','2026-12-29').weeks[0].used,11166);
+  assert.equal(forecast('2026-12-22','2026-12-29').weeks[1].used,0);
+  assert.equal(player.weekXP,11166);
+});
+test('the local day follows the live reset across midnight in winter and summer',()=>{
+  for(const [reset,previous,current] of [
+    ['2026-12-23T02:00:00Z','2026-12-16','2026-12-23'],
+    ['2027-06-09T01:00:00Z','2027-06-02','2027-06-09']
+  ]){
+    const before=C.matchWeek(Date.parse(reset)-1).id;
+    const after=C.matchWeek(Date.parse(reset)).id;
+    assert.equal(before,previous);
+    assert.equal(after,current);
+    assert.equal(C.planWeekXP(current,11166,before,current),11166);
+    assert.equal(C.planWeekXP(current,11166,before,null),0);
+    assert.equal(C.planWeekXP(current,0,after,current),0);
+    assert.equal(C.planWeekXP(previous,500,after,current),0);
+    assert.equal(C.planWeekXP(current,500,after,current),500);
+  }
+  // In the Americas the weekly reset can already have occurred on Tuesday.
+  assert.equal(C.planWeekXP('2026-12-22',3200,'2026-12-23','2026-12-22'),3200);
+});
+test('a projected season opens on the right week at the year boundary',()=>{
+  const week=C.weekOf('2027-01-01');
+  assert.equal(week,'2026-12-30');
+  assert.equal(C.planWeekXP('2027-01-05',3120,week,null),3120);
+  assert.equal(C.planWeekXP('2027-01-06',3120,week,null),0);
+  assert.equal(C.planWeekXP('2027-01-01',99999,week,null),25000);
+  assert.equal(C.planWeekXP('2027-02-29',3120,week,null),0);
+});
 test('missions change whole matches and minutes, never weekly bonus tier',()=>{
   const on=plan(), off=plan({missions:false});
   assert.ok(on.minutes<off.minutes);
