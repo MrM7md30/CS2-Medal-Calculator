@@ -23,15 +23,15 @@
   <link rel="icon" href="assets/lvl-cs2.svg">
   <link rel="preload" href="assets/PlexRegular.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="style.css?v=2.1.2.1">
-  <script defer src="season.js?v=2.1.2"></script>
-  <script defer src="calculator.js?v=2.1.2"></script>
-  <script defer src="art.js?v=2.1.2"></script>
-  <script defer src="languages.js?v=2.1.2"></script>
-  <script defer src="format.js?v=2.1.2"></script>
-  <script defer src="weekly.js?v=2.1.2"></script>
-  <script defer src="backup.js?v=2.1.2"></script>
-  <script defer src="app.js?v=2.1.2"></script>
-  <script defer src="guide.js?v=2.1.2"></script>
+  <script defer src="season.js?v=2.1.2.2"></script>
+  <script defer src="calculator.js?v=2.1.2.2"></script>
+  <script defer src="art.js?v=2.1.2.2"></script>
+  <script defer src="languages.js?v=2.1.2.2"></script>
+  <script defer src="format.js?v=2.1.2.2"></script>
+  <script defer src="weekly.js?v=2.1.2.2"></script>
+  <script defer src="backup.js?v=2.1.2.2"></script>
+  <script defer src="app.js?v=2.1.2.2"></script>
+  <script defer src="guide.js?v=2.1.2.2"></script>
 </head>
 <body>
 <header class="topbar">
@@ -159,6 +159,7 @@
       <p class="guided-lede" id="g-note"></p>
       <p class="game-total" id="g-games-total"></p>
       <p id="g-applied" class="mission-credit"></p>
+      <p id="g-week-hint" class="small-note mission-override" data-t="openingWeekHint" hidden></p>
       <details class="guide-optional" id="g-result-details"><summary dir="ltr"><span data-g="details"></span></summary>
         <dl id="g-breakdown"></dl>
       </details>
@@ -282,8 +283,9 @@
         <div class="weekly-input">
           <div class="field">
             <div class="label"><span class="caption"><label for="weekXP" data-t="weekXP"></label><button class="ask" type="button" data-hint="weekXP">?</button></span><output id="currentRate" dir="ltr"></output></div>
-            <div class="input" dir="ltr"><input type="text" inputmode="numeric" autocomplete="off" id="weekXP" value="0" pattern="[0-9]{1,5}" placeholder="0" aria-describedby="weekHint limitText"><span class="suffix" id="weekMax">/ 25,000 XP</span></div>
+            <div class="input" dir="ltr"><input type="text" inputmode="numeric" autocomplete="off" id="weekXP" value="0" pattern="[0-9]{1,5}" placeholder="0" aria-describedby="weekHint openingWeekHint limitText"><span class="suffix" id="weekMax">/ 25,000 XP</span></div>
             <small id="weekHint" data-t="weekHint"></small>
+            <small id="openingWeekHint" class="small-note mission-override" role="status" data-t="openingWeekHint" hidden></small>
             <div id="overloadLine" hidden><span data-t="overLabel"></span><b id="overloadCount" dir="ltr"></b></div>
             <div class="limit-hint" id="weekLimit"><i data-icon="bolt"></i><span id="limitText"></span></div>
           </div>

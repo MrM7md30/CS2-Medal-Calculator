@@ -331,6 +331,7 @@ function result(focus=true) {
   const formatDate=v=>f.format(Date.parse(v+'T00:00:00Z')).replaceAll(' ','\u00a0');
   set('g-daily',!c.calendar.missing?t.ready:c.plan.impossible?text('impossible'):replace(text('daily'),{time:duration(c.plan.minutes/c.calendar.days)}));
   $('g-note').hidden=$('g-applied').hidden=!c.calendar.missing;
+  $('g-week-hint').hidden=!c.differentWeek || !c.calendar.missing;
   set('g-note',c.plan.impossible?text('short'):replace(text('note'),{start:formatDate(c.state.start),date:formatDate(c.state.end),mode:selected}));
   const fields=[['time',duration(c.plan.minutes)],['matches',MedalFormat.number(c.plan.count,lang())],
     ['need',MedalFormat.number(c.plan.needed,lang())+' XP']];
@@ -402,11 +403,12 @@ function calculate(){
   }
   const mode={...gameMode(),value:Number($('g-performance').value),minutes:Number($('g-length').value)};
   const reward=$('g-reward').valueAsNumber;
+  const balance=medalPlanner.state().weekXP;
   const state={start:startEl.value,end:endEl.value,level:+$('g-level').value,xp:+$('g-xp').value,current:+$('g-owned').value,
-    target:+target.value,weekXP:medalPlanner.state().weekXP,missions:$('g-missions').checked,
+    target:+target.value,weekXP:medalPlanner.forecastWeekXP(startEl.value,balance),missions:$('g-missions').checked,
     reward:Number.isInteger(reward) && reward>=0 && reward<=5000 ? reward : MedalCalc.AVERAGE};
   const calendar=MedalCalc.calendar(state);
-  calc={state,calendar,plan:MedalCalc.estimate(calendar,mode)};
+  calc={state,calendar,plan:MedalCalc.estimate(calendar,mode),differentWeek:state.weekXP!==balance};
   $('g-result-details').open=false;
   return true;
 }

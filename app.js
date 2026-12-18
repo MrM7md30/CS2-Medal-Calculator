@@ -3,7 +3,7 @@
 const medalPlanner = (() => {
   const $ = id => document.getElementById(id);
   const all = selector => [...document.querySelectorAll(selector)];
-  const { MODES, AVERAGE, MAX_WEEK_XP, weekBalance, baseXP, calendar, estimate, milestones } = MedalCalc;
+  const { MODES, AVERAGE, MAX_WEEK_XP, weekBalance, weekOf, baseXP, calendar, estimate, milestones } = MedalCalc;
   const fmt = n => MedalFormat.number(n,lang);
   const text = (id, value) => { $(id).textContent = value; };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -408,9 +408,12 @@ const medalPlanner = (() => {
     if (message) {
       hints();
       text('missionSum', '');
+      $('openingWeekHint').hidden=true;
       return;
     }
-    cal = calendar(state);
+    const openingXP = forecastWeekXP(state.start,state.weekXP);
+    $('openingWeekHint').hidden=openingXP===state.weekXP;
+    cal = calendar({...state,weekXP:openingXP});
     if (!isXP && period === 'week' && cal.days < 7) text('tip',t.partial);
     results = modes.filter(m => m.type !== 'hourly' || $('custom').checked)
       .map(mode => estimate(cal, mode, isXP ? state.minutes : null));
@@ -681,11 +684,6 @@ const medalPlanner = (() => {
   }
 
   // Keep progress in this browser. The weekly counter expires at the next Wednesday.
-  function weekOf(date) {
-    const d = new Date(date + 'T00:00:00Z');
-    d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 4) % 7);
-    return d.toISOString().slice(0,10);
-  }
   function refreshDay() {
     const now = localDay();
     const latest = MedalCalc.matchWeek();
@@ -729,6 +727,10 @@ const medalPlanner = (() => {
     if (today < season.first) return weekOf(season.first);
     if (today > season.last) return savedWeek || weekOf(season.last);
     return activeWeek.id;
+  }
+  function forecastWeekXP(date,amount) {
+    const liveDate=today>=season.first && today<=season.last ? today : null;
+    return MedalCalc.planWeekXP(date,amount,profileWeek(),liveDate);
   }
   function profile() {
     const s=readState();
@@ -1246,6 +1248,7 @@ const medalPlanner = (() => {
   // Both views use a single profile. Only transfer fields that the guide edits.
   return {
     dateMenus,
+    forecastWeekXP,
     state(){
       refreshDay();flushBalance();
       return {...readState(),weekXP:weekBalance(+$('weekXP').value),mode:preferredMode,modes:modes.map(m=>({...m}))};
