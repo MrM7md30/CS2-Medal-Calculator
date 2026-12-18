@@ -17,7 +17,7 @@
   const query = new URLSearchParams(location.search);
   const landing = new URL('https://lvlcs2.com/');
   const source = query.get('utm_source');
-  if (['steam', 'discord', 'x', 'twitter'].includes(source)) {
+  if (['steam', 'discord', 'x', 'twitter', 'youtube'].includes(source)) {
     landing.searchParams.set('utm_source', source);
     if (query.get('utm_medium') === 'social') landing.searchParams.set('utm_medium', 'social');
     if (query.get('utm_campaign') === 'launch_2027') landing.searchParams.set('utm_campaign', 'launch_2027');
@@ -88,6 +88,7 @@
   allow.onclick = () => choose('allow');
   decline.onclick = () => choose('decline');
   window.addEventListener('storage', event => {
+    if (event.storageArea && event.storageArea !== localStorage) return;
     if (event.key === key || event.key === null) apply(event.newValue);
   });
   let saved;

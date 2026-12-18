@@ -1,5 +1,11 @@
 # LVL CS2 release notes
 
+## 2.4.0 · 2026-12-18
+
+- Offer optional Google Analytics on lvlcs2.com in all eight languages. Declining or changing your choice leaves your saved progress intact.
+- Measure launch traffic from Steam, Discord, X and YouTube without forwarding calculator fields, arbitrary query parameters or match history.
+- Add the public Search Console verification tag for the main site.
+
 ## 2.3.0 · 2026-12-18
 
 - Save valid Simple Mode edits automatically and synchronize plans and match history across tabs for the same season.

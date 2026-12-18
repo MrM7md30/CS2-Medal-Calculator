@@ -99,3 +99,23 @@ test('unrecognized campaign values are excluded even for a known source', () => 
   const config = window.dataLayer.find(args => args[0] === 'config');
   assert.equal(config[2].page_location, 'https://lvlcs2.com/?utm_source=x');
 });
+
+test('all launch links use the same campaign without transmitting calculator settings', () => {
+  for (const platform of ['steam', 'discord', 'x', 'youtube']) {
+    const campaign = 'utm_source=' + platform + '&utm_medium=social&utm_campaign=launch_2027';
+    const {analyticsAllow, window} = page({search: '?lang=ar&season=2027&' + campaign + '&level=19'});
+    analyticsAllow.onclick();
+    const config = window.dataLayer.find(args => args[0] === 'config');
+    assert.equal(config[2].page_location, 'https://lvlcs2.com/?' + campaign);
+    assert.equal(config[2].allow_google_signals, false);
+    assert.equal(config[2].allow_ad_personalization_signals, false);
+  }
+});
+
+test('untrusted sources and session storage cannot inject campaigns or grant consent', () => {
+  const {listeners, scripts, analyticsAllow, window} = page({search: '?utm_source=player&utm_campaign=launch_2027'});
+  listeners.storage({storageArea: {}, key: 'lvlcs2.analytics.' + measurementId, newValue: 'allow'});
+  assert.equal(scripts.length, 0);
+  analyticsAllow.onclick();
+  assert.equal(window.dataLayer.find(args => args[0] === 'config')[2].page_location, 'https://lvlcs2.com/');
+});
