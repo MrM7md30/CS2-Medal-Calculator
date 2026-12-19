@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 2.4.3 · 2026-12-19
+
+- Move the optional cookie choices into a compact floating card and simplify the footer.
+
 ## 2.4.2 · 2026-12-19
 
 - Make the optional analytics choice more prominent and easier to scan, with equal Allow and Decline buttons and expandable details.
