@@ -42,7 +42,8 @@
       week: profileWeek(), weekXP: s.week === profileWeek() ? C.weekBalance(s.weekXP) : 0,
       missions: s.missions !== false, reward: valid(s.reward, 0, 5000, C.AVERAGE),
       custom: s.custom === true, mode: mode?.key || 'competitive',
-      kind: s.kind === 'time' || s.isXP === true ? 'time' : 'goal',
+      // Start each visit on the medal plan, keeping the saved time budget available.
+      kind: 'goal',
       dailyMinutes: valid(s.dailyMinutes ?? s.minutes, 0, 1440, 60),
       bonusOnly: s.bonusOnly === true, period: ['week','day'].includes(s.period) ? s.period : 'total',
       modes: MedalBackup.modeSettings(MedalBackup.restoreModes(s.modes))
@@ -70,11 +71,29 @@
   const xpRate = rate => F.multiplier(rate, lang);
   const iconExtra = {
     lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/>',
-    bars:'<path d="M4 19V9h3v10zm7 0V4h3v15zm7 0v-7h3v7z"/>',
     pencil:'<path d="m4 16 12-12 4 4-12 12-5 1zM14 6l4 4"/>'
   };
   Object.assign(paths, iconExtra);
   all('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
+
+  // The standalone preview inlines this script and has no external assets.
+  if (document.currentScript?.src) {
+    const mark = $('brandAsset');
+    mark.onload = () => { mark.hidden = false; };
+    mark.src = mark.dataset.file;
+  }
+
+  const presetHints = {
+    en: {hour:'Estimate XP for one hour of play per day.', red:'Calculate daily playtime for the red medal (T6).'},
+    ar: {hour:'قدّر الخبرة التي تكسبها باللعب ساعة يوميًا.', red:'احسب وقت اللعب اليومي للميدالية الحمراء (T6).'},
+    es: {hour:'Estima los XP por jugar una hora al día.', red:'Calcula cuánto jugar al día para la medalla roja (T6).'},
+    'pt-BR': {hour:'Estime o XP por jogar uma hora por dia.', red:'Calcule quanto jogar por dia para obter a medalha vermelha (T6).'},
+    ru: {hour:'Узнай, сколько опыта получишь, играя по часу в день.', red:'Узнай, сколько играть в день для красной медали (T6).'},
+    tr: {hour:'Günde bir saat oynayarak kazanacağın XP’yi hesapla.', red:'Kırmızı madalya (T6) için gereken günlük oyun süresini hesapla.'},
+    de: {hour:'Schätze die XP für eine Stunde Spielzeit pro Tag.', red:'Berechne die tägliche Spielzeit für die rote Medaille (T6).'},
+    pl: {hour:'Oszacuj XP za godzinę gry dziennie.', red:'Oblicz, ile grać dziennie, aby zdobyć czerwony medal (T6).'}
+  };
+
   function preferredLanguage() {
     const linked = new URLSearchParams(location.search).get('lang');
     if (Object.hasOwn(labels, linked)) return linked;
@@ -148,6 +167,8 @@
       el.setAttribute('aria-label', el.querySelector('span').textContent + ' · ' + ui.soon);
     });
     document.querySelector('.presets').setAttribute('aria-label', ui.presets);
+    text('hourTip',presetHints[lang].hour);
+    text('redTip',presetHints[lang].red);
     text('subtitle',ui.subtitle.replace('{year}',year));
     $('season').value = year;
     text('seasonText',year);
@@ -281,7 +302,18 @@
     state.period = el.dataset.period;
     update();
   });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      for (const preset of all('.preset:hover, .preset:focus-within')) preset.classList.add('dismissed');
+    }
+  });
+  for (const preset of all('.preset')) {
+    const reveal = () => preset.classList.remove('dismissed');
+    preset.addEventListener('pointerenter', reveal);
+    preset.addEventListener('focusin', reveal);
+  }
   all('[data-preset]').forEach(el => el.onclick = () => {
+    el.closest('.preset').classList.add('dismissed');
     switch (el.dataset.preset) {
       case 'hour':
         state.kind = 'time';
@@ -334,7 +366,10 @@
     $('weekAmount').hidden = !state.weekXP;
     $('medalPreview').dataset.tier = state.target;
     const img = $('art');
-    if (img.getAttribute('src') !== medalImages[state.target]) img.src = medalImages[state.target];
+    if (img.getAttribute('src') !== medalImages[state.target]) {
+      img.src = medalImages[state.target];
+      $('medalShine').src = img.src;
+    }
     img.alt = year + ' · ' + medalName(state.target);
     text('previewLabel',year+' · '+tierLabel(state.target));
   }
