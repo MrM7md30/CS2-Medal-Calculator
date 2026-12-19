@@ -257,9 +257,13 @@ const medalPlanner = (() => {
     return 'en';
   }
 
+  function pageTitle() {
+    return `CS2 XP Calculator — ${year} Service Medal Calculator | LVL CS2`;
+  }
+
   function updateMetadata() {
     const descriptions = {
-      en: `Plan your ${year} CS2 Service Medal. Estimate the XP, matches and daily playtime you need to reach level 40. Compare game modes and track weekly bonuses.`,
+      en: `Free CS2 XP Calculator for the ${year} Service Medal. Estimate XP, matches, weekly bonuses and daily playtime to reach level 40 across CS2 game modes.`,
       ar: `خطّط لميدالية الخدمة في CS2 لعام ${year}. احسب الخبرة وعدد المباريات ووقت اللعب اليومي للوصول إلى المستوى 40، وقارن بين الأطوار وتابع مكافآت الأسبوع.`,
       es: `Planifica tu medalla de servicio de CS2 de ${year}. Calcula la XP, las partidas y el tiempo diario para llegar al nivel 40 y compara los modos de juego.`,
       'pt-BR': `Planeje sua medalha de serviço de ${year} no CS2. Calcule o XP, as partidas e o tempo diário para alcançar o nível 40 e compare os modos de jogo.`,
@@ -272,7 +276,7 @@ const medalPlanner = (() => {
       meta.content = descriptions[lang];
     }
     for (const meta of all('meta[property="og:title"], meta[name="twitter:title"]')) {
-      meta.content = t.title + ' ' + year;
+      meta.content = pageTitle();
     }
     // Keep the automatic landing page distinct from explicit language links.
     const explicit = new URLSearchParams(location.search).get('lang') === lang;
@@ -352,7 +356,7 @@ const medalPlanner = (() => {
     text('purpose',isXP ? t.xpDesc : t.desc);
     text('switchTab',isXP ? t.toGoal : t.toTime);
     $('table').classList.toggle('forecast',isXP);
-    document.title = (isXP ? t.xpTitle : t.title) + ' ' + year;
+    document.title = pageTitle();
     if (save) update(); else paint();
   }
 
