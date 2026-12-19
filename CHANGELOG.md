@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 2.4.2 · 2026-12-19
+
+- Make the optional analytics choice more prominent and easier to scan, with equal Allow and Decline buttons and expandable details.
+
 ## 2.4.1 · 2026-12-19
 
 - Refresh the link preview image and label the site CS2 XP Calculator in tabs, social cards, and search metadata.
