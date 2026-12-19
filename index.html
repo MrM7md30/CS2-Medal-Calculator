@@ -48,18 +48,18 @@
   <link rel="icon" type="image/png" sizes="512x512" href="assets/lvl-cs2-512.png">
   <link rel="apple-touch-icon" href="assets/lvl-cs2-512.png">
   <link rel="preload" href="assets/PlexRegular.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2.4.1">
-  <script defer src="season.js?v=2.4.1"></script>
-  <script defer src="calculator.js?v=2.4.1"></script>
-  <script defer src="art.js?v=2.4.1"></script>
-  <script defer src="languages.js?v=2.4.1"></script>
-  <script defer src="format.js?v=2.4.1"></script>
-  <script defer src="weekly.js?v=2.4.1"></script>
-  <script defer src="backup.js?v=2.4.1"></script>
-  <script defer src="insights.js?v=2.4.1"></script>
-  <script defer src="app.js?v=2.4.1"></script>
-  <script defer src="guide.js?v=2.4.1"></script>
-  <script defer src="analytics.js?v=2.4.1"></script>
+  <link rel="stylesheet" href="style.css?v=2.4.2">
+  <script defer src="season.js?v=2.4.2"></script>
+  <script defer src="calculator.js?v=2.4.2"></script>
+  <script defer src="art.js?v=2.4.2"></script>
+  <script defer src="languages.js?v=2.4.2"></script>
+  <script defer src="format.js?v=2.4.2"></script>
+  <script defer src="weekly.js?v=2.4.2"></script>
+  <script defer src="backup.js?v=2.4.2"></script>
+  <script defer src="insights.js?v=2.4.2"></script>
+  <script defer src="app.js?v=2.4.2"></script>
+  <script defer src="guide.js?v=2.4.2"></script>
+  <script defer src="analytics.js?v=2.4.2"></script>
 </head>
 <body>
 <header class="topbar">
@@ -104,11 +104,18 @@
   </div>
 </header>
 
-<aside class="wrap analytics" id="analyticsNotice" data-flow data-label="analyticsOptions" tabindex="-1" hidden>
-  <p><span data-t="analyticsNotice"></span>
-    <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" data-t="analyticsPrivacy"></a>
-  </p>
-  <div>
+<aside class="wrap analytics" id="analyticsNotice" data-flow aria-labelledby="analyticsHeading" tabindex="-1" hidden>
+  <div class="analytics-copy">
+    <h2 id="analyticsHeading" data-t="analyticsOptions"></h2>
+    <p data-t="analyticsSummary"></p>
+    <details class="analytics-details">
+      <summary><span data-t="showDetails"></span><span data-t="hideDetails"></span></summary>
+      <p><span data-t="analyticsNotice"></span>
+        <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer" data-t="analyticsPrivacy"></a>
+      </p>
+    </details>
+  </div>
+  <div class="analytics-actions">
     <button type="button" class="record" id="analyticsAllow" data-t="analyticsAllow"></button>
     <button type="button" class="record" id="analyticsDecline" data-t="analyticsDecline"></button>
   </div>
