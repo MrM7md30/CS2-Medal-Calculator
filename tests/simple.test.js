@@ -83,16 +83,16 @@ test('a stale file cannot replace or add to current weekly XP and history',()=>{
   assert.equal(B.forToday(old,today,week,{...local,week:old.week}).weekXP,0);
   assert.equal(B.forToday({...old,week},today,week,local).weekXP,7777);
 });
-test('visible mission control and primary action precede secondary details and edit',()=>{
-  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+test('classic mission control and primary action precede secondary details and edit',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'..','classic.html'),'utf8');
   assert.match(html, /id="g-missions"[^>]*role="switch"[^>]*checked[^>]*>[\s\S]+<details[^>]*id="g-mission-settings"/);
   assert.match(html,/class="primary" id="g-open"[\s\S]+class="quiet" id="g-edit"/);
   assert.match(html,/id="coffee" hidden/);
   assert.match(html,/href="mailto:info@lvlcs2.com"/);
   assert.match(html,/rel="canonical" href="https:\/\/lvlcs2.com\/"/);
 });
-test('date selectors share the season and expose only day and month in both modes',()=>{
-  const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+test('classic date selectors share the season and expose only day and month in both modes',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'..','classic.html'),'utf8');
   for(const id of ['start','end','g-start','g-date']){
     assert.ok(html.includes('<select id="'+id+'Day"'));
     assert.ok(html.includes('<select id="'+id+'Month"'));

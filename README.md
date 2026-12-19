@@ -1,5 +1,9 @@
 # LVL CS2 · Service Medal Calculator
 
+> **Panorama preview**. Open `index.html` on this branch for the live calculator. Use **Goal** for a medal target or **Time** for a daily budget. Select a mode to see its result or use the pencil to change the match assumptions. Run `node tools/preview.cjs` to build `LVL-CS2-preview.html` for offline review.
+>
+> Tracker and Showcase are reserved for later work. The guide below describes the published version, available locally as `classic.html`. The new calculator keeps its plans separate from the original match history.
+
 **[الدليل العربي المصوّر](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
 
 [![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.4.0 · Release notes](CHANGELOG.md)

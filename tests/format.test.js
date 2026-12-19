@@ -63,8 +63,8 @@ test('the second XP counter is independent of the bonus meter',()=>{
     assert.equal(weeklyProgress(n).fill+extra,n);
   }
 });
-test('all six locales define the same interface and field help',()=>{
-  const page=read('index.html');
+test('all classic locales define the same interface and field help',()=>{
+  const page=read('classic.html');
   for(const locale of Object.values(locales)){
     assert.deepEqual(Object.keys(locale).sort(),Object.keys(locales.ar).sort());
     assert.deepEqual(Object.keys(locale.hints).sort(),Object.keys(locales.ar.hints).sort());
@@ -75,7 +75,7 @@ test('all six locales define the same interface and field help',()=>{
 test('bundled fonts have verified files and licenses',()=>{
   const known = {PlexRegular:'e779068718b9801b809605b2bf3067121cce524c',PlexBold:'211ff62d8d1778bff69a1b3a906b2ad1686564bc',Kufi:'9bb606f2ba004955109ea00a883cc23959b8d8e2',BarlowCondensed:'9e480f467d703009e3abfce290b2ec2b7d24e188',NotoSansArabic:'c80ecec81070a912b111f3915e4f53981e8fe319'};
   const css=read('style.css');
-  const sources=[css,read('index.html'),read('app.js'),read('assets/lvl-cs2.svg')].join('\n');
+  const sources=[css,read('classic.html'),read('app.js'),read('assets/lvl-cs2.svg')].join('\n');
   assert.doesNotMatch(sources,/thmanyah|ثمانية/i);
   assert.deepEqual(sources.match(/[\w/-]+\.woff2?/gi),['assets/NotoSansArabic.woff2']);
   const fonts=[...css.matchAll(/url\("assets\/(\w+)\.(ttf|woff2)"\)/g)];
@@ -120,8 +120,8 @@ test('sub-minute values remain plain text in every language',()=>{
     assert.equal(durationHTML(0.25,lang),`<span dir="${dir}">${label}</span>`);
   }
 });
-test('an Arabic heading reads from the title to the year inside the fixed frame',()=>{
-  assert.match(read('index.html'),/<h1 data-flow dir="rtl"><span id="heroTitle"><\/span> <em id="seasonYear" dir="ltr"><\/em><\/h1>/);
+test('the classic Arabic heading reads from the title to the year inside the fixed frame',()=>{
+  assert.match(read('classic.html'),/<h1 data-flow dir="rtl"><span id="heroTitle"><\/span> <em id="seasonYear" dir="ltr"><\/em><\/h1>/);
   assert.match(read('app.js'),/document\.title = pageTitle\(\)/);
   assert.match(read('style.css'),/\.duration\[dir=rtl\],\.measure\[dir=rtl\]\{direction:rtl\}/);
 });
@@ -133,8 +133,8 @@ test('Turkish XP totals and time values agree with the hints',()=>{
   assert.equal(number(3.5,'tr'),'3,5');
   assert.equal(duration(60000,'tr'),'1.000 sa');
 });
-test('local assets and external links have consistent browser settings',()=>{
-  const page=read('index.html');
+test('classic assets and external links have consistent browser settings',()=>{
+  const page=read('classic.html');
   assert.match(page,/script-src 'self'/);
   for(const [,attrs] of page.matchAll(/<a\s+([^>]+)>/g)){
     if(attrs.includes('target="_blank"'))assert.match(attrs,/rel="noopener noreferrer"/);
@@ -147,48 +147,50 @@ test('local assets and external links have consistent browser settings',()=>{
   }
 });
 
-test('the brand uses the same paths on the site and in its standalone SVG',()=>{
-  const page=read('index.html'), logo=read('assets/lvl-cs2.svg');
-  const paths=svg=>Array.from(svg.matchAll(/<path [^>]*?d="([^"]+)"/g),m=>m[1]);
-  const brand=page.match(/<a class="brand"[\s\S]*?<\/a>/)[0];
-  assert.equal(paths(brand).length,5);
-  assert.deepEqual(paths(brand),paths(logo));
-  assert.doesNotMatch(logo,/<text|@font-face|href=/i);
-  assert.match(page,/<title>CS2 XP Calculator — 2027 Service Medal Calculator \| LVL CS2<\/title>/);
-});
-
-test('shared language takes precedence over saved and browser languages, then falls back to English',()=>{
-  const app = read('app.js');
-  const source = app.slice(app.indexOf('function preferredLanguage('),app.indexOf('function updateMetadata('));
-  const language = (search,saved,languages)=>vm.runInNewContext(source+';preferredLanguage()', {
-    URLSearchParams, labels:locales, location:{search}, navigator:{languages},
-    localStorage:{getItem:key=>key==='medal.2026.lang' ? saved : null}
+for (const [file,script] of [['index.html','panorama.js'],['classic.html','app.js']]) {
+  test(file+' uses the same brand paths as the standalone SVG',()=>{
+    const page=read(file), logo=read('assets/lvl-cs2.svg');
+    const paths=svg=>Array.from(svg.matchAll(/<path [^>]*?d="([^"]+)"/g),m=>m[1]);
+    const brand=page.match(/<a class="brand"[\s\S]*?<\/a>/)[0];
+    assert.equal(paths(brand).length,5);
+    assert.deepEqual(paths(brand),paths(logo));
+    assert.doesNotMatch(logo,/<text|@font-face|href=/i);
+    assert.match(page,/<title>CS2 XP Calculator — 2027 Service Medal Calculator \| LVL CS2<\/title>/);
   });
-  assert.equal(language('?lang=en&season=2026','ar',['de-DE']),'en');
-  assert.equal(language('?lang=constructor','ar',['de-DE']),'ar');
-  assert.equal(language('',null,['ar-IQ']),'ar');
-  assert.equal(language('',null,['fr-FR','pt-PT']),'pt-BR');
-  assert.equal(language('',null,['ja-JP']),'en');
-  assert.equal(language('',null,[]),'en');
-});
 
-test('English search and social metadata point to every language in the sitemap',()=>{
-  const page = read('index.html');
-  const sitemap = read('sitemap.xml');
-  assert.match(page,/<html lang="en"/);
-  const site = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  assert.equal(site.name,'CS2 XP Calculator');
-  assert.deepEqual(site.alternateName,['LVL CS2','CS2 Service Medal Calculator','2027 Service Medal Calculator']);
-  assert.match(page, /<h1[^>]*id="guided-title"[^>]*>CS2 XP Calculator<\/h1>/);
-  assert.equal(site.url,'https://lvlcs2.com/');
-  for (const field of ['og:title','twitter:title']) assert.ok(page.includes(`"${field}" content="CS2 XP Calculator — 2027 Service Medal Calculator | LVL CS2"`));
-  for (const field of ['og:image','twitter:image']) assert.ok(page.includes(`"${field}" content="https://lvlcs2.com/assets/share.jpg?v=2.4.1"`));
-  for (const lang of ['x-default',...Object.keys(locales)]) {
-    const url = lang==='x-default' ? site.url : site.url+'?lang='+lang;
-    assert.ok(page.includes(`hreflang="${lang}" href="${url}"`),lang);
-    assert.ok(sitemap.includes(`<loc>${url}</loc>`),lang);
-  }
-});
+  test(script+' prefers the shared language, then saved, browser and English',()=>{
+    const app = read(script);
+    const source = app.slice(app.indexOf('function preferredLanguage('),app.indexOf('function updateMetadata('));
+    const language = (search,saved,languages)=>vm.runInNewContext(source+';preferredLanguage()', {
+      URLSearchParams, labels:locales, location:{search}, navigator:{languages},
+      localStorage:{getItem:key=>key==='medal.2026.lang' ? saved : null}
+    });
+    assert.equal(language('?lang=en&season=2026','ar',['de-DE']),'en');
+    assert.equal(language('?lang=constructor','ar',['de-DE']),'ar');
+    assert.equal(language('',null,['ar-IQ']),'ar');
+    assert.equal(language('',null,['fr-FR','pt-PT']),'pt-BR');
+    assert.equal(language('',null,['ja-JP']),'en');
+    assert.equal(language('',null,[]),'en');
+  });
+
+  test(file+' English search and social metadata point to every language in the sitemap',()=>{
+    const page = read(file);
+    const sitemap = read('sitemap.xml');
+    assert.match(page,/<html lang="en"/);
+    const site = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+    assert.equal(site.name,'CS2 XP Calculator');
+    assert.deepEqual(site.alternateName,['LVL CS2','CS2 Service Medal Calculator','2027 Service Medal Calculator']);
+    assert.match(page, /<h1[^>]*id="guided-title"[^>]*>CS2 XP Calculator<\/h1>/);
+    assert.equal(site.url,'https://lvlcs2.com/');
+    for (const field of ['og:title','twitter:title']) assert.ok(page.includes(`"${field}" content="CS2 XP Calculator — 2027 Service Medal Calculator | LVL CS2"`));
+    for (const field of ['og:image','twitter:image']) assert.ok(page.includes(`"${field}" content="https://lvlcs2.com/assets/share.jpg?v=2.4.1"`));
+    for (const lang of ['x-default',...Object.keys(locales)]) {
+      const url = lang==='x-default' ? site.url : site.url+'?lang='+lang;
+      assert.ok(page.includes(`hreflang="${lang}" href="${url}"`),lang);
+      assert.ok(sitemap.includes(`<loc>${url}</loc>`),lang);
+    }
+  });
+}
 
 test('all locales keep the full three decimal places of the reduced multiplier',()=>{
   const {multiplier}=require('../format');
@@ -200,7 +202,7 @@ test('all locales keep the full three decimal places of the reduced multiplier',
 test('simple copy and weekly counter labels are available in every supported language',()=>{
   const source=read('guide.js');
   const dictionary=vm.runInNewContext(source.slice(source.indexOf('const words='),source.indexOf('const $=id'))+';words');
-  const required=[...read('index.html').matchAll(/data-g="(\w+)"/g)].map(m=>m[1])
+  const required=[...read('classic.html').matchAll(/data-g="(\w+)"/g)].map(m=>m[1])
     .filter(k=>!['missionAverage','missionWarn','missionNote'].includes(k));
   for(const [lang,t] of Object.entries(locales)){
     for(const key of ['socialLinks','calculatorNav','weekTitle','reducedActive','overloadXP'])assert.ok(t[key],lang+' '+key);
