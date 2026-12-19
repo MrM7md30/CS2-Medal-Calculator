@@ -122,7 +122,7 @@ test('sub-minute values remain plain text in every language',()=>{
 });
 test('an Arabic heading reads from the title to the year inside the fixed frame',()=>{
   assert.match(read('index.html'),/<h1 data-flow dir="rtl"><span id="heroTitle"><\/span> <em id="seasonYear" dir="ltr"><\/em><\/h1>/);
-  assert.match(read('app.js'),/document\.title = \(isXP \? t\.xpTitle : t\.title\) \+ ' ' \+ year/);
+  assert.match(read('app.js'),/document\.title = pageTitle\(\)/);
   assert.match(read('style.css'),/\.duration\[dir=rtl\],\.measure\[dir=rtl\]\{direction:rtl\}/);
 });
 
@@ -154,7 +154,7 @@ test('the brand uses the same paths on the site and in its standalone SVG',()=>{
   assert.equal(paths(brand).length,5);
   assert.deepEqual(paths(brand),paths(logo));
   assert.doesNotMatch(logo,/<text|@font-face|href=/i);
-  assert.match(page,/<title>Service Medal Calculator 2027<\/title>/);
+  assert.match(page,/<title>CS2 XP Calculator — 2027 Service Medal Calculator \| LVL CS2<\/title>/);
 });
 
 test('shared language takes precedence over saved and browser languages, then falls back to English',()=>{
@@ -177,9 +177,12 @@ test('English search and social metadata point to every language in the sitemap'
   const sitemap = read('sitemap.xml');
   assert.match(page,/<html lang="en"/);
   const site = JSON.parse(page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
-  assert.equal(site.name,'Service Medal Calculator 2027');
+  assert.equal(site.name,'CS2 XP Calculator');
+  assert.deepEqual(site.alternateName,['LVL CS2','CS2 Service Medal Calculator','2027 Service Medal Calculator']);
+  assert.match(page, /<h1[^>]*id="guided-title"[^>]*>CS2 XP Calculator<\/h1>/);
   assert.equal(site.url,'https://lvlcs2.com/');
-  for (const field of ['og:title','twitter:title']) assert.ok(page.includes(`"${field}" content="${site.name}"`));
+  for (const field of ['og:title','twitter:title']) assert.ok(page.includes(`"${field}" content="CS2 XP Calculator — 2027 Service Medal Calculator | LVL CS2"`));
+  for (const field of ['og:image','twitter:image']) assert.ok(page.includes(`"${field}" content="https://lvlcs2.com/assets/share.jpg?v=2.4.1"`));
   for (const lang of ['x-default',...Object.keys(locales)]) {
     const url = lang==='x-default' ? site.url : site.url+'?lang='+lang;
     assert.ok(page.includes(`hreflang="${lang}" href="${url}"`),lang);

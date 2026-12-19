@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 2.4.1 · 2026-12-19
+
+- Refresh the link preview image and label the site CS2 XP Calculator in tabs, social cards, and search metadata.
+
 ## 2.4.0 · 2026-12-18
 
 - Offer optional Google Analytics on lvlcs2.com in all eight languages. Declining or changing your choice leaves your saved progress intact.

@@ -3,7 +3,6 @@
 const words={
   "ar": {
     "full": "الحاسبة الكاملة",
-    "title": "خطّط لميدالية الخدمة",
     "lead": "اختر ميداليتك وحدّد موعد الوصول إليها لمعرفة كم تحتاج إلى اللعب يوميًا.",
     "q1": "ما مستواك الحالي؟",
     "level": "المستوى في CS2",
@@ -39,8 +38,7 @@ const words={
   },
   "en": {
     "full": "Full calculator",
-    "title": "Plan your Service Medal",
-    "lead": "Choose a medal and a deadline to see how much to play each day.",
+    "lead": "Plan your CS2 Service Medal. Choose a medal and a deadline to estimate XP, matches and daily playtime.",
     "q1": "What is your current level?",
     "level": "CS2 level",
     "owned": "Current medal",
@@ -75,7 +73,6 @@ const words={
   },
   "tr": {
     "full": "Tam hesaplayıcı",
-    "title": "Hizmet madalyanı planla",
     "lead": "Madalyanı ve hedef tarihini seç, günde ne kadar oynaman gerektiğini gör.",
     "q1": "Şu anki seviyen nedir?",
     "level": "CS2 seviyesi",
@@ -111,7 +108,6 @@ const words={
   },
   "ru": {
     "full": "Полный калькулятор",
-    "title": "План получения медали за службу",
     "lead": "Укажите уровень, выберите медаль и даты, чтобы узнать, сколько нужно играть.",
     "q1": "Какой у вас уровень?",
     "level": "Уровень в CS2",
@@ -147,7 +143,6 @@ const words={
   },
   "es": {
     "full": "Calculadora completa",
-    "title": "Planifica tu medalla de servicio",
     "lead": "Elige tu nivel, medalla y fechas para saber cuánto necesitas jugar.",
     "q1": "¿Cuál es tu nivel actual?",
     "level": "Nivel en CS2",
@@ -183,7 +178,6 @@ const words={
   },
   "pt-BR": {
     "full": "Calculadora completa",
-    "title": "Planeje sua medalha de serviço",
     "lead": "Escolha seu nível, sua medalha e as datas para saber quanto precisa jogar.",
     "q1": "Qual é o seu nível atual?",
     "level": "Nível no CS2",
@@ -219,7 +213,6 @@ const words={
   },
   "de": {
     "full": "Vollständiger Rechner",
-    "title": "Plane deine Dienstmedaille",
     "lead": "Wähle Medaille und Termin für deinen täglichen Zeitbedarf.",
     "q1": "Auf welcher Stufe bist du?",
     "level": "CS2-Stufe",
@@ -255,7 +248,6 @@ const words={
   },
   "pl": {
     "full": "Pełny kalkulator",
-    "title": "Zaplanuj medal za służbę",
     "lead": "Wybierz medal i termin, aby poznać potrzebny czas gry dziennie.",
     "q1": "Jaki masz poziom?",
     "level": "Poziom w CS2",
