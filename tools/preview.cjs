@@ -1,42 +1,30 @@
-// Build an offline copy for a design review. The GitHub Pages site uses index.html directly.
-const fs = require('node:fs');
-const path = require('node:path');
+// Packs the site into one file that opens with a double click, for a review away from the web:
+//   node tools/preview.cjs  →  LVL-CS2-preview.html (git leaves it out)
+// The site itself is served from index.html as it is. The copy drops the security policy, which allows no inline script,
+// and analytics, which only runs on lvlcs2.com.
+const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
-const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const dataURL = (file, type) => 'data:' + type + ';base64,' +
-  fs.readFileSync(path.join(root, file)).toString('base64');
+const at = p => path.join(root, p), text = p => fs.readFileSync(at(p), 'utf8');
+const TYPES = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.png': 'image/png' };
+const banner = name => '/* ' + '='.repeat(24) + ' ' + name + ' ' + '='.repeat(24) + ' */\n';
+const uri = p => 'data:' + TYPES[path.extname(p)] + ';base64,' + fs.readFileSync(at(p)).toString('base64');
+const medals = fs.readdirSync(at('assets')).filter(f => f.endsWith('.webp')).map(f => 'assets/' + f);
 
-// The hosted policy allows only external scripts. This standalone copy embeds them.
-let html = read('index.html').replace(/  <meta http-equiv="Content-Security-Policy"[^>]+>\s*/, '')
-  .replace(/  <script defer src="analytics\.js[^"]*"><\/script>\s*/, '')
-  .replace(/\?v=[\d.]+(?=")/g,'').replaceAll(/<link rel="preload"[^>]+>\s*/g, '');
-const css = read('style.css').replaceAll(/assets\/[\w-]+\.(ttf|woff2)/g,
-  (file, format) => dataURL(file, 'font/' + format));
-html = html.replace('<link rel="stylesheet" href="style.css">', () => '<style>' + css + '</style>')
-  .replaceAll(/(?<=")assets\/[\w-]+\.jpg/g, file => dataURL(file, 'image/jpeg'))
-  .replaceAll(/(?<=")assets\/[\w-]+\.png/g, file => dataURL(file, 'image/png'));
-const seasons = require('../season');
-const medals = Object.fromEntries(seasons.years.map(year => [year,
-  seasons.select(String(year),year).images.map(asset=>asset && dataURL(asset,'image/png'))
-]));
-const scripts = [];
-html = html.replaceAll(/<script defer src="([^"]+)"><\/script>/g, (_, file) => {
-  scripts.push('<script>' + read(file).replace('const medalImages = globalThis.GuidedMedals = MedalSeason.active.images;', () => 'const medalImages = globalThis.GuidedMedals = '+JSON.stringify(medals)+'[MedalSeason.active.year];') + '</script>');
-  return '';
+const css = text('style.css').replace(/url\((assets\/[^)]+)\)/g, (_, p) => 'url(' + uri(p) + ')');
+let html = text('index.html').replace(/\?v=[\d.]+(?=")/g, '')
+  .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
+  .replace(/<!-- Scripts come only[^>]*-->\n/, '')
+  .replace('<script src="analytics.js"></script>\n', '');
+html = html.replace('<link rel="stylesheet" href="style.css">', () => '<style>\n' + banner('CSS · style.css') + css + '</style>');
+html = html.replace('<script src="engine/season.js"></script>', m => '<script>\n' + banner('MEDAL ART · assets/*.webp, inlined') + 'globalThis.LVL_ASSETS = ' + JSON.stringify(Object.fromEntries(medals.map(p => [p, uri(p)]))) + ';</script>\n' + m);
+html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, p) => {
+  const js = text(p);
+  if (/<\/script/i.test(js)) throw new Error(p + ' contains a closing script tag');
+  return '<script>\n' + banner('JS · ' + p) + js + '</script>';
 });
-const current=JSON.stringify(JSON.parse(read('mission.json'))).replaceAll('<','\\u003c');
-const seed='<script>globalThis.MedalMissionPreview='+current+';</script>';
-const licenses = ['Plex', 'Kufi', 'BarlowCondensed', 'NotoSansArabic'].map(font =>
-  '<script type="text/plain" data-license="' + font + '">' + read('assets/' + font + '-OFL.txt') + '</script>');
-html = html.replace('</body>', () => [...licenses, seed, ...scripts, '</body>'].join('\n'));
-if (scripts.length !== 10 || /(?:href|src)="assets\/|url\(["']?assets\/|thmanyah/i.test(html)) throw new Error('Incomplete offline build');
-
-const {createHash}=require('node:crypto');
-// Sandbox this file preview from other copies opened in the same browser.
-html=html.replaceAll("cs2.plan.","review.cs2.plan.").replaceAll("medal.2026.","review.medal.2026.");
-const hashes=Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g),m=>
-  "'sha256-"+createHash('sha256').update(m[1].replace(/\r\n?/g,'\n')).digest('base64')+"'");
-const policy="default-src 'none'; script-src "+hashes.join(" ")+"; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
-html=html.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'">');
-fs.writeFileSync(path.join(root,'LVL-CS2-preview.html'), html, 'utf8');
-console.log('LVL-CS2-preview.html', Buffer.byteLength(html), 'bytes');
+html = html.replace(/(src|href)="(assets\/[^"]+)"/g, (_, a, p) => a + '="' + uri(p) + '"');
+const left = html.match(/(?:src|href)="(?:assets|engine)\/[^"]*"|(?:src|href)="[\w-]+\.(?:js|css)"|url\(assets[^)]*\)|Content-Security-Policy|analytics\.js/g);
+if (left) throw new Error('Not inlined: ' + left.join(', '));
+const out = at('LVL-CS2-preview.html');
+fs.writeFileSync(out, html);
+console.log(path.basename(out), (html.length / 1048576).toFixed(2) + ' MB');

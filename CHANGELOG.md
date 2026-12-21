@@ -1,5 +1,19 @@
 # LVL CS2 release notes
 
+## 3.0.0 · 2026-12-21
+
+A new design for the whole site. The previous version stays in the `archive/classic-v2.4.3` branch.
+
+- **Calculator:** pick the medal you have and the one you want, then a date or the hours you can play. The page shows the time a day, the medal date, matches and total playtime, with the medal in 3D.
+- **Mode comparison:** all eight modes ranked by the daily time they need for your goal, with XP a minute and matches. Your rounds won (8 by default, about 50% wins), match length and minutes between matches change every row.
+- **Weekly XP:** a bar for the 4×, 2×, 1× and 0.175× stages, where your plan stops each week, and a countdown to the weekly reset.
+- **Weekly tracker:** log matches, follow this week's XP and the weekly mission, which now comes from `mission.json`.
+- **Profile card:** Banner and Badge cards in high resolution. Copy the image, download a PNG or copy the text.
+- **Your data:** plans, language and logged matches stay in your browser. Export and import them as a file under Advanced settings. Plans saved by the old site use another format and are not read: enter your level and medals once. The language you picked there carries over.
+- Both seasons, 2026 and 2027, in eight languages. A first visit opens in the language you used before or the browser's language, with English as the fallback.
+- Google Analytics stays optional and off until you pick Allow. A choice made on the old site still counts.
+- Search tags, link previews, the sitemap and the 404 page carry over. Footer links to Discord, YouTube, Twitch and GitHub.
+
 ## 2.4.3 · 2026-12-19
 
 - Move the optional cookie choices into a compact floating card and simplify the footer.
