@@ -1,7 +1,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { calendar, estimate, fromBase, toBase, milestones, MODES, MISSION_HISTORY, AVERAGE, baseXP, weekCount } = require('../calculator');
+const { calendar, estimate, fromBase, toBase, milestones, MODES, MISSION_HISTORY, AVERAGE, baseXP, weekCount } = require('../engine/calculator');
 const initial = {
   level: 1, xp: 0, start: '2026-01-01', end: '2026-12-31', current: 0, target: 1,
   weekXP: 0, missions: false, reward: 0
@@ -26,7 +26,7 @@ test('Casual and Arms Race use separate caps', () => {
   assert.deepEqual([34,87,88,100].map(value=>baseXP({...casual,value})),[136,348,350,350]);
 });
 test('next match reflects the current bonus and an in-match threshold crossing', () => {
-  const {nextXP} = require('../calculator');
+  const {nextXP} = require('../engine/calculator');
   assert.deepEqual([0,4496,4500,7500,11166].map(x=>nextXP(dm,x)), [300,152,150,75,13]);
 });
 test('weekly XP thresholds and inverse', () => {
@@ -140,7 +140,7 @@ test('a mission never unlocks a medal before playing in that week',()=>{
   assert.deepEqual(milestones(cal,result),[{tier:2,date:'2026-01-13'}]);
 });
 
-const {recordMatch,weeklyProgress,WEEK_CAP,nextXP} = require('../calculator');
+const {recordMatch,weeklyProgress,WEEK_CAP,nextXP} = require('../engine/calculator');
 test('the meter names each stage and clamps only its visual balance',()=>{
   for (const [amount,xp,rate,left] of [
     [-1,0,4,4500],[4499,4499,4,1],[4500,4500,2,3000],
@@ -185,7 +185,7 @@ test('reduced hours are a subset of total hours including across multiple resets
   }
 });
 test('live reset follows Pacific daylight time and leaves older matches in the previous week',()=>{
-  const {matchWeek}=require('../calculator');
+  const {matchWeek}=require('../engine/calculator');
   for(const stamp of ['2026-12-16T02:00:00Z','2026-07-15T01:00:00Z','2026-03-11T01:00:00Z','2026-11-04T02:00:00Z']){
     const when=Date.parse(stamp);
     assert.equal(matchWeek(when-1).next,when);
@@ -248,7 +248,7 @@ test('planned missions reflect actual active weeks and keep inverse plans attain
   }
 });
 test('the 25,000 counter limit never discards match XP from the player level',()=>{
-  const {weekBalance,MAX_WEEK_XP}=require('../calculator');
+  const {weekBalance,MAX_WEEK_XP}=require('../engine/calculator');
   assert.equal(MAX_WEEK_XP,25000);
   assert.equal(WEEK_CAP,11166);
   for(const amount of [24949,24950,24999,25000,900000]) {
@@ -259,7 +259,7 @@ test('the 25,000 counter limit never discards match XP from the player level',()
   assert.equal(weeklyProgress(weekBalance(500000)).extra,13834);
 });
 test('saved weekly balances are normalized before use',()=>{
-  const {weekBalance}=require('../calculator');
+  const {weekBalance}=require('../engine/calculator');
   for(const value of [-1,0.5,'',NaN,Infinity,undefined,'a'])assert.equal(weekBalance(value),0);
   assert.equal(weekBalance('25001'),25000);
   assert.equal(weekBalance('11166'),11166);
@@ -273,7 +273,7 @@ test('only complete, ordered medal paths enter the search for a play plan',()=>{
 });
 
 test('the 16-day comparison shows actual playtime, true XP leader and projected rank',()=>{
-  const {leadingModes}=require('../calculator');
+  const {leadingModes}=require('../engine/calculator');
   const cal=plan({start:'2026-12-16',missions:true,reward:876});
   const list=MODES.map(m=>estimate(cal,m,120));
   assert.deepEqual(list.slice(0,8).map(r=>r.earned),[31675,32538,28803,33640,29748,30813,31780,29412]);
@@ -291,7 +291,7 @@ test('the 16-day comparison shows actual playtime, true XP leader and projected 
   assert.equal(leadingModes(MODES.map(m=>estimate(plan({level:40}),m)),false).size,0);
 });
 test('claiming each projected medal starts at level 1 with its surplus XP',()=>{
-  const {forecastRank,MEDAL}=require('../calculator');
+  const {forecastRank,MEDAL}=require('../engine/calculator');
   for(let i=1;i<=6;i++){
     assert.deepEqual(forecastRank(i*MEDAL-1),{medals:i-1,level:39,levelXP:4999});
     assert.deepEqual(forecastRank(i*MEDAL),{medals:i,level:1,levelXP:0});

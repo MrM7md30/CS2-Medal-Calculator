@@ -1,106 +1,136 @@
 # LVL CS2 · Service Medal Calculator
 
-**[الدليل العربي المصوّر](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
+**[الدليل بالعربية](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
 
-[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v2.4.0 · Release notes](CHANGELOG.md)
+[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v3.0.0 · Release notes](CHANGELOG.md)
 
-**Can you reach your next Service Medal before the end of the season?** Pick a target to find the hours you need, or enter your daily playtime to see which medal and level you could reach.
+**How much do you need to play each day to reach your next CS2 Service Medal, and when will it arrive?** LVL CS2 answers that for the 2027 and 2026 seasons, compares all eight game modes and keeps track of your weekly XP.
 
-**[Open LVL CS2 →](https://lvlcs2.com/?lang=en)** &nbsp; · &nbsp; [Compare modes](#compare-game-modes) &nbsp; · &nbsp; [Estimate XP](#what-if-i-play-two-hours-a-day) &nbsp; · &nbsp; [Save progress](#keep-your-progress)
+**[Open LVL CS2 →](https://lvlcs2.com/?lang=en)** &nbsp;·&nbsp; [Calculator](#plan-a-medal) &nbsp;·&nbsp; [Mode comparison](#find-the-fastest-mode) &nbsp;·&nbsp; [Weekly tracker](#track-the-week) &nbsp;·&nbsp; [Profile card](#share-a-profile-card) &nbsp;·&nbsp; [Your data](#your-data)
 
-[![LVL CS2 in dark mode with a Purple Service Medal and 5,800 weekly match XP at the 2× multiplier](docs/images/overview.jpg)](https://lvlcs2.com/?lang=en)
+[![LVL CS2: the Blue Service Medal 2027 needs 1 h 36 min of Competitive a day, with eight modes compared on the right](docs/images/overview.jpg)](https://lvlcs2.com/?lang=en)
 
-The calculator runs in your browser in **English, Arabic, Spanish, Brazilian Portuguese, Russian, Turkish, German and Polish**. No account or Steam connection is required. Switch between light and dark mode at the top of the page.
+Free, in your browser, in **English, Arabic, Spanish, Brazilian Portuguese, Russian, Turkish, German and Polish**. No account, no Steam login.
 
-## Choose a season
+## Plan a medal
 
-In **Simple Mode**, enter the level and XP on your profile, select a medal and set a deadline. The weekly missions switch starts on. Turn it off to plan with matches alone. **Calculate my plan** shows your daily average, the number of whole matches, your first active week target and expected medal date. Choose **Full calculator** to carry those inputs into the detailed view, or edit your answers to try a different plan.
+In **Player setup**, choose how you want to plan:
 
-Open the [2027 planner](https://lvlcs2.com/?season=2027&lang=en) or [your 2026 plan](https://lvlcs2.com/?season=2026&lang=en). Switch seasons under **Calculator settings**. The main link opens the 2027 planner in Simple Mode. Each season keeps a separate plan, level and match history. Log live matches only in the current season.
+- **Goal · I have a date:** pick a target date (or **+30 days**, **+90 days**, **Season end**). The page shows the **daily playtime needed**.
+- **Time · I have set hours:** enter how long you can play a day. The page shows the **expected medal date**.
 
-[Valve announced](https://store.steampowered.com/news/app/730/view/697658505892463122) the 2027 medal for January 1, 2027. You can plan ahead using the previous season’s XP model. The default estimate of 876 XP per mission is based on 49 missions in 2026. The illustrated example below uses December 16–31, **2026** so you can reproduce the exact numbers.
+Then choose the **medal you have**, the **medal you want**, and enter your **level** and the **XP in this level** from your CS2 profile. The result shows the medal, the time a day, the medal date, the mode, the number of matches (and how many a week) and the total playtime.
 
-## Plan for a medal
+In the example above, a player at level 14 with no medal yet needs **1 h 36 min of Competitive a day** to reach the **Blue Service Medal 2027** by 31 December 2027: 897 matches, 18 a week.
 
-Say you have **Blue**, want **Purple**, and have 16 days left. Open **Medal calculator** and fill in the two parts of your profile.
+Drag the medal along the season line to move the date. **Start this plan** fixes today as the start, **Copy plan** copies a link with the whole plan, and **Create profile card** opens the card.
 
-| 1 · Your level and target | 2 · Your weekly bonus |
-| --- | --- |
-| ![Blue selected as the current medal, Purple as the target, level 36 with 1,250 XP, and dates December 16–31](docs/images/settings.jpg) | ![Weekly match XP at 5,800 and three estimated mission rewards of 876 XP each](docs/images/weekly.jpg) |
-| Enter the level and XP shown on your CS2 profile bar. Here the player is at level **36** with **1,250 XP** toward the next level. Both dates count. | Enter the XP awarded for matches since the weekly reset, including bonuses. Leave out mission rewards. This field sets your multiplier. It never adds that XP to your level a second time. A plan starting in a different week uses a fresh 4× multiplier and keeps your saved match XP intact. |
+**Advanced settings** hold the rarer choices: the minutes between matches (queue, loading, warm-up), the weekly mission, planning with the **4× bonus only**, the start date, and export and import of your data.
 
-### Read your play plan
+## Find the fastest mode
 
-The player needs **18,750 XP** to reach level 40. Three expected weekly missions contribute **2,628 XP**, leaving **16,122 XP** to earn in matches. You can edit the average mission reward or turn it off.
+**Mode comparison** ranks all eight modes by the daily time they need for your goal (or by the medal date when you plan by time), with XP a minute and the number of matches. The quickest gets the **Fastest** label.
 
-![Competitive play plan showing 13 hours 52 minutes in total, 52 minutes a day and 16,122 match XP needed](docs/images/plan.jpg)
+![The mode comparison with Competitive marked Fastest, your average in Competitive at 8 rounds won and 35-minute matches](docs/images/modes.jpg)
 
-At 10 rounds won per match and 32 minutes per game, that means **26 Competitive matches**. The daily figure is an average. You can play more on some days and less on others. Open **Weekly breakdown** to see how the plan divides that time between resets.
+Every mode is compared at **one level of play**: by default **8 rounds won** a match in Premier and Competitive, which is about 50% wins. Change it with the presets (4 to 12) or the − and + buttons, and every other mode follows in proportion. Open a mode to change its match length. Each mode also adds its own estimated time to find a match, plus your minutes between matches.
 
-Both Simple Mode and the full calculator show your **First active week** target, projected XP Overload progress and **Expected medal date**. Select **Share plan** to download a PNG card or copy the plan as text. The card includes only visible plan totals and leaves out your profile and match log.
+## Weekly XP
 
-## Compare game modes
+CS2 lowers the XP you earn as the week goes on. The bar under the result shows how your plan spends its time in each stage, and where it stops each week.
 
-Each row assumes you play only that mode. **Blue** marks the selected mode. **Gold** marks the fastest route to your target, or the highest XP for the available time in XP calculator. If the selected mode wins, it turns gold.
-
-![Eight game modes with Competitive selected in blue and Rush highlighted as the fastest in gold](docs/images/modes.jpg)
-
-In this example, **Rush takes 11 h 20 min** across 85 short matches. Competitive takes **13 h 52 min** across 26 longer matches. Select a row to change your average score, rounds won or match length. Your fastest mode can change. Red hours mean the plan exceeds the time available.
-
-## What if I play two hours a day?
-
-Switch to **XP calculator**. With the same starting profile, two hours a day for 16 days gives you **32 hours**. That fits 60 complete Competitive matches.
-
-![Light mode XP forecast showing 27,048 XP, Purple, level 2 with 3,298 XP, and the split between normal and reduced playtime](docs/images/forecast.jpg)
-
-The forecast gives **27,048 XP**. After the 18,750 XP needed for Purple, 8,298 XP remain. Assuming you claim the medal at level 40 and restart at level 1, you finish at **level 2 with 3,298 XP**. Forecasts leave your recorded profile unchanged.
-
-### How weekly XP works
-
-The weekly meter tracks match XP since the last reset. At **5,800 XP**, the player is in the **2×** stage with **1,700 XP** left before the normal rate begins.
-
-| Weekly match XP in the calculator | Rate on base XP |
+| Match XP since the weekly reset | Rate |
 | --- | ---: |
-| 0–4,499 | 4× |
-| 4,500–7,499 | 2× |
-| 7,500–11,165 | 1× |
+| 0 – 4,499 | 4× |
+| 4,500 – 7,499 | 2× |
+| 7,500 – 11,165 | 1× |
 | 11,166 and above | 0.175× |
 
-**Reduced time is included in the total.** In the forecast above, 23 h 29 min before the slowdown plus 8 h 31 min at the reduced rate equals 32 hours. The countdown shows the estimated reset in your local time. The mission card is informational. The plan uses your chosen average.
+Past 11,166 XP, matches give very little until the reset, so the page tells you how much time stopping there saves. The weekly reset countdown is always at the top of the page.
 
-## Keep your progress
+## Track the week
 
-Valid edits in both modes save automatically in this browser. Tabs for the same season stay in sync. The weekly counter follows the game’s reset schedule. Your level, medals and match history carry over between weeks.
+The **Weekly Tracker** follows the week as you play.
 
-Use **Log match** after a new game. Enter its actual XP or estimate it from the result. Check **Match history** to review your entries. When you reach level 40, claim the medal in CS2 and update your profile in the calculator.
+![The weekly tracker: 5,430 match XP this week at 2×, the countdown to the 4× bonus, the mission of the week and the matches logged](docs/images/weekly.jpg)
 
-![View play plan, Export data and Import data controls beneath the settings](docs/images/backup.jpg)
+- **Log a match:** pick the mode and enter rounds won (or score). The page shows what the match adds at the current multiplier. Change it if the game showed another number.
+- See your **match XP this week**, the **multiplier now**, the countdown until the **4× bonus returns**, and a **day by day** chart.
+- **Mission of the week:** this week's mission and its rewards. Mark the stages you finish.
+- **Matches this week** lists every match, and your level moves with them. At level 40 the page reminds you to claim the medal in CS2.
 
-Progress stays in this browser. Before switching devices or clearing browser data, select **Export data**. On the other device, use **Import data**, review the preview and confirm. Import replaces the current save. A file from another week restores the saved level, medals and older history. This week’s match XP and log stay on this device. If there is no current progress, the counter starts at zero. Keep the JSON file private.
+The first visit shows sample matches. **Clear and start** removes them.
 
----
+## Share a profile card
 
-## Privacy and reporting
+The **Profile Card** turns your plan into an image: the medal, your level, the medal date, the daily playtime, the best mode and the weekly XP bar.
 
-Profiles and calculations stay in this browser. Export each season separately and import it with that same season selected. A backup contains your preferences, progress and dated match history. It is readable JSON. Never attach it to a public issue. Shared links include only the season and language. The site requests the optional weekly announcement from its own host.
+![A Banner profile card for the Blue Service Medal 2027 with level 14, the medal date, 1 h 36 min a day and Competitive as the best mode](docs/images/card.jpg)
 
-On lvlcs2.com, [Google Analytics](https://policies.google.com/technologies/partner-sites) loads only if you select **Allow**. It uses cookies to measure traffic sources, approximate location, device type, active time and returning visits. The site saves your choice in local storage. Advertising signals and enhanced measurement are disabled. The calculator works if you decline. Change your choice in **Analytics settings** at the bottom of the page. Withdrawing consent stops future measurement and removes the site's analytics cookies. Your saved progress is independent of this choice.
+Choose **Banner** (Discord, X, Steam) or **Badge** (phone, story), add a nickname, then **Copy image**, **Download PNG** or **Copy text**.
 
-For security concerns, follow the [private reporting instructions](SECURITY.md). For a calculation issue, include your season, mode and example numbers with personal details removed.
+## On your phone
 
-**[Open the calculator](https://lvlcs2.com/?lang=en)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/ZDx4PfE) · [Support the project](https://buymeacoffee.com/mrm7md30)
+The whole site works on a phone, with the three tabs at the bottom of the screen and Arabic laid out right to left.
+
+| Phone | Arabic |
+| --- | --- |
+| <img src="docs/images/mobile.jpg" alt="LVL CS2 on a phone: the Blue Service Medal and 1 h 36 min a day" width="260"> | <img src="docs/images/arabic.jpg" alt="LVL CS2 in Arabic, laid out right to left" width="520"> |
+
+## Your data
+
+Plans, language and logged matches are saved **in this browser only**. Nothing is sent to a server. To move to another device or keep a backup, use **Export (JSON)** under Advanced settings, then **Import (JSON)** on the other device. Import replaces everything saved there. Keep the file private and never attach it to a public issue.
+
+Plans saved by the earlier version of the site (2.x) use another format and are not read. Enter your level and medals once. The language you picked there carries over.
+
+## Privacy
+
+On lvlcs2.com, [Google Analytics](https://policies.google.com/technologies/partner-sites) loads only after you pick **Allow** in the cookie card. Until then, no request goes to Google. Advertising signals are off. **Essential only** keeps the calculator working the same way. Change your choice any time with **Cookie settings** at the bottom of the page.
+
+For security concerns, follow the [private reporting instructions](SECURITY.md). For a calculation issue, [open an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) with your season, mode and example numbers, without personal details.
+
+**[Open the calculator](https://lvlcs2.com/?lang=en)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/ZDx4PfE) · [YouTube](https://www.youtube.com/@MrM7md30) · [Twitch](https://www.twitch.tv/mrm7md30) · [Support the project](https://buymeacoffee.com/mrm7md30)
 
 <details>
-<summary>Calculation notes, development and credits</summary>
+<summary>How the figures are worked out</summary>
 
-The level 40 medal requirement comes from Valve. Mode caps and weekly rate boundaries include community estimates, and results may vary after game updates. The estimates depend on your averages, complete matches, mission assumptions and community-reported XP rates. Queue time is excluded. For sources and assumptions, open **How it works** in the calculator. Additional maintainer notes in Arabic cover the [calculation model](docs/CALCULATIONS.md) and the [optional weekly mission](docs/MISSION.md).
+- A medal needs level 40. Each medal after the first starts again at level 1, so it takes 39 levels of 5,000 XP: 195,000 XP.
+- Base XP a match: Premier and Competitive 30 a round won; Wingman and Rush 15; Casual 4 a point (up to 350); Retakes 2 a point; Deathmatch 1 for every 5 points (up to 75); Arms Race 4 a level (up to 50). The weekly multipliers in the table above apply on top.
+- The weekly mission adds about **876 XP** every Wednesday: the average of 49 missions in 2026. Turn it off under Advanced settings.
+- Match lengths and the time to find a match are estimates. Valve publishes neither. The note next to **Mode comparison** lists the values used.
+- Sources: the weekly limit from [Valve](https://store.steampowered.com/news/posts/?appids=730&enddate=1707445453&feed=steam_community_announcements), multipliers and mode XP from [csxp.gg](https://csxp.gg/guides/cs2-xp) and [CS2 Central](https://cs2central.gg/blog/cs2-xp-system-guide/). More in [docs/CALCULATIONS.md](docs/CALCULATIONS.md) (Arabic).
 
-Open `index.html` to use the calculator offline. Serve the project over HTTP to load `mission.json`. Run `node --test tests/*.test.js` for the test suite and `node tools/preview.cjs` to build a standalone preview.
-
-The 2026 and 2027 medal images come from the CS2 game files via [renzynx](https://github.com/renzynx/cs2-assets/tree/main/static/panorama/images/econ/status_icons) and [ByMykel](https://github.com/ByMykel/counter-strike-image-tracker/tree/fcc7ee9b3de97165c2d30d4565d456ffd2e44f29/static/panorama/images/econ/status_icons).
-
-The [LVL CS2 wordmark](assets/lvl-cs2.svg) uses SVG paths. Arabic text uses Calibri when it is available on your device and [Noto Sans Arabic](assets/NotoSansArabic-OFL.txt) otherwise. The site includes Noto Sans Arabic, [IBM Plex Sans Arabic](assets/Plex-OFL.txt), [Noto Kufi Arabic](assets/Kufi-OFL.txt) and [Barlow Condensed](assets/BarlowCondensed-OFL.txt) under the SIL Open Font License 1.1.
+Results are estimates and may change after game updates.
 
 </details>
 
-Built by [MrM7md30](https://github.com/MrM7md30). This independent fan project is unaffiliated with Valve. Counter-Strike 2 and its game artwork belong to Valve. [Copyright and usage](LICENSE).
+<details>
+<summary>Development</summary>
+
+The site is plain HTML, CSS and JavaScript with no build step. GitHub Pages serves `main` at [lvlcs2.com](https://lvlcs2.com/).
+
+| Path | What it holds |
+| --- | --- |
+| `index.html`, `style.css` | The page |
+| `app.js` | The interface: setup, results, mode comparison, tracker, card, saved data |
+| `engine/calculator.js`, `engine/season.js` | The XP model and the seasons. Every figure comes from here |
+| `i18n.js` | All text in eight languages |
+| `stage.js`, `card.js` | The 3D medal and the profile card |
+| `analytics.js` | Optional Google Analytics, only after consent |
+| `mission.json` | This week's mission ([how to update it](docs/MISSION.md), Arabic) |
+| `tests/`, `tools/` | Tests, the CI page check, the single-file build and the screenshots |
+
+```sh
+python3 -m http.server 8080      # then open http://localhost:8080
+node --test tests/*.test.js      # tests
+node tools/preview.cjs           # LVL-CS2-preview.html: the whole site in one file
+node tools/screenshots.cjs       # README pictures and the link preview (needs Playwright)
+```
+
+The previous version of the site (2.4.3) is kept in the [`archive/classic-v2.4.3`](https://github.com/MrM7md30/CS2-Medal-Calculator/tree/archive/classic-v2.4.3) branch.
+
+**Credits.** The medal images come from the CS2 game files via [renzynx](https://github.com/renzynx/cs2-assets/tree/main/static/panorama/images/econ/status_icons) and [ByMykel](https://github.com/ByMykel/counter-strike-image-tracker/tree/fcc7ee9b3de97165c2d30d4565d456ffd2e44f29/static/panorama/images/econ/status_icons). The numerals font is cut from the [LVL CS2 wordmark](assets/lvl-cs2.svg) by `tools/make-font.cjs`. Arabic text uses [Noto Kufi Arabic](assets/Kufi-OFL.txt) under the SIL Open Font License 1.1.
+
+</details>
+
+Built by [MrM7md30](https://github.com/MrM7md30). This independent fan project is not affiliated with Valve. Counter-Strike 2 and its game artwork belong to Valve. [Copyright and usage](LICENSE).

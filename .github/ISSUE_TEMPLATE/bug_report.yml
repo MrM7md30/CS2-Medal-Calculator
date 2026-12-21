@@ -37,12 +37,11 @@ body:
     attributes:
       label: Calculator view / الواجهة
       options:
-        - Simple Mode / الوضع المبسّط
-        - Medal calculator / حاسبة الميدالية
-        - XP calculator / حاسبة الخبرة
-        - Weekly breakdown / الخطة الأسبوعية
-        - Match log & backup / سجل المباريات والنسخ الاحتياطي
-        - Share plan image / مشاركة الخطة
+        - Calculator / الحاسبة
+        - Mode comparison / مقارنة الأطوار
+        - Weekly Tracker / المتتبع الأسبوعي
+        - Profile Card / بطاقة اللاعب
+        - Advanced settings & backup / الإعدادات المتقدمة والنسخ الاحتياطي
     validations:
       required: true
   - type: input

@@ -1,52 +1,44 @@
 'use strict';
 
-// No Google request, including a consent ping, until the visitor opts in.
+// Google Analytics on lvlcs2.com only, and only after the visitor picks "Allow" in the cookie banner.
+// Until then no request goes to Google, not even a consent ping. app.js keeps the choice under lvl.panorama.consent
+// ("all" or "min") and calls LVL_ANALYTICS whenever it changes.
 (() => {
   const id = document.querySelector('meta[name="google-analytics-id"]')?.content;
-  if (location.origin !== 'https://lvlcs2.com' || !/^G-[A-Z0-9]{6,20}$/.test(id)) return;
-
-  const key = 'lvlcs2.analytics.' + id;
+  const live = location.origin === 'https://lvlcs2.com' && /^G-[A-Z0-9]{6,20}$/.test(id || '');
+  const key = 'lvl.panorama.consent';
   const disable = 'ga-disable-' + id;
-  const notice = document.getElementById('analyticsNotice');
-  const options = document.getElementById('analyticsOptions');
-  const allow = document.getElementById('analyticsAllow');
-  const decline = document.getElementById('analyticsDecline');
   let started = false;
 
-  // Keep campaign attribution without forwarding arbitrary parameters, paths or hashes.
+  // Campaign attribution is kept without forwarding other parameters, the plan in a shared link, or the hash.
   const query = new URLSearchParams(location.search);
   const landing = new URL('https://lvlcs2.com/');
   const source = query.get('utm_source');
   if (['steam', 'discord', 'x', 'twitter', 'youtube'].includes(source)) {
     landing.searchParams.set('utm_source', source);
     if (query.get('utm_medium') === 'social') landing.searchParams.set('utm_medium', 'social');
-    if (query.get('utm_campaign') === 'launch_2027') landing.searchParams.set('utm_campaign', 'launch_2027');
+    const campaign = query.get('utm_campaign');
+    if (/^[a-z0-9_]{1,32}$/.test(campaign || '')) landing.searchParams.set('utm_campaign', campaign);
   }
   let referrer = '';
   try {
     const url = new URL(document.referrer);
     if (/^https?:$/.test(url.protocol)) referrer = url.origin + '/';
-  } catch { /* Direct visit. */ }
+  } catch { /* A direct visit. */ }
 
   function gtag() { window.dataLayer.push(arguments); }
 
   function start() {
     window[disable] = false;
-    if (started) {
-      gtag('consent', 'update', {analytics_storage:'granted'});
-      return;
-    }
+    if (started) return gtag('consent', 'update', { analytics_storage: 'granted' });
     started = true;
     window.dataLayer = window.dataLayer || [];
-    gtag('consent', 'default', {
-      ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied',
-      analytics_storage:'granted'
-    });
+    gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
     gtag('js', new Date());
     gtag('config', id, {
-      allow_google_signals:false, allow_ad_personalization_signals:false,
-      cookie_domain:'none', cookie_flags:'SameSite=Lax;Secure',
-      page_location:landing.href, page_referrer:referrer
+      allow_google_signals: false, allow_ad_personalization_signals: false,
+      cookie_domain: 'none', cookie_flags: 'SameSite=Lax;Secure',
+      page_location: landing.href, page_referrer: referrer
     });
     const script = document.createElement('script');
     script.async = true;
@@ -57,41 +49,24 @@
 
   function stop() {
     window[disable] = true;
-    if (started) gtag('consent', 'update', {analytics_storage:'denied'});
+    if (started) gtag('consent', 'update', { analytics_storage: 'denied' });
     try {
-      for (const name of ['_ga', '_ga_' + id.slice(2)]) {
-        document.cookie = name + '=; Max-Age=0; Path=/; Secure; SameSite=Lax';
-      }
+      for (const name of ['_ga', '_ga_' + id.slice(2)]) document.cookie = name + '=; Max-Age=0; Path=/; Secure; SameSite=Lax';
     } catch { /* Cookies may be blocked. */ }
   }
 
-  function show(open) {
-    notice.hidden = !open;
-    options.setAttribute('aria-expanded', String(open));
-  }
-
   function apply(choice) {
-    show(choice !== 'allow' && choice !== 'decline');
-    allow.setAttribute('aria-pressed', String(choice === 'allow'));
-    decline.setAttribute('aria-pressed', String(choice === 'decline'));
-    if (choice === 'allow') start();
-    else if (started || choice === 'decline') stop();
+    if (!live) return;
+    if (choice === 'all') start();
+    else if (started || choice === 'min') stop();
   }
 
-  function choose(choice) {
-    try { localStorage.setItem(key, choice); } catch { /* This page only. */ }
-    apply(choice);
-  }
-
-  options.hidden = false;
-  options.onclick = () => { show(true); notice.focus(); };
-  allow.onclick = () => choose('allow');
-  decline.onclick = () => choose('decline');
+  globalThis.LVL_ANALYTICS = apply;
+  const saved = () => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+  // A choice made in another tab applies here too.
   window.addEventListener('storage', event => {
     if (event.storageArea && event.storageArea !== localStorage) return;
-    if (event.key === key || event.key === null) apply(event.newValue);
+    if (event.key === key || event.key === null) apply(saved());
   });
-  let saved;
-  try { saved = localStorage.getItem(key); } catch { /* Ask again on the next visit. */ }
-  apply(saved);
+  apply(saved());
 })();

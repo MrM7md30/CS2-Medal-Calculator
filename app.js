@@ -1,1418 +1,1218 @@
-'use strict';
-
-const medalPlanner = (() => {
+/* LVL CS2 · controller. Every figure comes from engine/calculator.js, copied unchanged from the live site. */
+(() => {
+  'use strict';
+  const C = globalThis.MedalCalc, Seasons = globalThis.MedalSeason, I18N = globalThis.LVL_I18N;
   const $ = id => document.getElementById(id);
-  const all = selector => [...document.querySelectorAll(selector)];
-  const { MODES, AVERAGE, MAX_WEEK_XP, weekBalance, weekOf, baseXP, calendar, estimate, milestones } = MedalCalc;
-  const fmt = n => MedalFormat.number(n,lang);
-  const text = (id, value) => { $(id).textContent = value; };
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  // Leave the original HTTPS navigation to phones so the OS can hand it to X.
-  const touchPrimary = window.matchMedia('(hover: none) and (pointer: coarse)');
-  const creatorLink = $('creatorLink');
-  const updateCreatorTarget = () => {
-    if (touchPrimary.matches) creatorLink.removeAttribute('target');
-    else creatorLink.target = '_blank';
+  const $$ = (q, root = document) => [...root.querySelectorAll(q)];
+  const DAY = 864e5, LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
+  // What one match gives until the player enters their own average. XP rules (engine): Premier and Competitive 30 XP a round won;
+  // Wingman and Rush 15; Casual 4× score up to 350; Retakes 2× score; Deathmatch 0.2× score up to 75; Arms Race 4 a level up to 50.
+  //  even: the average in an even match (half won, or an average player's score), from the CS2 Central calculator
+  //  minutes: match length · queue: minutes to find a match
+  // The queue times are OUR ESTIMATES. Valve publishes none and player reports for Competitive and Premier run from one minute to
+  // over ten. Rush needs six players who all accept, so it gets the longest; drop-in modes get the shortest. With one equal queue
+  // for every mode, Competitive and Premier still lead from three minutes up; below that Rush overtakes them.
+  // Retakes length: 10 is our midpoint between CS2 Central's 8 and the 12 players report.
+  const TYPICAL = {
+    premier: { win: 13, even: 10.5, minutes: 38, queue: 3 }, competitive: { win: 13, even: 10.5, minutes: 35, queue: 3 }, wingman: { win: 9, even: 7, minutes: 18, queue: 2 }, rush: { win: 7, even: 5.5, minutes: 7, queue: 4 },
+    casual: { even: 40, minutes: 20, queue: 1 }, deathmatch: { even: 375, minutes: 10, queue: 1 }, retakes: { even: 40, minutes: 10, queue: 3 }, arms: { even: 10, minutes: 8, queue: 2 }
   };
-  updateCreatorTarget();
-  touchPrimary.addEventListener('change',updateCreatorTarget);
-
-  const DEFAULT_MODE = 'competitive';
-  const modeDefaults = () => MODES.map(mode => ({ ...mode }));
-  const {localDay,seasonDate} = MedalFormat;
-  const season = MedalSeason.active;
-  const {year} = season;
-  // Replace the season placeholder in trusted UI copy, keeping historical dates intact.
-  const labels = JSON.parse(JSON.stringify(strings).replaceAll('{season}',String(year)));
-  let today = localDay(), activeWeek = MedalCalc.matchWeek();
-  let start = seasonDate(today);
-  let autoDate = true;
-  let log = [];
-  const defaults = { level: 1, xp: 0, start, end: season.last, minutes: 240, weekXP: 0, reward: AVERAGE };
-  const profileKey = season.key;
-
-  let canStore = true;
-  let lang = 'en', t = labels.en, isXP = false, period = 'total';
-  let preferredMode = DEFAULT_MODE;
-  let current = 0, target = 1, modes = modeDefaults(), cal, results;
-
-  const rateText = n => MedalFormat.multiplier(n,lang);
-  const meter = createWeeklyMeter({$,reduced,fmt,rateText,labels:()=>t});
-  const pressed = (el, value) => el.setAttribute('aria-pressed', String(value));
-  const modeName = mode => mode.key === 'custom' ? t.customName : (t.modeNames?.[mode.key] || mode.name);
-  const duration = minutes => MedalFormat.durationHTML(minutes,lang);
-  const numericRange = (low,high) => '\u2066' + fmt(+low) + ' – ' + fmt(+high) + '\u2069';
-  const dateTime = (stamp,options) => MedalFormat.localTime(stamp,lang,options);
-  const dateSpan = (start,end) => {
-    const label = d => new Intl.DateTimeFormat(lang==='ar'?'ar-EG':lang,{day:'numeric',month:'short',calendar:'gregory',numberingSystem:'latn',timeZone:'UTC'}).format(Date.parse(d+'T00:00:00Z'));
-    return start===end ? label(start) : label(start)+' – '+label(end);
+  const MODES = C.MODES.filter(m => TYPICAL[m.key]).map(m => ({ ...m, ...TYPICAL[m.key] }));
+  // One level of play for every mode: rounds won per match in Premier and Competitive. 8 is the player's basis at 50% wins.
+  // The other modes move in proportion (8 of 10.5), so a better or weaker player never makes the comparison unfair.
+  const ROUNDS = 8, PRESETS = [4, 6, 8, 10, 12], EVEN = 10.5;
+  const full = m => m.win === 13;                     // Premier and Competitive: the two modes the rounds are entered for
+  function usual(m, rounds) {
+    if (full(m)) return Math.min(m.max, rounds);
+    const x = m.even * rounds / EVEN;
+    return Math.min(m.max, Math.max(m.win ? .5 : Math.ceil(1 / m.factor), m.win ? Math.round(x * 2) / 2 : Math.round(x)));
+  }
+  // The player's own minutes between two matches, on top of each mode's queue.
+  const BETWEEN = 1;
+  const query = new URLSearchParams(location.search);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // Star colours sampled from each season's medal art (the 2027 "blue" star is teal).
+  const TIERS = {
+    2026: [, '#CFD8E6', '#43C93A', '#3B7BFF', '#8B45F0', '#E844D8', '#F0433D'],
+    2027: [, '#CFD8E6', '#2FD62B', '#16CFCC', '#7A4BFF', '#E83FD8', '#F0433D']
   };
-  const timerFields = ['clockDays','clockHours','clockMinutes','clockSeconds'];
-  function drawTime(field, piece, animate) {
-    if (field.children.length===2 && field.textContent===piece) return;
-    const old=field.textContent;
-    field.replaceChildren(...Array.from(piece,(digit,i)=>{
-      const node=document.createElement('i');
-      node.textContent=digit;
-      if (animate && old[i]!==digit && !reduced.matches) node.className='tick';
-      return node;
-    }));
-  }
-  let announcement = null, checkedWeek = '', checkedAt = 0, requestNumber = 0;
-  function drawMission() {
-    const mission = announcement?.id === activeWeek.id ? announcement : MedalCalc.missionForWeek(activeWeek.id,globalThis.MedalMissionPreview);
-    const name = mission ? [mission.mode,mission.map].filter(Boolean).join(' · ') : '';
-    text('missionName',name);
-    $('missionLink').setAttribute('aria-label',t.missionTitle+' · '+name);
-    $('missionLink').title = t.missionTitle;
-    const live = today>=season.first && today<=season.last;
-    $('seasonNotice').hidden = live;
-    text('seasonNotice',live ? '' : today<season.first ? t.seasonFuture : t.seasonOver);
-    $('missionLink').hidden = !mission;
-    $('logMatch').disabled = !live;
-    for(const panel of all('[data-current-mission]')){
-      panel.hidden=!mission;
-      panel.replaceChildren();
-      if(panel.hidden) continue;
-      const stamp=document.createElement('small');
-      stamp.textContent=t.missionNow+' · '+t.missionEnds+' '+dateTime(activeWeek.next,{day:'numeric',month:'short'});
-      panel.append(stamp);
-      panel.dir='ltr';
-      stamp.dir=lang==='ar'?'rtl':'ltr';
-      const heading=document.createElement('strong');
-      heading.dir='ltr';heading.textContent=name;panel.append(heading);
-      if(mission.goals.length){
-        const info=document.createElement('small');
-        info.dir=stamp.dir;
-        info.textContent=t[mission.objective]+' · '+t.missionTotal+' · \u2066'+fmt(mission.total)+' XP\u2069';
-        panel.append(info);
-        const tiers=document.createElement('ul');
-        for(const [i,goal] of mission.goals.entries()){
-          const stage=document.createElement('li');
-          stage.textContent=fmt(goal)+' → +'+fmt(mission.payouts[i])+' XP';tiers.append(stage);
-        }
-        panel.append(tiers);
-      }
-    }
+  // This week's mission. The copy here shows at once; mission.json, next to the page, replaces it when the site answers,
+  // so a new week only needs that file changed. The engine hides a mission outside its own week.
+  let MISSION = { week: '2026-12-16', mode: 'Competitive', map: 'Cache', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400] };
+  // Where the figures come from; each page was read again on 20 December 2026.
+  const SOURCES = {
+    valve: ['Valve', 'https://store.steampowered.com/news/posts/?appids=730&enddate=1707445453&feed=steam_community_announcements'],
+    csxp: ['csxp.gg', 'https://csxp.gg/guides/cs2-xp'],
+    central: ['CS2 Central', 'https://cs2central.gg/blog/cs2-xp-system-guide/']
+  };
+  // Minutes a day: a quiet note that the plan is demanding, a warning, then a refusal.
+  const STRAIN = 180, HEAVY = 360, LIMIT = 1080;
 
-  }
-  async function refreshMission(now) {
-    if (!/^https?:$/.test(location.protocol) || document.hidden) return;
-    const id = activeWeek.id;
-    if (checkedWeek === id && now>=checkedAt && now-checkedAt<15*60000) return;
-    checkedWeek = id;
-    checkedAt = now;
-    const seq = ++requestNumber;
-    const controller = new AbortController();
-    const timeout = setTimeout(()=>controller.abort(),8000);
-    try {
-      const response = await fetch('./mission.json',{cache:'no-store',mode:'same-origin',credentials:'omit',signal:controller.signal});
-      if (!response.ok) return;
-      const data = await response.json();
-      if (seq!==requestNumber || id!==activeWeek.id) return;
-      announcement = MedalCalc.missionForWeek(id,data);
-      drawMission();
-    } catch {
-      // No announcement is needed for estimates, the reset timer or saved progress.
-    } finally {
-      clearTimeout(timeout);
-    }
-  }
-  function showMission() {
-    clock(true);
-    const m = announcement?.id===activeWeek.id ? announcement : MedalCalc.missionForWeek(activeWeek.id,globalThis.MedalMissionPreview);
-    if (!m || m.id!==activeWeek.id) return;
-    const stages = m.goals.length ? '<h3>'+t[m.objective]+'</h3>'+
-      m.goals.map((n,i)=>line('<bdi dir="ltr">'+n+'</bdi>','+'+fmt(m.payouts[i])+' XP')).join('')+
-      line(t.missionTotal,fmt(m.total)+' XP') : '';
-    modal(icon('target')+t.missionTitle,'<div class="mission-dialog" id="missionDialog"><div>'+
-      '<strong id="missionCaption" dir="ltr"></strong>'+stages+
-      line(t.missionEnds,'<bdi dir="auto">'+dateTime(activeWeek.next,{weekday:'long',day:'numeric',month:'short'})+'</bdi>')+
-      '</div><p>'+t.missionInfo+'</p><p class="small-note">'+t.missionTiming+'</p></div>');
-    text('missionCaption',$('missionName').textContent);
-  }
-  function clock(force=false) {
-    const now = Date.now();
-    if (force || now >= activeWeek.next || localDay() !== today) refreshDay();
-    const next = activeWeek.next;
-    if (force || $('resetDate').dataset.next !== String(next)) {
-      const date = $('resetDate');
-      date.dataset.next = String(next);
-      date.dateTime = new Date(next).toISOString();
-      date.textContent = dateTime(next, {weekday:'short',day:'numeric',month:'short'});
-      date.title = t.expectedTime;
-      drawMission();
-    }
-    refreshMission(now);
-    $('countdown').classList.toggle('last-day',MedalFormat.lastDay(next,now));
-    MedalFormat.countdown(next,now).forEach((piece,i)=>drawTime($(timerFields[i]),piece,!force));
-  }
-  // Recompute from wall time on every tick. Never subtract from a stored
-  // countdown, which would drift when browsers suspend a background tab.
-  let tickTimer;
-  function resumeClock(force=true) {
-    window.clearTimeout?.(tickTimer);
-    if (document.hidden) return;
-    clock(force);
-    tickTimer = window.setTimeout?.(()=>resumeClock(false),1000-Date.now()%1000+8);
-  }
+  /* ---------- time (?now=2027-03-01T20:00 previews another moment) ---------- */
+  const shift = Date.parse(query.get('now') || '') - Date.now() || 0;
+  const now = () => Date.now() + shift;
+  const num = iso => Date.parse(iso + 'T00:00:00Z') / DAY;
+  const iso = d => new Date(d * DAY).toISOString().slice(0, 10);
+  const today = () => { const d = new Date(now()); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); };
 
-  function dateMenus(id,label=id,onPick=update) {
-    const day = $(id+'Day'), month = $(id+'Month');
-    const date = $(id).value || defaults[id];
-    const chosen = +date.slice(5,7);
-    day.setAttribute('aria-label', t[label] + ' · ' + t.day);
-    month.setAttribute('aria-label', t[label] + ' · ' + t.month);
-    const formatter = new Intl.DateTimeFormat(lang, { month:'short', timeZone:'UTC', calendar:'gregory' });
-    month.innerHTML = Array.from({length:12},(_,i) =>
-      '<option value="'+(i+1)+'">'+formatter.format(Date.UTC(year,i,1))+'</option>').join('');
-    month.value = String(chosen);
-    function days(n) {
-      const length = new Date(Date.UTC(year, +month.value, 0)).getUTCDate();
-      day.innerHTML = Array.from({length},(_,i) => '<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');
-      day.value = String(Math.min(length,n));
+  /* ---------- state ---------- */
+  // Everything the page remembers is one record with a version. Each value is checked on the way in, whether it comes from this
+  // browser or from a file, and anything missing or wrong falls back to its default.
+  const SCHEMA = 3, APP = 'lvl-cs2';
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem('lvl.panorama.' + k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem('lvl.panorama.' + k, JSON.stringify(v)); } catch { /* private mode: the page still works */ } }
+  };
+  const BASE = { lead: 'goal', quad: false, mode: 'competitive', mission: true, rounds: ROUNDS, tune: {}, wait: BETWEEN, start: null, quest: null };
+  const DEFAULTS = {
+    2026: { ...BASE, current: 2, target: 3, level: 34, xp: 2600, end: '2026-12-31', minutes: 120 },
+    2027: { ...BASE, current: 0, target: 3, level: 14, xp: 1800, end: '2027-12-31', minutes: 90 }
+  };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+  const whole = (v, lo, hi, or) => Number.isInteger(v) && v >= lo && v <= hi ? v : or;
+  const halves = (v, lo, hi, or) => typeof v === 'number' && Number.isInteger(v * 2) && v >= lo && v <= hi ? v : or;
+  const flag = (v, or) => typeof v === 'boolean' ? v : or;
+  function cleanTune(raw) {
+    const out = {};
+    for (const m of MODES) {
+      const x = isObject(raw) ? raw[m.key] : null, own = {};
+      if (!isObject(x)) continue;
+      const value = full(m) ? undefined : m.win ? halves(x.value, .5, m.max) : whole(x.value, Math.ceil(1 / m.factor), m.max), minutes = whole(x.minutes, 1, 120);
+      if (value !== undefined) own.value = value;
+      if (minutes !== undefined) own.minutes = minutes;
+      if (Object.keys(own).length) out[m.key] = own;
     }
-    days(+date.slice(8,10));
-    month.onchange = () => { days(+day.value); day.onchange(); };
-    day.onchange = () => {
-      $(id).value = year + '-' + month.value.padStart(2,'0') + '-' + day.value.padStart(2,'0');
-      if (id === 'start') autoDate = $(id).value === start;
-      onPick();
+    return out;
+  }
+  function cleanPlan(raw, y) {
+    const d = clone(DEFAULTS[y]), r = isObject(raw) ? raw : {}, day = v => Seasons.validDate(v, y) ? v : null;
+    const p = {
+      lead: ['goal', 'time'].includes(r.lead) ? r.lead : d.lead, quad: flag(r.quad, d.quad), mission: flag(r.mission, d.mission),
+      mode: MODES.some(m => m.key === r.mode) ? r.mode : d.mode, rounds: halves(r.rounds, 1, 16, d.rounds), tune: cleanTune(r.tune), wait: whole(r.wait, 0, 60, d.wait),
+      start: day(r.start), end: day(r.end) || d.end, current: whole(r.current, 0, 5, d.current), target: whole(r.target, 1, 6, d.target),
+      level: whole(r.level, 1, 40, d.level), xp: whole(r.xp, 0, C.LEVEL - 1, d.xp), minutes: whole(r.minutes, 10, 1080, d.minutes),
+      quest: isObject(r.quest) && Seasons.validDate(r.quest.week) ? { week: r.quest.week, done: whole(r.quest.done, 0, 6, 0), up: r.quest.up === true } : null
     };
+    if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
+    return p;
   }
-  const popover = $('fieldHint');
-  let hintTarget = null, hideTimer;
-  function hideHint() {
-    clearTimeout(hideTimer);
-    hintTarget?.removeAttribute('aria-describedby');
-    hintTarget = null;
-    popover.hidden = true;
-  }
-  function placeHint() {
-    if (!hintTarget) return;
-    if (!hintTarget.isConnected || !hintTarget.getClientRects().length) return hideHint();
-    const rect = hintTarget.getBoundingClientRect();
-    const {width,height} = popover.getBoundingClientRect();
-    const left = Math.max(12,Math.min(rect.left + rect.width/2 - width/2,document.documentElement.clientWidth - width - 12));
-    const above = rect.top >= height + 21;
-    const top = above ? rect.top-height-9 : Math.min(rect.bottom+9,window.innerHeight-height-12);
-    popover.style.left = left + 'px';
-    popover.style.top = Math.max(10,top) + 'px';
-  }
-  function showHint(el) {
-    clearTimeout(hideTimer);
-    if (hintTarget === el) return;
-    hideHint();
-    hintTarget = el;
-    const key = el.dataset.hint;
-    const resetAt = dateTime(activeWeek.next,{weekday:'long'});
-    const meanings = { ...t.hints, weekXP:t.hints.weekXP + ' ' + t.nextReset + ' · '+ resetAt,
-      reward:t.missionNote, perDay:t.avgText, reduced:t.overloadNote, split:t.howHours };
-    text('hintTitle', t[key]);
-    text('hintBody', meanings[key]);
-    popover.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    popover.hidden = false;
-    el.setAttribute('aria-describedby','fieldHint');
-    placeHint();
-  }
-  function hints() {
-    for (const el of all('[data-hint]')) {
-      const key = el.dataset.hint;
-      el.setAttribute('aria-label', t[key] + ' · ' + t.help);
-      el.onpointerenter = e => { if (e.pointerType !== 'touch') showHint(el); };
-      el.onpointerleave = e => {
-        if (e.pointerType !== 'touch' && hintTarget === el) hideTimer = setTimeout(hideHint,150);
-      };
-      el.onfocus = () => { if (el.matches(':focus-visible')) showHint(el); };
-      el.onblur = () => { if (hintTarget === el) hideHint(); };
-      el.onclick = e => {
-        if (hintTarget === el && e.pointerType === 'touch') hideHint();
-        else showHint(el);
-      };
+  function cleanLog(raw) {
+    if (!Array.isArray(raw)) return null;              // null means a first visit: sample matches are shown
+    const seen = new Set(), out = [];
+    for (const e of raw.slice(-5000)) {
+      if (!isObject(e) || whole(e.t, 1, 4e12) === undefined || seen.has(e.t) || !MODES.some(m => m.key === e.key) || whole(e.xp, 1, C.WEEK_CAP) === undefined || !C.RATES.includes(e.rate)) continue;
+      const b = e.before, x = { t: e.t, key: e.key, value: typeof e.value === 'number' && e.value > 0 && e.value <= 9999 ? e.value : null, xp: e.xp, rate: e.rate };
+      if (isObject(b) && whole(b.level, 1, 39) && whole(b.xp, 0, C.LEVEL - 1) !== undefined && Seasons.years.includes(b.season)) x.before = { level: b.level, xp: b.xp, season: b.season };
+      if (e.demo === true) x.demo = true;
+      seen.add(e.t); out.push(x);
     }
+    return out;
   }
-  popover.onpointerenter = () => clearTimeout(hideTimer);
-  popover.onpointerleave = e => { if (e.pointerType !== 'touch') hideHint(); };
-  document.addEventListener('pointerdown',e => {
-    if (!e.target.closest?.('[data-hint],#fieldHint')) hideHint();
-  });
-  document.addEventListener('keydown',e => { if (e.key === 'Escape') hideHint(); });
-  window.addEventListener('resize',hideHint);
-  window.addEventListener('scroll',hideHint,{passive:true});
-  const ask = key => '<button class="ask" type="button" data-hint="'+key+'">?</button>';
-
-  function preferredLanguage() {
-    const linked = new URLSearchParams(location.search).get('lang');
-    if (Object.hasOwn(labels, linked)) return linked;
-    try {
-      const saved = localStorage.getItem('medal.2026.lang');
-      if (Object.hasOwn(labels, saved)) return saved;
-    } catch { /* Browser storage is optional. */ }
-    const locales = navigator.languages?.length ? navigator.languages : [navigator.language || 'en'];
-    for (const locale of locales) {
-      const base = locale.toLowerCase().split('-')[0];
-      if (base === 'pt') return 'pt-BR';
-      if (Object.hasOwn(labels, base)) return base;
+  // A first visit takes the language chosen on the earlier site, then the browser's language, and English otherwise.
+  function firstLang() {
+    let before = null;
+    try { before = localStorage.getItem('medal.2026.lang'); } catch { /* storage blocked */ }
+    for (const tag of [before || '', ...(navigator.languages || [navigator.language || ''])]) {
+      const k = String(tag).toLowerCase().split('-')[0];
+      if (LANGS.includes(k)) return k;
     }
     return 'en';
   }
+  // Addresses write Brazilian Portuguese as pt-BR, as the search engines know it.
+  const langOf = v => v === 'pt-BR' || v === 'pt-br' ? 'pt' : v;
+  function cleanPrefs(raw) {
+    const r = isObject(raw) ? raw : {};
+    return { lang: LANGS.find(k => k === r.lang) || firstLang(), season: Seasons.years.find(y => y === r.season) || 2027, nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false) };
+  }
+  const cleanState = raw => ({ prefs: cleanPrefs(raw.prefs), plans: Object.fromEntries(Seasons.years.map(y => [y, cleanPlan(isObject(raw.plans) ? raw.plans[y] : null, y)])), log: cleanLog(raw.log) });
+  // Before version 3 the page kept separate keys. They are read once and left as they are: the older pages still use them.
+  // An untouched 4 minutes between matches becomes the new 1, and rounds typed for Premier or Competitive become the shared level.
+  function legacy() {
+    const plans = {};
+    for (const y of Seasons.years) {
+      const s = store.get('plan.' + y);
+      if (!isObject(s)) continue;
+      const old = s.v !== 2, tune = !old && isObject(s.tune) ? s.tune : {}, typed = [s.mode, 'competitive', 'premier'].map(k => ['competitive', 'premier'].includes(k) && isObject(tune[k]) ? tune[k].value : undefined).find(v => v !== undefined);
+      plans[y] = { ...s, tune, wait: old || s.wait === 4 ? BETWEEN : s.wait, rounds: typed };
+    }
+    return { prefs: store.get('prefs'), plans, log: store.get('log') };
+  }
+  const saved = store.get('state');
+  let { prefs, plans, log } = cleanState(isObject(saved) && saved.schemaVersion ? saved : legacy());
+  // The address may only pick from the known languages and seasons, so what is kept is always one of ours.
+  const askedLang = LANGS.find(k => k === langOf(query.get('lang'))), askedYear = Seasons.years.find(y => y === +query.get('season'));
+  if (askedLang) prefs.lang = askedLang;
+  if (askedYear) prefs.season = askedYear;
+  // A shared link carries one plan in its address. It is read once and saved, then taken out of the address,
+  // so a reload keeps whatever the player changes afterwards.
+  const LINK = ['lead', 'have', 'want', 'lvl', 'xp', 'end', 'daily', 'mode', 'avg', 'len', 'q', 'mis', 'btw', 'from', 'rounds'];
+  (function fromLink() {
+    if (!query.has('want')) return;
+    const p = plans[prefs.season], given = (k, lo, hi) => { const v = Number(query.get(k)); return query.get(k) !== null && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined; };
+    const set = (k, v) => { if (v !== undefined) p[k] = v; }, on = k => query.has(k) ? query.get(k) === '1' : undefined;
+    set('lead', ['goal', 'time'].find(v => v === query.get('lead'))); set('current', given('have', 0, 5)); set('target', given('want', 1, 6));
+    set('level', given('lvl', 1, 40)); set('xp', given('xp', 0, 4999)); set('minutes', given('daily', 10, 480)); set('wait', given('btw', 0, 60));
+    set('quad', on('q')); set('mission', on('mis')); set('rounds', halves(Number(query.get('rounds')), 1, 16));
+    if (Seasons.validDate(query.get('end'), prefs.season)) p.end = query.get('end');
+    p.start = Seasons.validDate(query.get('from'), prefs.season) ? query.get('from') : null;
+    const m = MODES.find(x => x.key === query.get('mode'));
+    if (m) {
+      const avg = Number(query.get('avg')), len = given('len', 1, 120), own = {};
+      if (query.get('avg') !== null && avg >= 0 && avg <= m.max && Number.isInteger(avg * (m.win ? 2 : 1))) { if (full(m)) p.rounds = halves(avg, 1, 16, p.rounds); else own.value = avg; }
+      if (len) own.minutes = len;
+      p.mode = m.key; p.tune = { ...p.tune }; if (Object.keys(own).length) p.tune[m.key] = own; else delete p.tune[m.key];
+    }
+    if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
+    for (const k of LINK) query.delete(k);
+    history.replaceState(null, '', location.pathname + (query.toString() ? '?' + query : '') + location.hash);
+  })();
+  // A single match has no half rounds. A new draft starts from the player's average.
+  const oneMatch = key => ({ key, value: Math.max(1, Math.round(modeOf(key).value)), xp: null });
+  let draft = { key: 'competitive', value: ROUNDS, xp: null };
+  const named = () => ({ '#tracker': 'week', '#profile': 'card' })[location.hash] || 'calc';
+  let tab = named();
+  let solved = [];
+  const P = () => plans[prefs.season];
+  const record = () => ({ schemaVersion: SCHEMA, prefs, plans, log });
+  const save = () => store.set('state', record());
 
-  function pageTitle() {
-    return `CS2 XP Calculator — ${year} Service Medal Calculator | LVL CS2`;
+  /* ---------- season window ---------- */
+  function season() {
+    const first = num(prefs.season + '-01-01'), last = num(prefs.season + '-12-31'), d = num(today());
+    // A start date is the player's own only while it still lies ahead. Once it has come, the plan runs from today.
+    const open = Math.min(last, Math.max(first, d)), own = P().start && num(P().start) > open ? num(P().start) : null;
+    return { first, last, open, start: own ?? open, own: own !== null, soon: d < first, over: d > last };
+  }
+  const planEnd = () => { const { start, last } = season(); return Math.min(last, Math.max(start, num(P().end) || last)); };
+
+  /* ---------- language ---------- */
+  let T, NF, DF = {}, PR;
+  function setLanguage() {
+    T = I18N[prefs.lang];
+    for (const el of [...rolls.keys()]) halt(el);
+    NF = new Intl.NumberFormat(T.locale, { useGrouping: 'always', maximumFractionDigits: 1 });
+    PR = new Intl.PluralRules(T.locale);
+    const f = o => new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', ...o });
+    DF = { full: f({ day: 'numeric', month: 'long', year: 'numeric' }), short: f({ day: 'numeric', month: 'short' }), month: f({ month: 'long' }), mon: f({ month: 'short' }), wide: f({ weekday: 'long' }), wd: f({ weekday: 'short' }), parts: f({ day: 'numeric', month: 'long' }) };
+  }
+  const t = (key, vars = {}) => String(T[key]).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  const n = v => NF.format(v);
+  const count = (key, v, wrap = x => x) => (T[key][PR.select(v)] || T[key].other).replace('{n}', wrap(n(v)));
+  const fig = v => '<span class="num">' + v + '</span>';
+  const rate = r => (T.locale.startsWith('en') || T.dir === 'rtl' ? String(r) : String(r).replace('.', ',')) + '×';
+  const date = (d, f = 'full') => DF[f].format(d * DAY);
+  const medalName = tier => t('medal', { c: T.medals[tier] });
+  const modeName = m => T.modes[m.key] || m.name;
+  const unit = (k, v, long) => long && T.long ? T.long[k][PR.select(v)] || T.long[k].other : T[k];
+  const pieces = (min, long) => { const x = Math.max(1, Math.round(min)), h = Math.floor(x / 60), m = x % 60; return [h && [n(h), unit('h', h, long), 'h'], (m || !h) && [n(m), unit('m', m, long), 'm']].filter(Boolean); };
+  // "{n} matches" → the figure and its word. Arabic writes one and two without a figure.
+  const tally = (key, v) => { const form = T[key][PR.select(v)] || T[key].other; return form.includes('{n}') ? [n(v), form.replace('{n}', '').trim(), key] : ['', form, key]; };
+  const span = (min, long) => pieces(min, long).map(([v, u]) => v + '\u00a0' + u).join(' ');
+  const small = min => '<span class="fig-s">' + pieces(min).map(([v, u]) => v + '<i>' + u + '</i>').join('') + '</span>';
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const icon = id => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
+  // Digits inside a translated sentence get the numeral face.
+  const digits = s => s.replace(/[+−]?(?:\d[\d.,:\u00a0\u202f]*\d|\d)[×%]?/g, x => '<span class="num">' + x + '</span>');
+  const paint = (el, html) => { if (el.painted !== html) { el.painted = html; el.innerHTML = html; } return el; };
+
+  /* ---------- assets ---------- */
+  // The single-file build carries the art as data URIs. Canvas reads those directly; <img> tags get short blob URLs.
+  const ASSETS = globalThis.LVL_ASSETS || {}, urls = {};
+  const raw = p => ASSETS[p] || p;
+  const asset = p => !ASSETS[p] ? p : urls[p] ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(ASSETS[p].split(',')[1]), c => c.charCodeAt(0))], { type: 'image/webp' }));
+  const medalPath = (tier, y, big) => 'assets/medal-' + y + '-' + tier + (big ? '-hd' : '') + '.webp';
+  const medalSrc = (tier, y = prefs.season) => asset(medalPath(tier, y));
+  const pictures = new Map();
+  function picture(tier, y = prefs.season, big = false) {
+    const key = medalPath(tier, y, big);
+    if (!pictures.has(key)) pictures.set(key, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = raw(key); }));
+    return pictures.get(key);
+  }
+  // Large screens show the medal at more than twice the size of the game's art, so the stage takes the redrawn sets there.
+  const wide = matchMedia('(min-width: 941px)');
+  const stageArt = tier => wide.matches ? picture(tier, prefs.season, true).catch(() => picture(tier)) : picture(tier);
+
+  /* ---------- this week ---------- */
+  const week = () => C.matchWeek(now());
+  const weekLog = () => { const w = week(), from = w.next - 7 * DAY; return (log || []).filter(e => e.t >= from && e.t < w.next); };
+  const weekXP = (list = weekLog()) => C.weekBalance(list.reduce((s, e) => s + e.xp, 0));
+  const ownXP = () => weekXP(weekLog().filter(e => !e.demo));                         // a plan never counts the sample matches
+  function sampleLog() {
+    const from = week().next - 7 * DAY, list = [];
+    let sum = 0;
+    for (const [hours, key, value] of [[14, 'premier', 11], [15, 'deathmatch', 420], [39, 'competitive', 13], [40, 'wingman', 9], [63, 'competitive', 8], [86, 'rush', 8], [87, 'premier', 10]]) {
+      const at = from + hours * 36e5;
+      if (at > now() - 6e5) break;
+      const xp = C.nextXP({ ...MODES.find(m => m.key === key), value }, sum);
+      list.push({ t: at, key, value, xp, rate: C.weeklyProgress(sum).rate, demo: true });
+      sum += xp;
+    }
+    return list;
   }
 
-  function updateMetadata() {
-    const descriptions = {
-      en: `Free CS2 XP Calculator for the ${year} Service Medal. Estimate XP, matches, weekly bonuses and daily playtime to reach level 40 across CS2 game modes.`,
-      ar: `خطّط لميدالية الخدمة في CS2 لعام ${year}. احسب الخبرة وعدد المباريات ووقت اللعب اليومي للوصول إلى المستوى 40، وقارن بين الأطوار وتابع مكافآت الأسبوع.`,
-      es: `Planifica tu medalla de servicio de CS2 de ${year}. Calcula la XP, las partidas y el tiempo diario para llegar al nivel 40 y compara los modos de juego.`,
-      'pt-BR': `Planeje sua medalha de serviço de ${year} no CS2. Calcule o XP, as partidas e o tempo diário para alcançar o nível 40 e compare os modos de jogo.`,
-      ru: `Рассчитайте, сколько опыта, матчей и времени в день нужно для 40-го уровня и медали за службу в CS2 в ${year} году. Сравните режимы игры.`,
-      tr: `CS2 ${year} Hizmet Madalyası için 40. seviyeye ulaşmak üzere gereken XP, maç sayısı ve günlük oyun süresini hesapla. Oyun modlarını karşılaştır.`,
-      de: `Plane deine CS2-Dienstmedaille ${year}. Berechne XP, Matches und tägliche Spielzeit bis Stufe 40 und vergleiche die Spielmodi.`,
-      pl: `Zaplanuj zdobycie medalu za służbę w CS2 w ${year} roku. Oblicz, ile XP, meczów i czasu dziennie potrzebujesz do poziomu 40. Porównaj tryby gry.`
-    };
-    for (const meta of all('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]')) {
-      meta.content = descriptions[lang];
-    }
-    for (const meta of all('meta[property="og:title"], meta[name="twitter:title"]')) {
-      meta.content = pageTitle();
-    }
-    // Keep the automatic landing page distinct from explicit language links.
-    const explicit = new URLSearchParams(location.search).get('lang') === lang;
-    for (const link of all('link[hreflang]')) {
-      const url = new URL('https://lvlcs2.com/');
-      if (year !== MedalSeason.years.at(-1)) url.searchParams.set('season', year);
-      if (link.hreflang !== 'x-default') url.searchParams.set('lang', link.hreflang);
-      link.href = url.href;
-      if (link.hreflang === (explicit ? lang : 'x-default')) {
-        document.querySelector('link[rel="canonical"]').href = url.href;
-        document.querySelector('meta[property="og:url"]').content = url.href;
-      }
-    }
-  }
-
-  function setLanguage(code, persist=true) {
-    hideHint();
-    const oldStatus = $('transferStatus').textContent;
-    const messageKey = oldStatus && Object.keys(t).find(key => t[key] === oldStatus);
-    lang = code;
-    t = labels[lang];
-    if (oldStatus) transferStatus(t[messageKey] || '', $('transferStatus').classList.contains('problem'));
-    document.documentElement.lang = code;
-    document.documentElement.dir = 'ltr';
-    const dir = lang === 'ar' ? 'rtl' : 'ltr';
-    all('[data-flow],[data-t],#purpose,#switchTab,#error,#weekHint,#limitText,#memory,#tip,#explain,#resetDate,#forecastInfo,#projectionWarning,#lastChange').forEach(el => el.dir = dir);
-    resetOptions(false);
-    dateMenus('start');
-    dateMenus('end');
-    text('lastChange','');
-    text('weekMax','/ '+fmt(MAX_WEEK_XP)+' XP');
-    text('levelMax','/ '+fmt(MedalCalc.LEVEL));
-    $('language').value = lang;
-    $('language').setAttribute('aria-label',({ar:'اللغة',en:'Language',es:'Idioma','pt-BR':'Idioma',tr:'Dil',ru:'Язык',de:'Sprache',pl:'Język'})[lang]);
-    $('guideLink').href = 'https://github.com/MrM7md30/CS2-Medal-Calculator/blob/main/' +
-      (lang==='ar' ? 'README_AR.md' : 'README.md');
-    text('langText', $('language').selectedOptions[0].textContent);
-    $('langText').dataset.short=lang==='pt-BR'?'PT':lang.toUpperCase();
-    $('language').title=$('language').selectedOptions[0].textContent;
-    all('[data-t]').forEach(el => { el.textContent = t[el.dataset.t]; });
-    all('[data-label]').forEach(el => el.setAttribute('aria-label', t[el.dataset.label]));
-    $('help').setAttribute('aria-label', t.help);
-    theme(document.documentElement.dataset.theme === 'light');
-    all('.medals button').forEach(btn => {
-      const name = t.medals[btn.dataset.tier];
-      btn.title = name;
-      btn.setAttribute('aria-label', name);
+  /* ---------- model ---------- */
+  // A match costs its own length, its mode's queue and the player's own minutes between two matches.
+  const modeOf = key => { const m = MODES.find(x => x.key === key) || MODES[1], p = P(), own = { ...m, value: usual(m, p.rounds), ...p.tune[m.key] }, gap = m.queue + p.wait; return { ...own, length: own.minutes, gap, minutes: own.minutes + gap }; };
+  function calendar(end, target = P().target) {
+    const p = P(), from = iso(season().start);
+    return C.calendar({
+      start: from, end: iso(end), current: p.current, target, level: p.level, xp: p.level === 40 ? 0 : p.xp,
+      missions: p.mission, reward: C.AVERAGE, weekXP: season().soon ? 0 : C.planWeekXP(from, ownXP(), week().id, today())
     });
-    if (persist) {
-      try { localStorage.setItem('medal.2026.lang', lang); } catch {}
-      try {
-        const url = new URL(location.href);
-        url.searchParams.set('lang', lang);
-        history.replaceState(history.state, '', url.href);
-      } catch { /* Local file previews can restrict URL changes. */ }
-    }
-    updateMetadata();
-    clock(true);
-    meter.refresh();
-    $('coffee').title = t.coffee;
-    changeTab(isXP,false);
   }
-
-  function changeTab(xp,save=true) {
-    isXP = xp;
-    pressed($('medalTab'), !isXP);
-    pressed($('xpTab'), isXP);
-    $('targetBlock').hidden = isXP;
-    $('timeBlock').hidden = !isXP;
-    $('period').hidden = isXP;
-    text('heroTitle', isXP ? t.xpTitle : t.title);
-    showSaveStatus(canStore);
-    text('explain', isXP ? t.xpExplain : t.explain);
-    $('colXP').innerHTML = '<span>' + (isXP ? t.outcome : t.reduced) + '</span>' + ask(isXP ? 'achieved' : 'reduced');
-    text('colTime', isXP ? t.time : t.totalTime);
-    text('colDay',isXP ? t.earned : t.daily);
-    text('purpose',isXP ? t.xpDesc : t.desc);
-    text('switchTab',isXP ? t.toGoal : t.toTime);
-    $('table').classList.toggle('forecast',isXP);
-    document.title = pageTitle();
-    if (save) update(); else paint();
+  // A date is given: how long is each day?
+  function byDate(mode, end = planEnd(), target = P().target) {
+    const cal = calendar(end, target), r = C.estimate(cal, mode), daily = r.minutes / cal.days;
+    const ok = !r.impossible && daily <= LIMIT, stones = ok ? C.milestones(cal, r) : [], own = stones.find(s => s.tier === target);
+    return { mode, cal, r, daily, ok, stones, arrive: ok ? (own ? num(own.date) : end) : null };
   }
-
-  function makeChoices(id) {
-    const group = $(id);
-    for (let i = 0; i < 6; i++) {
-      const tier = id === 'current' ? i : i + 1;
-      const btn = document.createElement('button');
-      btn.dataset.tier = tier;
-      btn.style.setProperty('--tier', colors[tier]);
-      btn.innerHTML = medalArt(tier, id + tier) + '<span class="checked">' + icon('check') + '</span>';
-      btn.addEventListener('click', () => {
-        if (id === 'current') {
-          current = tier;
-          target = Math.max(current + 1, target);
-        } else target = tier;
-        update();
-      });
-      group.append(btn);
-    }
+  // Hours are given: the first day the target is reached.
+  function byTime(mode, minutes = P().minutes, target = P().target) {
+    const { start, last } = season();
+    const run = end => { const cal = calendar(end, target); return { cal, r: C.estimate(cal, mode, minutes) }; };
+    const done = x => x.r.earned >= x.cal.missing;
+    let best = run(last), lo = start, hi = last;
+    const ok = done(best);
+    if (ok) while (lo < hi) { const mid = (lo + hi) >> 1, x = run(mid); if (done(x)) { hi = mid; best = x; } else lo = mid + 1; }
+    const stones = C.milestones(best.cal, best.r);
+    if (ok && !stones.some(s => s.tier === target)) stones.push({ tier: target, date: iso(hi) });
+    return { mode, ...best, daily: minutes, ok, stones: stones.filter(s => s.tier <= target), arrive: ok ? hi : null };
   }
-
-  function paintChoices() {
-    for (const [id, selected] of [['current', current], ['target', target]]) {
-      text(id + 'Name', t.medals[selected]);
-      $(id + 'Name').style.color = colors[selected];
-      for (const btn of $(id).children) {
-        const tier = +btn.dataset.tier;
-        btn.disabled = id === 'target' && tier <= current;
-        pressed(btn, selected === tier);
+  // Only the 4× part of every week: play the first 4,500 XP after a reset, then rest until the next one.
+  // The pace is fixed by the game, so neither a date nor a daily time is asked; the plan answers with weeks.
+  function byBonus(mode, target = P().target) {
+    const { start, last } = season(), cal = calendar(last, target), unit = C.baseXP(mode), full = C.STAGES[0], aim = target * C.MEDAL, stones = [];
+    let xp = cal.ownedXP, matches = 0, tier = cal.current + 1, arrive = null;
+    for (const w of cal.weeks) {
+      const room = Math.max(0, full - w.used), bonus = room ? w.bonus : 0;
+      let d = 0;
+      while (d < w.days && arrive === null) {
+        d++;
+        while (tier <= target && xp + bonus + room * d / w.days + 1e-7 >= tier * C.MEDAL) stones.push({ tier: tier++, date: iso(w.day + d - 1) });
+        if (tier > target) arrive = w.day + d - 1;
       }
+      matches += Math.ceil(room * d / w.days / 4 / unit - 1e-9);
+      if (arrive !== null) break;
+      xp += bonus + room;
     }
+    const ok = arrive !== null, days = (arrive ?? last) - start + 1, perWeek = Math.ceil(full / 4 / unit - 1e-9);
+    const weeks = Math.ceil(days / 7) + (ok ? 0 : Math.ceil((aim - xp) / (full + (P().mission ? C.AVERAGE : 0))));
+    return { quad: true, mode, cal, ok, stones, arrive, weeks, perWeek, weekly: perWeek * mode.minutes, daily: matches * mode.minutes / days,
+      r: { count: matches, minutes: matches * mode.minutes, ...C.forecastRank(Math.floor(xp)) } };
+  }
+  const quad = () => P().quad;
+  const goal = () => !quad() && P().lead === 'goal';
+  const cost = x => x.quad ? x.weekly : goal() ? (x.ok ? x.daily : 1e6 + x.daily) : x.ok ? x.arrive + x.r.minutes / 1e7 : 1e7 - x.r.earned;
+  function compare() {
+    const rows = MODES.map(m => (quad() ? byBonus : goal() ? m => byDate(m) : m => byTime(m))(modeOf(m.key)));
+    const speed = x => C.baseXP(x.mode) / x.mode.minutes, best = Math.min(...rows.map(cost));
+    for (const x of rows) { x.rate = speed(x); x.best = (x.ok || x.quad) && cost(x) - best < 1e-6; }
+    return rows;
+  }
+  const chosen = () => solved.find(x => x.mode.key === P().mode) || solved[1];
+  // One full reset week from the middle of the plan, split by multiplier.
+  function typicalWeek(x) {
+    if (x.quad) return { xp: C.STAGES[0], at: C.STAGES[0], minutes: x.weekly, times: [x.weekly, 0, 0, 0] };
+    const length = w => num(w.end) - num(w.start) + 1, all = x.r.schedule.map((w, i) => ({ w, i })), full = all.filter(e => length(e.w) === 7);
+    const { w, i } = full.length ? full[full.length >> 1] : all.reduce((a, b) => b.w.xp > a.w.xp ? b : a);
+    const unit = C.baseXP(x.mode), from = x.cal.weeks[i].offset, to = from + unit * w.count, ends = [1125, 2625, 6291, Infinity];
+    return { xp: w.xp, at: C.fromBase(to), minutes: w.minutes, times: ends.map((e, k) => Math.max(0, Math.min(to, e) - Math.max(from, ends[k - 1] || 0)) / unit * x.mode.minutes) };
+  }
 
-    const tier = isXP ? Math.max(1,current) : target;
-    if ($('heroMedal').dataset.tier !== String(tier)) {
-      $('heroMedal').src = medalImages[tier];
-      $('heroMedal').dataset.tier = tier;
-      $('heroBadge').style.setProperty('--image', 'url("' + medalImages[tier] + '")');
-      $('heroBadge').style.setProperty('--tint', colors[tier]);
+  /* ---------- static text ---------- */
+  function applyLanguage() {
+    setLanguage();
+    const root = document.documentElement;
+    root.lang = prefs.lang === 'pt' ? 'pt-BR' : prefs.lang; root.dir = T.dir;
+    document.title = T.title;
+    for (const el of $$('[data-t]')) el.textContent = T[el.dataset.t];
+    for (const el of $$('[data-d]')) el.innerHTML = digits(esc(T[el.dataset.d]));      // labels whose figures take the numeral face
+    for (const el of $$('[data-l]')) { el.setAttribute('aria-label', T[el.dataset.l]); if (el.matches('.icon')) el.title = T[el.dataset.l]; }
+    for (const el of $$('[data-tip]')) el.title = T[el.dataset.tip];
+    $('langNow').textContent = T.code;
+    $('langList').innerHTML = LANGS.map(k => '<li role="option" id="lang-' + k + '" data-lang="' + k + '" aria-selected="' + (k === prefs.lang) + '"><b dir="ltr">' + I18N[k].code + '</b><span lang="' + k + '" dir="' + I18N[k].dir + '">' + I18N[k].name + '</span></li>').join('');
+    for (const b of $$('[data-min]')) b.innerHTML = digits(esc(span(+b.dataset.min, true)));
+    if (calm.matches) $('turn').lastElementChild.textContent = T.turn;                  // without motion a throw only turns it
+    $('levelOf').innerHTML = digits(esc(t('of', { n: 40 }))); $('xpOf').innerHTML = digits(esc(t('of', { n: n(C.LEVEL) })));
+    $('source').innerHTML = digits(esc(T.source).replace('{w}', count('weeks', C.MISSION_HISTORY.length))).replace(/\{(\w+)\}/g, (_, k) => '<a href="' + esc(SOURCES[k][1]) + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + SOURCES[k][0] + '</a>');
+    $('nick').placeholder = T.nickPh;
+    $('picks').innerHTML = MODES.map(m => '<button type="button" role="radio" data-pick="' + m.key + '">' + icon('m-' + m.key) + '<span>' + esc(modeName(m)) + '</span></button>').join('');
+  }
+
+  /* ---------- setup dock ---------- */
+  const put = (el, v) => { if (document.activeElement !== el) el.value = v; };       // never rewrites a field while it is being typed in
+  const track = el => el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min) * 100 + '%');
+  // The countdown runs from today, or from the player's own start date.
+  let startOpen = false;
+  const until = d => season().own ? count('fromStart', Math.max(0, d - season().start)) : count('inDays', Math.max(0, d - num(today())));
+  function renderSetup() {
+    const p = P(), x = chosen(), { start, last } = season(), end = p.quad ? x.arrive ?? last : planEnd();
+    for (const b of $$('[data-lead]')) b.setAttribute('aria-checked', !p.quad && b.dataset.lead === p.lead);
+    const y = prefs.season;
+    paint($('slots'), [0, 1, 2, 3, 4, 5].map(i => '<button type="button" role="radio" data-current="' + i + '" aria-label="' + esc(i ? medalName(i) : T.medals[0]) + '" title="' + esc(i ? medalName(i) : T.medals[0]) + '">' + (i ? '<img src="' + medalSrc(i) + '" alt="" width="44" height="40"><i>' + i + '</i>' : '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3c1.600 0 3 .500 4.200 1.400l-9.800 9.800A7 7 0 0 1 12 5zm0 14c-1.600 0-3-.500-4.200-1.400l9.800-9.800A7 7 0 0 1 12 19z"/></svg>') + '</button>').join(''));
+    for (const b of $('slots').children) { const i = +b.dataset.current; b.setAttribute('aria-checked', i === p.current); b.classList.toggle('have', i > 0 && i <= p.current); }
+    paint($('rack'), [1, 2, 3, 4, 5, 6].map(i => '<button type="button" role="radio" data-target="' + i + '" style="--c:' + TIERS[y][i] + '" aria-label="' + esc(medalName(i)) + '" title="' + esc(medalName(i)) + '"><img src="' + medalSrc(i) + '" alt=""><i>' + i + '</i>' + icon('i-check') + '</button>').join(''));
+    for (const b of $('rack').children) { const i = +b.dataset.target; b.setAttribute('aria-checked', i === p.target); b.disabled = i <= p.current; }
+    nameMedals();
+    put($('level'), p.level); put($('levelBar'), p.level); track($('levelBar'));
+    const top = p.level === 40;
+    put($('xp'), top ? 0 : p.xp); put($('xpBar'), top ? 0 : p.xp); track($('xpBar'));
+    for (const el of [$('xp'), $('xpBar')]) el.disabled = top;
+    // With the 4× switch on, these fields show what the plan arrives at instead of asking for it.
+    $('goalField').hidden = p.lead !== 'goal'; $('timeField').hidden = p.lead === 'goal';
+    for (const el of [$('endDay'), $('endMonth'), $('minutes')]) el.disabled = p.quad;
+    for (const el of [$('goalField'), $('timeField')]) el.classList.toggle('given', p.quad);
+    const d = new Date(end * DAY), from = new Date(start * DAY).getUTCMonth(), month = d.getUTCMonth(), size = new Date(Date.UTC(y, month + 1, 0)).getUTCDate();
+    paint($('endMonth'), Array.from({ length: 12 - from }, (_, i) => '<option value="' + (i + from) + '">' + esc(DF.month.format(Date.UTC(y, i + from, 1))) + '</option>').join(''));
+    paint($('endDay'), Array.from({ length: size }, (_, i) => i + 1).filter(x => num(y + '-01-01') && Date.UTC(y, month, x) / DAY >= start).map(x => '<option>' + x + '</option>').join(''));
+    $('endMonth').value = month; $('endDay').value = d.getUTCDate(); $('endYear').textContent = y;
+    paint($('daysAway'), digits(until(end)));
+    const { own, open } = season(), begins = open === start && start === num(today()) ? T.today : date(start, 'short');
+    for (const b of $$('[data-start=toggle]')) { paint(b, digits(esc(t('startAt', { d: begins }))) + icon('i-down')); b.setAttribute('aria-expanded', startOpen); b.classList.toggle('own', own); b.disabled = season().over; }
+    $('startPick').hidden = !startOpen || season().over;
+    $('startDay').min = iso(open); $('startDay').max = iso(last); put($('startDay'), iso(start)); $('startNow').hidden = !own;
+    for (const b of $$('[data-jump]')) { const to = b.dataset.jump === 'end' ? last : start + +b.dataset.jump - 1; b.disabled = p.quad || to > last; b.setAttribute('aria-pressed', !p.quad && end === to); }
+    const minutes = p.quad ? x.daily : p.minutes;
+    put($('minutes'), minutes); track($('minutes'));
+    paint($('minutesNow'), pieces(minutes, true).map(([v, u]) => v + '<i>' + u + '</i>').join(''));
+    for (const b of $$('[data-min]')) { b.disabled = p.quad; b.setAttribute('aria-pressed', !p.quad && +b.dataset.min === p.minutes); }
+    $('quad').checked = p.quad;
+    paint($('quadSub'), p.quad ? '<em>' + digits(count('weeks', x.weeks)) + (x.ok ? T.comma + digits(date(x.arrive, 'short')) : '') + '</em>' : digits(t('quadSub', { x: n(C.STAGES[0]) })));
+    $('mission').checked = p.mission;
+    paint($('missionSub'), digits(t('missionSub', { x: n(C.AVERAGE) })));
+    put($('wait'), p.wait);
+    // Closed, the advanced line still names what in it changes the answer.
+    $('more').open = prefs.more;
+    paint($('moreNow'), [p.quad && '<em>' + digits(esc(T.quad)) + '</em>', p.wait !== BETWEEN && digits(esc(t('waitNow', { n: n(p.wait) }))), !p.mission && esc(T.noMission)].filter(Boolean).join(' · '));
+  }
+
+  // The season's medals are earned in order, so each is named with its place. Pointing at one names it before it is picked.
+  const placed = i => esc(T.medals[i]) + (i ? ' <small>' + digits(esc(n(i) + ' ' + t('of', { n: 6 }))) + '</small>' : '');
+  function nameMedals(over) {
+    const { current, target } = over ? over.dataset : {};
+    paint($('nowCurrent'), placed(+(current ?? P().current))); paint($('nowTarget'), placed(+(target ?? P().target)));
+  }
+
+  /* ---------- result ---------- */
+  // Rolling figures. Every digit is a reel of 0–9 that travels along the slant of the numerals: up when the
+  // number grows, down when it shrinks. Each reel is a damped spring, so a dragged slider redirects it mid-turn.
+  const SLANT = .21, PITCH = 1.1;                     // the font's shear; distance between two digits, in em
+  const REEL = '<span class="strip">' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => '<span>' + d + '</span>').join('') + '</span>';
+  const pen = document.createElement('canvas').getContext('2d'), widths = {}, turning = new Set();
+  let reelFrame = 0, reelTime = 0;
+  function glyph(face, ch) {
+    const table = widths[face] ||= {};
+    if (!(ch in table)) { pen.font = '100px ' + face; table[ch] = pen.measureText(ch).width / 100; }
+    return table[ch];
+  }
+  const place = c => { const p = (c.at % 10 + 10) % 10; c.strip.style.transform = 'translate(' + (p * PITCH * SLANT).toFixed(4) + 'em,' + (p * -PITCH).toFixed(4) + 'em)'; };
+  function turn(ts) {
+    const dt = Math.min(.05, Math.max(0, ts - reelTime) / 1000); reelTime = ts;
+    for (const c of turning) {
+      const gap = c.at - c.to, fade = Math.exp(-c.k * dt), j = (c.v + c.k * gap) * dt;
+      c.at = c.to + (gap + j) * fade; c.v = (c.v - c.k * j) * fade;
+      if (Math.abs(c.at - c.to) < .003 && Math.abs(c.v) < .03) { c.at = c.to; c.v = 0; turning.delete(c); }
+      place(c);
     }
-    const maxLevel = +$('level').value === 40;
-    $('xp').disabled = maxLevel;
-    if (maxLevel) $('xp').value = 0;
-    for (const btn of all('[data-step]')) btn.disabled = +btn.dataset.step > 0 ? maxLevel : +$('level').value <= 1;
-    $('minutesText').innerHTML = duration(+$('minutes').value);
-    $('minutes').style.setProperty('--p', (100 * +$('minutes').value / 1440) + '%');
+    reelFrame = turning.size ? requestAnimationFrame(turn) : 0;
   }
-
-  function readState() {
-    const state = { current, target, missions: $('missions').checked };
-    for (const id of ['xp','level','weekXP','reward','minutes']) state[id] = +$(id).value;
-    state.start = $('start').value;
-    state.end = $('end').value;
-    return state;
-  }
-
-  function validBalance(value) {
-    return /^[0-9]*$/.test($('weekXP').value) && Number.isSafeInteger(value) && value>=0 && value<=MAX_WEEK_XP;
-  }
-  function invalid(state) {
-    if (!$('level').validity.valid) return t.badLevel;
-    if (!$('xp').validity.valid) return t.badXP;
-    if (!validDate(state.start) || !validDate(state.end) || state.start > state.end) return t.badDate;
-    if (!validBalance(state.weekXP) || (state.missions && !$('reward').validity.valid)) return t.badWeek;
-    return '';
-  }
-
-  function stat(key, name, value, unit = '', label = t[name]) {
-    return `<div class="stat"><div>${icon(key)}<span>${label}</span>${ask(name)}</div><strong dir="ltr">${unit ? '<bdi>'+value+'</bdi> <small>'+unit+'</small>' : value}</strong></div>`;
-  }
-
-  function selected() {
-    return results.find(r => r.mode.key === $('mode').value) || results[0];
-  }
-
-  function updateOptions() {
-    const key = $('mode').value || preferredMode;
-    MedalFormat.modeOptions($('mode'),results.map(r=>[r.mode.key,modeName(r.mode)]),t.unranked,t.customEstimate);
-    preferredMode = results.some(r=>r.mode.key===key) ? key : DEFAULT_MODE;
-    $('mode').value = preferredMode;
-  }
-
-  // Keep the text and layout in sync with the keystroke. Moving the controls
-  // on blur can drop a click between pointerdown and pointerup.
-  function paintWeek(weekXP) {
-    const {rate,stage,extra} = MedalCalc.weeklyProgress(weekBalance(weekXP));
-    $('currentRate').dataset.stage=String(stage);
-    $('overloadLine').hidden=stage!==3;
-    text('overloadCount','+'+fmt(extra)+' XP');
-    $('weekLimit').classList.toggle('reached',rate < 1);
-    text('limitText', weekXP >= MAX_WEEK_XP ? t.weekMax : rate < 1 ? t.afterLimit : t.beforeLimit);
-    text('currentRate',rateText(rate));
-  }
-
-  function paint(notify = false) {
-    hideHint();
-    paintChoices();
-    const state = readState();
-    const message = invalid(state);
-    text('error', message);
-    text('resetStatus','');
-    $('error').hidden = !message;
-    $('showPlan').disabled = !!message;
-    $('rewardBlock').hidden = !state.missions;
-    $('missionOverride').hidden = state.reward === AVERAGE || !state.missions;
-    $('overview').hidden = !!message;
-    $('table').closest('.compare').hidden = !!message;
-    paintWeek(state.weekXP);
-    if (validBalance(state.weekXP)) meter.set(state.weekXP,notify);
-    text('colCount', isXP || period === 'total' ? t.matches : period === 'week' ? t.countWeek : t.countDay);
-    text('tip', isXP ? t.xpTip : period === 'total' ? t.tip : t.periods);
-    if (message) {
-      $('fullPulse').replaceChildren();
-      hints();
-      text('missionSum', '');
-      $('openingWeekHint').hidden=true;
-      return;
-    }
-    const openingXP = forecastWeekXP(state.start,state.weekXP);
-    $('openingWeekHint').hidden=openingXP===state.weekXP;
-    cal = calendar({...state,weekXP:openingXP});
-    if (!isXP && period === 'week' && cal.days < 7) text('tip',t.partial);
-    results = modes.filter(m => m.type !== 'hourly' || $('custom').checked)
-      .map(mode => estimate(cal, mode, isXP ? state.minutes : null));
-    updateOptions();
-    const r = selected();
-    const resets = r.schedule.filter(w => w.mission > 0).length;
-    $('missionSum').innerHTML = `<span>${t.missionXP}</span><b dir="ltr">${resets} × ${fmt(state.reward)} = ${fmt(r.missions)} XP</b>`;
-    all('[data-period]').forEach(el => pressed(el, el.dataset.period === period));
-    renderPlan();
-    renderRows();
-    hints();
-  }
-  function forecast(r) {
-    const panel = $('rankForecast');
-    panel.hidden = !isXP;
-    if (!isXP) { $('forecastInfo').hidden=true; return; }
-    const capped = r.level===40;
-    const caption = capped ? t.maxLevel : fmt(r.levelXP)+' / '+fmt(MedalCalc.LEVEL)+' XP';
-    const width = capped ? 100 : r.levelXP/MedalCalc.LEVEL*100;
-    panel.innerHTML = `<div class="rank-line">
-      <span dir="auto">${t.predictedLevel} <bdi dir="ltr">${r.level}</bdi></span>
-      <span dir="auto">${caption}</span></div>
-      <div class="rank-track" aria-hidden="true"><i style="width:${width}%"></i></div>`;
-    const box = $('forecastInfo');
-    box.hidden = !r.minutes && r.medals<=current;
-    if (!r.minutes) {
-      box.textContent = r.medals>current ? t.claimNote : '';
-      return;
-    }
-    const values = {
-      play:duration(+$('minutes').value), days:fmt(cal.days), mode:modeName(r.mode),
-      count:fmt(r.count), matchesCount:lang==='ru' ? MedalFormat.russianCount(r.count,'match') : MedalFormat.arabicCount(r.count,'match','oblique'),
-      time:duration(r.minutes), earned:fmt(r.earned),
-      level:r.level, matches:fmt(r.matchXP)+(lang==='ar'?' XP':''), missions:fmt(r.missions)+(lang==='ar'?' XP':'')
-    };
-    const describe = template => template.replace(/\{(\w+)\}/g,(_,key) => {
-      if (key === 'play' || key === 'time') {
-        if (lang!=='ar') return values[key];
-        const minutes=key==='play' ? +$('minutes').value : r.minutes;
-        return '<bdi dir="rtl">'+MedalFormat.duration(minutes,lang,key==='play'?'oblique':'nominative')+'</bdi>';
+  function spin(host, text, up, still) {
+    if (host.shown === text) return;
+    const cells = host.cells ||= new Map(), face = host.face ||= getComputedStyle(host).fontFamily, keep = new Set();
+    let ref = null, at = 0;
+    // Read from the right: units stay units when the number gains a digit.
+    for (const ch of [...text].reverse()) {
+      const digit = ch >= '0' && ch <= '9', key = digit ? at++ : 'sign' + at;
+      let c = cells.get(key);
+      if (!c) {
+        const el = document.createElement('span');
+        el.className = digit ? 'reel' : 'sign'; if (digit) el.innerHTML = REEL;
+        cells.set(key, c = { el, strip: el.firstChild, at: 0, v: 0, to: 0, show: digit ? 0 : '', k: 10.5 + Math.min(4, at) * 1.1 });
+        host.insertBefore(el, ref);
+        if (!still) { el.style.cssText = '--w:0;opacity:0'; void el.offsetWidth; }
       }
-      return '<bdi dir="'+(key==='matchesCount' && lang==='ar'?'rtl':'auto')+'">'+values[key]+'</bdi>';
+      c.el.style.cssText = '--w:' + glyph(face, ch);
+      if (!digit) c.el.textContent = ch;
+      else if (still) { c.at = c.to = c.show = +ch; c.v = 0; turning.delete(c); place(c); }
+      else if (c.show !== +ch) {
+        c.show = +ch;
+        c.to = up ? c.at + ((+ch - c.at) % 10 + 10) % 10 : c.at - ((c.at - ch) % 10 + 10) % 10;
+        turning.add(c);
+        if (!reelFrame) { reelTime = performance.now(); reelFrame = requestAnimationFrame(turn); }
+      }
+      keep.add(key); ref = c.el;
+    }
+    for (const [key, c] of cells) if (!keep.has(key)) {
+      cells.delete(key); turning.delete(c);
+      if (still) c.el.remove(); else { c.el.style.cssText = '--w:0;opacity:0'; setTimeout(() => c.el.remove(), 420); }
+    }
+    host.shown = text;
+  }
+  // A headline made of figures and their words, e.g. 1 h 3 m. The plain text underneath is what gets measured and read aloud.
+  const rolls = new Map();
+  const halt = el => { if (rolls.delete(el)) el.replaceChildren(); };
+  function roll(el, value, list) {
+    let s = rolls.get(el);
+    const first = !s, still = first || document.hidden || calm.matches;
+    if (first) { const text = document.createElement('span'); text.className = 'plain'; el.replaceChildren(text); rolls.set(el, s = { value, text, parts: new Map() }); el.painted = null; }
+    const up = value >= s.value; s.value = value;
+    paint(s.text, list.map(([v, u]) => (v ? '<b dir="ltr">' + v + '</b> ' : '') + '<i>' + esc(u) + '</i>').join(' '));
+    for (const [key, p] of s.parts) if (!list.some(x => x[2] === key && x[0])) { p.num.remove(); p.unit.remove(); s.parts.delete(key); }
+    let ref = null;
+    for (const [v, u, key] of [...list].reverse()) {
+      let p = s.parts.get(key); const fresh = !p;
+      if (fresh) {
+        p = { num: document.createElement('b'), unit: document.createElement('i') }; s.parts.set(key, p);
+        p.num.className = 'odo'; for (const x of [p.num, p.unit]) { x.setAttribute('aria-hidden', true); el.insertBefore(x, ref); }
+      }
+      p.num.hidden = !v; if (p.unit.textContent !== u) p.unit.textContent = u;
+      spin(p.num, v, up, still || fresh); ref = p.num;
+    }
+    if (el.classList.contains('big')) fit(el);
+  }
+  // Tells the stylesheet how long the headline is, counted in its own letter size. The size itself is worked out there
+  // from the column's width, so it holds whatever happens next: a resized window, or advice that comes and goes.
+  // While digits come and go both the old and the new ones take room, so it starts from the longest of the two.
+  function fit(el) {
+    const s = rolls.get(el), wide = s ? s.text.offsetWidth : 0; if (!wide) return;
+    const size = parseFloat(getComputedStyle(el).fontSize), ems = ((wide + 2) / size).toFixed(3), set = v => el.style.setProperty('--ems', v);
+    if (s.ems === ems) return;
+    el.style.transition = 'none'; set(s.ems ? Math.max(ems, (el.scrollWidth + 2) / size) : ems); void el.offsetWidth;
+    el.style.transition = ''; set(s.ems = ems);
+  }
+  // What the answer rests on: a name, its value and at most one remark. Each line keeps its own elements, so the match
+  // count can roll while its neighbours are rewritten.
+  function facts(list) {
+    const box = $('facts');
+    while (box.children.length > list.length) { halt(box.lastChild.querySelector('dd').firstChild); box.lastChild.remove(); }
+    list.forEach(([name, value, remark, gold], i) => {
+      const line = box.children[i] || box.appendChild(document.createElement('div'));
+      if (!line.firstChild) line.innerHTML = '<dt></dt><dd><span></span> <small></small></dd>';
+      const [label, dd] = line.children, [main, rest] = dd.children, counts = typeof value === 'number';
+      label.textContent = name; line.className = gold ? 'won' : ''; main.className = counts ? 'tally' : '';
+      if (counts) roll(main, value, [[n(value), '', 'matches']]); else { halt(main); paint(main, value); }
+      paint(rest, remark || ''); rest.hidden = !remark;
     });
-    let summary = r.mode.type === 'hourly' ? t.hourlySummary : t.playSummary;
-    if (lang==='en' && cal.days===1) summary=summary.replace('{days} days','{days} day');
-    if (lang==='en' && r.count===1) summary=summary.replace('{count} matches','{count} match');
-    box.innerHTML = '<div>' + describe(summary) + '</div>' +
-      '<div class="equation">' + describe(t.xpSummary) + '</div>' +
-      (r.medals>current ? '<div class="claim-note">'+t.claimNote+'</div>' : '');
-  }
-  function renderPlan() {
-    const r = selected();
-    forecast(r);
-    MedalInsights.render($('fullPulse'),cal,r,isXP ? Math.max(current+1,r.medals) : target,lang,isXP ? readState().minutes : null);
-    const hours = stat('clock','hoursSum', duration(r.minutes));
-    $('stats').classList.toggle('unreachable',r.impossible);
-    $('stats').innerHTML = isXP
-      ? hours + stat('bolt','earned',fmt(r.earned),'XP') + stat('medal','achieved',t.medals[r.medals])
-      : hours + stat('calendar','perDayNeed',duration(r.minutes/cal.days),'',r.impossible?t.theoreticalDay:t.perDayNeed) + stat('bolt','remaining',fmt(r.needed),'XP');
-    const span = r.bands.map((b,i) => `<i class="b${i}" style="width:${r.minutes ? b.minutes/r.minutes*100 : 0}%"></i>`).join('');
-    const {before, after} = MedalFormat.splitTime(r.minutes, r.reduced);
-    const extra = Math.min(r.matchXP,Math.round(r.reducedXP));
-    const segment = (className,label,time,xp) => `<div class="phase ${className}">
-      <div class="phase-heading"><span>${label}</span>${className==='after' ? '<bdi dir="ltr">'+rateText(MedalCalc.RATES[3])+'</bdi>'+ask('reduced') : ''}</div>
-      <strong>${duration(time)}</strong>
-      <span class="phase-xp"><small>${t.progressAmount}</small><bdi dir="ltr">≈ ${fmt(xp)} XP</bdi></span>
-    </div>`;
-    const hasSplit = after > 0;
-    const groups = hasSplit ? '<div class="phases">' +
-      segment('before', t.beforeReduced,before,r.matchXP-extra) +
-      segment('after',t.afterReduced,after,extra) + '</div>' : '';
-    const note = hasSplit ? t.splitNote : r.minutes ? t.normal : isXP ? t.noPlay : t.ready;
-    const days = lang==='ar' ? MedalFormat.arabicCount(cal.days,'day') : lang==='ru' ? MedalFormat.russianCount(cal.days,'day') : fmt(cal.days)+' '+(cal.days===1?({de:'Tag',pl:'dzień',en:'day',es:'día','pt-BR':'dia'}[lang]||t.daysUnit):t.daysUnit);
-    const legend = r.bands.map((b,i) => {
-      const bandTime = duration(b.minutes);
-      return `<div class="band" data-stage="${i}"><bdi dir="ltr">${rateText(b.rate)}</bdi><span>${bandTime}</span></div>`;
-    }).join('');
-    const covered = !isXP && cal.missing>0 && r.needed===0;
-    $('projectionWarning').hidden = !r.impossible && !covered;
-    $('planFromTime').hidden = !r.impossible;
-    text('warningMessage',r.impossible ? (results.every(row=>row.impossible) ? t.impossibleAll : t.theoretical) :
-      covered ? t.covered : '');
-    $('breakdown').innerHTML = `<div class="plan-label"><span class="caption"><span>${t.split}</span>${ask('split')}</span><span dir="${lang==='ar'?'rtl':'ltr'}">${days}</span></div>
-      <div class="meter" aria-hidden="true">${span}</div><div class="legend">${legend}</div>`;
-    const info = `<div class="plan-note">${icon('info')}<span dir="auto">${note}</span></div>`;
-    $('phaseDetails').hidden = !hasSplit;
-    $('phaseBody').innerHTML = hasSplit ? groups + info : '';
-    if (!hasSplit) $('breakdown').insertAdjacentHTML('beforeend',info);
-    $('weeks').disabled = !!r.impossible;
-    $('weeks').hidden = !!r.impossible;
-  }
-  function weeks() {
-    const r=selected();
-    const rows=r.schedule.map(w=>`<tr><td dir="${lang==='ar'?'rtl':'ltr'}">${dateSpan(w.start,w.end)}</td><td>${duration(w.minutes)}</td><td>${duration(w.reduced)}</td><td dir="ltr">${fmt(Math.floor(w.xp+1e-7))}</td><td>${fmt(w.mission)}</td></tr>`).join('');
-    const bands=r.bands.map(b=>`<tr><td dir="ltr">${rateText(b.rate)}</td><td>${duration(b.minutes)}</td><td dir="ltr">${fmt(Math.round(b.xp))}</td></tr>`).join('');
-    const dates=milestones(cal,r).filter(d=>isXP||d.tier<=target);
-    modal(icon('calendar')+'<bdi>'+modeName(r.mode)+'</bdi>',`<div class="week-body">
-      <h3>${t.hoursTitle}</h3>
-      ${line(t.hoursSum, duration(r.minutes))}
-      ${line(t.perDay, duration(r.minutes/cal.days))}
-      ${line(t.weekly, duration(r.minutes*Math.min(7,cal.days)/cal.days))}
-      <h3>${t.split}</h3>
-      <table><thead><tr><th>${t.rate}</th><th>${t.time}</th><th>XP</th></tr></thead><tbody>${bands}</tbody></table>
-      <p class="small-note">${t.howHours}</p>
-      <h3>${t.weekPlan}</h3>
-      <div class="scrollable"><table><thead><tr><th>${t.dateRange}</th><th>${t.time}</th><th>${t.reduced}</th><th>XP</th><th>${t.tasks}</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="small-note">${t.weekNote}</p>
-      ${dates.length ? '<h3>'+t.dates+'</h3>'+dates.map(d=>line(t.medals[d.tier],'<bdi>'+d.date+'</bdi>')).join('') : ''}
-      </div>`);
   }
 
-  function renderRows() {
-    const factor = isXP || period === 'total' ? 1 : Math.min(1, (period === 'week' ? 7 : 1) / cal.days);
-    const leaders = MedalCalc.leadingModes(results,isXP);
-    $('rows').innerHTML = results.map((r, index) => {
-      const m = r.mode;
-      const fast = leaders.has(m.key);
-      const active = m.key===selected().mode.key;
-      const name = `<span class="mode">${icon(m.icon)}<bdi>${modeName(m)}</bdi>${fast ? '<small>'+icon('bolt')+(isXP?t.topXP:t.fast)+'</small>' : ''}</span>`;
-      const count = m.type === 'hourly' ? '—' : r.count > 0 && r.count * factor < 0.01 ? '&lt;'+fmt(0.01) : fmt(r.count * factor);
-      const last = isXP ? `<span class="outcome-medal" style="color:${colors[r.medals]}">${t.medals[r.medals]}</span>
-        <span class="outcome-level" dir="auto">${t.levelShort} <bdi dir="ltr">${r.level}</bdi></span>` : duration(r.reduced);
-      const daily = isXP ? '<bdi dir="ltr">'+fmt(r.earned)+'</bdi>' : duration(r.minutes/cal.days);
-      return `<button class="row${r.impossible?' over':''}${active?' active-row':''}${fast?' leader':''}"
-        data-index="${index}" data-mode="${m.key}" aria-current="${active}" title="${t.edit} · ${modeName(m)}">
-        ${name}<span dir="ltr" class="count">${count}</span><span class="time">${duration(r.minutes)}</span>
-        <span class="time daily">${daily}</span><span class="time secondary">${last}</span>${icon('right')}</button>`;
-    }).join('');
-  }
-
-  function modal(title, html) {
-    hideHint();
-    $('modalTitle').innerHTML = title;
-    $('modalBody').innerHTML = html;
-    $('modalBody').querySelectorAll('p,h3,th,.line>span,.history small,.field>span:not(.input)').forEach(el => el.dir = lang==='ar'?'rtl':'ltr');
-    $('dialog').showModal();
-    $('dialog').scrollTop = 0;
-  }
-  const coffeeURL = 'https://buymeacoffee.com/mrm7md30';
-  function supportProject() {
-    const projectURL = 'https://lvlcs2.com/?season='+year+'&lang='+lang;
-    const cup = $('coffee').querySelector('svg').outerHTML;
-    const repositoryURL = document.querySelector('.star-project').href;
-    modal(cup + t.coffeeTitle, `<div class="coffee-body">
-      <p>${t.coffeeMessage}</p>
-      <a href="${coffeeURL}" target="_blank" rel="noopener noreferrer" class="primary">${cup}<span>${t.coffeeAction}</span></a>
-      <div class="coffee-community">
-        <a href="${repositoryURL}" target="_blank" rel="noopener noreferrer" class="record">
-          ${icon('github')}<bdi>${t.starProject}</bdi><span aria-hidden="true">☆</span>
-        </a>
-        <a href="https://steamcommunity.com/app/730/guides/" target="_blank" rel="noopener noreferrer" class="record">
-          ${icon('steam')}<bdi>${t.steamGuides}</bdi>
-        </a>
-      </div>
-      <div class="share-actions">
-        <button class="record" id="shareSite" type="button">${icon('share')}<span>${t.shareSite}</span></button>
-        <button class="record" type="button" id="copyLink" aria-label="${t.copyLink}" title="${t.copyLink}">
-          ${icon('copy')}
-        </button>
-      </div>
-      <p id="shareFeedback" role="status"></p>
-      <input id="shareAddress" dir="ltr" class="input" aria-label="${t.copyLink}" readonly hidden>
-    </div>`);
-    const address = $('shareAddress'), feedback = $('shareFeedback');
-    address.value=projectURL;
-    function manualCopy() {
-      if (!address.isConnected || !$('dialog').open) return;
-      feedback.textContent = t.copyManually;
-      address.hidden = false;
-      address.focus();
-      address.select();
+  function rescue(x) {
+    const p = P(), { start, last, over } = season(), out = [];
+    if (over) return prefs.season < Seasons.years.at(-1) ? [[t('goNext', { y: prefs.season + 1 }), () => setSeason(prefs.season + 1)]] : [];
+    if (quad()) {
+      for (let k = p.target - 1; k > p.current; k--) if (byBonus(x.mode, k).ok) { out.push([t('pick', { m: medalName(k) }), () => { p.target = k; }]); break; }
+      out.push([T.quadOff, () => { p.quad = false; }]);
+      return out;
     }
-    async function copyLink(message) {
+    if (goal()) {
+      for (let lo = planEnd() + 1, hi = last; planEnd() < last;) {
+        if (!(byDate(x.mode, hi).daily <= HEAVY)) break;
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (byDate(x.mode, mid).daily <= 240) hi = mid; else lo = mid + 1; }
+        out.push([t('moveTo', { d: date(hi, 'short') }), () => { p.end = iso(hi); }]); break;
+      }
+      for (let k = p.target - 1; k > p.current; k--) { const y = byDate(x.mode, planEnd(), k); if (y.ok && y.daily <= HEAVY) { out.push([t('pick', { m: medalName(k) }), () => { p.target = k; }]); break; } }
+    } else {
+      const y = byDate(x.mode, last);
+      if (y.ok && y.daily <= 480) out.push([t('makeIt', { t: span(Math.ceil(y.daily / 5) * 5) }), () => { p.minutes = Math.ceil(y.daily / 5) * 5; }]);
+      for (let k = p.target - 1; k > p.current; k--) if (byTime(x.mode, p.minutes, k).ok) { out.push([t('pick', { m: medalName(k) }), () => { p.target = k; }]); break; }
+    }
+    if (!out.length && prefs.season < Seasons.years.at(-1)) out.push([t('goNext', { y: prefs.season + 1 }), () => setSeason(prefs.season + 1)]);
+    return out;
+  }
+
+  // A demanding plan, eased: the weekly 4× bonus alone (if it still arrives this season), or the nearest medal that fits in the time.
+  function ease(x) {
+    const p = P(), out = [];
+    if (byBonus(x.mode).ok) out.push([T.quad, () => { p.quad = true; }]);
+    for (let k = p.target - 1; k > p.current; k--) { const y = byDate(x.mode, planEnd(), k); if (y.ok && y.daily <= STRAIN) { out.push([t('pick', { m: medalName(k) }), () => { p.target = k; }]); break; } }
+    return out;
+  }
+
+  // A forecast without any medal drops its place from the sentence, comma included.
+  const NOTHING = /\u0001[,،]\s*/, medalNow = x => x.r.medals ? T.medals[x.r.medals] : '\u0001';
+  function renderVerdict() {
+    const p = P(), x = chosen(), { over, start } = season(), big = $('big');
+    paint($('medalName'), esc(medalName(p.target)) + ' ' + fig(prefs.season));
+    const weeks = Math.max(1, ((x.arrive ?? planEnd()) - start + 1) / 7);
+    const heavy = goal() && x.ok && x.daily > HEAVY, strain = goal() && x.ok && !heavy && x.daily > STRAIN;
+    big.className = 'big';
+    let note = '';
+    if (over) {
+      halt(big); big.classList.add('word'); big.textContent = t('over', { y: prefs.season }); paint($('ask'), ''); facts([]);
+    } else if (x.quad) {
+      paint($('ask'), digits(esc(T.quadAsk))); big.classList.add('weeks'); roll(big, x.weeks, [tally('weeks', x.weeks)]); big.classList.toggle('hot', !x.ok);
+      if (!x.ok) note = t('quadOver', { y: prefs.season, w: count('weeks', Math.ceil((season().last - start + 1) / 7)), m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '');
+    } else if (goal() && x.ok) {
+      paint($('ask'), esc(T.needDaily)); roll(big, x.daily, pieces(x.daily, true)); big.classList.toggle('hot', heavy);
+      if (heavy) note = t('heavy', { t: span(x.daily, true) });
+      else if (strain) note = '<b class="strain">' + esc(T.strainTag) + '</b> ' + esc(t('strain', { t: span(STRAIN, true) }));
+    } else if (x.ok) {
+      paint($('ask'), esc(T.arrival));
+      const part = Object.fromEntries(DF.parts.formatToParts(x.arrive * DAY).map(q => [q.type, q.value]));
+      roll(big, x.arrive, [[part.day, part.month, 'day']]);
+    } else {
+      halt(big); big.classList.add('word'); paint($('ask'), '');
+      big.textContent = goal() ? T.noDay : T.noSeason;
+      note = goal() ? T.noDayText : t('endsAt', { m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '');
+    }
+    const time = min => digits(esc(span(min, true))), played = k => digits(t('perWeek', { n: n(k) }));
+    if (!over) facts([
+      (x.quad || goal()) && x.ok && [T.sDate, digits(esc(date(x.arrive))), '', true],
+      !x.quad && !goal() && x.ok && [T.sDaily, time(p.minutes), '', true],
+      !x.quad && !goal() && x.ok && [T.away, digits(esc(date(x.arrive, 'wide') + T.comma + until(x.arrive))) ],
+      [T.sMode, esc(modeName(x.mode))],
+      (x.quad || x.ok) && [T.colMatches, x.r.count, played(x.quad ? x.perWeek : Math.ceil(x.r.count / weeks))],
+      x.quad ? [T.sDaily, time(x.daily)] : goal() && x.ok && [T.total, time(x.r.minutes)]
+    ].filter(Boolean));
+    const ways = strain ? ease(x) : note || over ? rescue(x) : [];
+    if (strain && !ways.length) note = '';                // nothing to offer, so no sentence that promises it
+    $('help').hidden = !note && !ways.length; $('help').classList.toggle('calm', strain);
+    paint($('helpText'), digits(note)); $('helpText').hidden = !note;
+    $('helpButtons').replaceChildren(...ways.map(([label, act], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = i ? 'btn sm' : 'btn sky sm'; b.innerHTML = '<span>' + esc(label) + '</span>'; b.onclick = () => { act(); render(); }; return b; }));
+    clearTimeout(renderVerdict.say);
+    renderVerdict.say = setTimeout(() => { $('live').textContent = medalName(p.target) + ': ' + (x.quad ? count('weeks', x.weeks) + (x.ok ? T.comma + date(x.arrive) : '') : x.ok ? (goal() ? span(x.daily) + T.comma : '') + date(x.arrive) : big.textContent); }, 900);
+  }
+
+  /* ---------- multiplier stairs ---------- */
+  const ZONES = [{ g: 4500, r: 4, from: 0, to: 4500 }, { g: 3000, r: 2, from: 4500, to: 7500 }, { g: 3666, r: 1, from: 7500, to: C.WEEK_CAP }, { g: 1500, r: .175, from: C.WEEK_CAP, to: C.MAX_WEEK_XP }];
+  const share = (z, xp) => Math.min(1, Math.max(0, (xp - z.from) / (z.to - z.from)));
+  function stairs(el, { xp, times, mark, stage }) {
+    if (el.lang !== prefs.lang || !el.children.length) {
+      el.lang = prefs.lang;
+      // The tracker names the last zone the way the game does.
+      const last = el.classList.contains('tall') ? 'Overload' : n(C.WEEK_CAP) + '+';
+      el.innerHTML = ZONES.map((z, i) => '<div class="stair" style="--g:' + z.g + '"' + (i === 3 ? ' title="' + esc(T.reduced) + ' · ' + esc(T.overload) + '"' : '') + '><p><b>' + rate(z.r) + '</b>' + icon('i-check') + '<span></span></p><i class="tread"><u></u></i><em>' + (i < 3 ? n(z.from) + '–' + n(z.to) + (i ? '' : ' XP') : last) + '</em></div>').join('') + '<div class="mark" hidden><span></span></div>';
+    }
+    ZONES.forEach((z, i) => {
+      const s = el.children[i], f = share(z, xp);
+      s.querySelector('u').style.setProperty('--f', f * 100 + '%');
+      s.classList.toggle('idle', f === 0); s.classList.toggle('past', i < stage); s.classList.toggle('here', i === stage);
+      const note = times && times[i] >= 1 && i < 3 ? span(times[i]) : '';
+      paint(s.querySelector('span'), digits(note));
+    });
+    const m = el.querySelector('.mark');
+    m.hidden = mark === undefined;
+    if (mark !== undefined) {
+      const sum = ZONES.reduce((a, z) => a + z.g, 0);
+      const at = ZONES.reduce((a, z) => a + z.g * share(z, mark), 0) / sum * 100;
+      m.style.insetInlineStart = at + '%'; m.classList.toggle('early', at < 14); m.classList.toggle('late', at > 55); m.classList.toggle('last', mark > C.WEEK_CAP);
+      paint(m.firstChild, digits(t('planMark', { x: n(Math.round(mark)) })));
+    }
+  }
+
+  /* ---------- season line ---------- */
+  function renderLine() {
+    const p = P(), x = chosen(), y = prefs.season, { start, last } = season(), bar = $('endBar');
+    const m0 = new Date(start * DAY).getUTCMonth(), d0 = Date.UTC(y, m0, 1) / DAY, at = d => (d - d0) / (last - d0) * 100;
+    paint($('yearTitle'), digits(t('seasonLine', { y })));
+    paint($('yearHint'), digits(esc(quad() ? T.quadLine : goal() ? T.dragDate : T.byTime)));
+    paint($('months'), m0 === 11
+      ? [1, 6, 11, 16, 21, 26, 31].map(k => '<span style="inset-inline-start:' + at(d0 + k - 1) + '%">' + fig(k) + '</span>').join('')
+      : Array.from({ length: 12 - m0 }, (_, i) => { const a = Date.UTC(y, m0 + i, 1) / DAY, b = Date.UTC(y, m0 + i + 1, 0) / DAY; return '<span style="inset-inline-start:' + at((a + b) / 2) + '%">' + esc(DF.mon.format(a * DAY).replace('.', '')) + '</span>'; }).join(''));
+    $('months').classList.toggle('full', m0 < 4);
+    const aim = goal() ? planEnd() : x.arrive ?? last;
+    $('run').style.insetInlineStart = at(start) + '%'; $('run').style.width = at(aim) - at(start) + '%';
+    const stones = x.stones.filter(s => s.tier < p.target);
+    const pins = $('pins'), want = [...stones.map(s => ({ tier: s.tier, d: num(s.date) })), { tier: p.target, d: aim, aim: true }];
+    paint(pins, want.map(w => '<span class="pin' + (w.aim ? ' aim' : '') + '"><img src="' + medalSrc(w.tier) + '" alt="" width="50" height="50"></span>').join(''));
+    want.forEach((w, i) => { pins.children[i].style.insetInlineStart = at(w.d) + '%'; pins.children[i].title = medalName(w.tier) + ' · ' + date(w.d); });
+    bar.min = d0; bar.max = last; bar.value = aim; bar.disabled = !goal();
+    bar.setAttribute('aria-valuetext', date(aim));
+  }
+
+  /* ---------- mode table ---------- */
+  // One figure per mode, the answer to the question being asked, and the rows ranked by it. The chosen mode opens
+  // in place: what one match pays, its minutes and rate, and the player's own averages to edit.
+  const rowOf = new Map();
+  const tuneRow = document.createElement('tr');
+  let ranked = false;                                 // rows slide only between rankings the visitor has seen
+  function buildRows() {
+    $('rows').replaceChildren(...MODES.map(m => {
+      const tr = document.createElement('tr');
+      tr.dataset.mode = m.key;
+      tr.innerHTML = '<td><button type="button" class="who">' + icon('m-' + m.key) + '<span><b></b><small></small></span></button></td><td></td><td></td><td></td>';
+      rowOf.set(m.key, tr);
+      return tr;
+    }));
+    tuneRow.className = 'tune-row'; tuneRow.innerHTML = '<td colspan="4"></td>'; tuneRow.firstChild.append($('tune'));
+  }
+  const two = v => new Intl.NumberFormat(T.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v);
+  function renderModes() {
+    const p = P();
+    paint($('modesSub'), digits(quad() ? T.quadTable : goal() ? t('compareGoal', { m: medalName(p.target) }) : t('compareTime', { t: span(p.minutes, true) })));
+    paint($('cols'), '<th scope="col">' + esc(T.colMode) + '</th><th scope="col">' + esc(T.colRate) + '</th><th scope="col">' + esc(T.colMatches) + '</th><th scope="col">' + esc(quad() ? T.colWeekly : goal() ? T.colDaily : T.colDate) + '</th>');
+    const order = [...solved].sort((a, b) => cost(a) - cost(b));
+    const body = $('rows'), before = new Map([...body.children].map(tr => [tr, tr.offsetTop]));
+    for (const x of order) {
+      const tr = rowOf.get(x.mode.key), on = x.mode.key === p.mode;
+      tr.className = (on ? 'on ' : '') + (x.best ? 'best' : '');
+      tr.querySelector('button').setAttribute('aria-pressed', on);
+      tr.querySelector('button').setAttribute('aria-expanded', on);
+      paint(tr.querySelector('b'), esc(modeName(x.mode)));
+      paint(tr.querySelector('small'), x.best ? '<span class="tag">' + esc(T.fastest) + '</span>' : '');
+      paint(tr.children[1], fig(two(x.rate))); paint(tr.children[2], x.quad || x.ok ? fig(n(x.quad ? x.perWeek : x.r.count)) : '–');
+      paint(tr.lastChild, x.quad ? small(x.weekly) : goal() ? (x.ok ? small(x.daily) : '<span class="out">' + T.noFit + '</span>')
+        : x.ok ? '<span class="fig-s">' + DF.short.formatToParts(x.arrive * DAY).map(q => q.type === 'day' ? q.value : q.type === 'month' ? '<i>' + esc(q.value.replace('.', '')) + '</i>' : '').join('') + '</span>' : '<span class="out">' + T.late + '</span>');
+    }
+    const rows = order.flatMap(x => x.mode.key === p.mode ? [rowOf.get(x.mode.key), tuneRow] : [rowOf.get(x.mode.key)]);
+    if (rows.some((tr, i) => body.children[i] !== tr)) {
+      body.append(...rows);
+      if (ranked && !calm.matches && !document.hidden) for (const [tr, top] of before) {
+        const move = top - tr.offsetTop;
+        if (move && tr !== tuneRow) tr.animate([{ transform: 'translateY(' + move + 'px)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' });
+      }
+    }
+    ranked = true;
+    const m = modeOf(p.mode), box = $('tune'), key = m.key + prefs.lang;
+    if (box.key !== key) {
+      box.key = key;
+      const field = (id, label, max, by = 1, min = 1) => '<div><label for="' + id + '">' + esc(label) + '</label><span class="step"><button type="button" data-step="' + id + ',-' + by + '" aria-label="' + esc(T.less) + '">' + icon('i-minus') + '</button><input type="number" id="' + id + '" min="' + min + '" max="' + max + '" step="' + by + '" inputmode="' + (by < 1 ? 'decimal' : 'numeric') + '"><button type="button" data-step="' + id + ',' + by + '" aria-label="' + esc(T.more) + '">' + icon('i-plus') + '</button></span></div>';
+      box.innerHTML = '<p class="sub" id="sub"></p><div class="tune-head"><h3>' + esc(t('average', { m: modeName(m) })) + '</h3><span id="basis"></span></div><div class="fields">' + field('avg', T[m.type === 'rounds' ? 'rounds' : m.type === 'score' ? 'score' : 'arms'], m.max, m.win ? .5 : 1) + field('len', T.minutes, 120) + '</div>' + (full(m) ? '<div class="presets" role="group" aria-label="' + esc(T.rounds) + '">' + PRESETS.map(r => '<button type="button" data-rounds="' + r + '">' + r + '</button>').join('') + '</div>' : '');
+    }
+    // The quiet line under the chosen mode: whose choice it is, what a match pays, and what it takes.
+    paint($('sub'), '<b>' + icon('i-check') + esc(T.picked) + '</b><span>' + digits(esc(t('perMatch', { x: n(C.baseXP(m)) }))) + '</span><span>' + digits(esc(t('lenNow', { m: n(m.length), q: n(m.gap) }))) + '</span>');
+    const own = Object.keys(p.tune[m.key] || {}).length || full(m) && p.rounds !== ROUNDS;
+    paint($('basis'), own ? '<button type="button" data-fair>' + esc(T.fair) + '</button>' : digits(esc(full(m) ? T.half : t('matched', { r: n(p.rounds) }))));
+    for (const b of $$('[data-rounds]')) b.setAttribute('aria-pressed', +b.dataset.rounds === p.rounds);
+    paint($('baseNote'), digits(esc(t('levelNote', { r: n(p.rounds), p: modeName(MODES[0]), c: modeName(MODES[1]) }))));
+    paint($('queueNote'), digits(esc(t('queueNote', { l: MODES.map(x => (T.dir === 'rtl' ? '\u2067' : '\u2066') + modeName(x) + ' ' + n(x.queue) + '\u2069').join(T.comma), k: modeName(MODES.find(x => x.key === 'retakes')) }))));
+    put($('avg'), m.value); put($('len'), m.length);
+  }
+
+  /* ---------- 3D stage ---------- */
+  let stage = null, stageKey = '', reveal;
+  const seen = new Promise(r => { reveal = r; });     // striking the medal is heavy, so it starts after the page is on screen
+  function setStage() {
+    const tier = P().target, year = prefs.season, key = year + '-' + tier;
+    $('medalImg').alt = medalName(tier) + ' ' + year;
+    $('medalGL').setAttribute('aria-label', medalName(tier) + ' ' + year);
+    if (key === stageKey) return;
+    stageKey = key; $('medalImg').src = medalSrc(tier);
+    if (stage === false) return;
+    Promise.all([stageArt(tier), document.fonts.load('40px LVL'), seen]).then(([img]) => {
+      if (stageKey !== key || stage === false) return;
       try {
-        await navigator.clipboard.writeText(message);
-        feedback.textContent = t.copied;
-        address.hidden = true;
-      } catch { manualCopy(); }
-    }
-    $('copyLink').onclick = () => copyLink(projectURL);
-    $('shareSite').onclick = async () => {
-      if (typeof navigator.share === 'function') {
-        try {
-          await navigator.share({title:t.title+' '+year, text:t.shareText, url:projectURL});
-          return;
-        } catch (error) {
-          if (error.name === 'AbortError') return;
+        if (!stage) {
+          const canvas = $('medalGL');
+          canvas.hidden = false; canvas.setAttribute('role', 'img');
+          stage = globalThis.LvlStage.create(canvas, { still: calm.matches, sharp: wide.matches });
+          new ResizeObserver(() => stage.draw()).observe(canvas);
+          new IntersectionObserver(([e]) => stage.run(e.isIntersecting && tab === 'calc')).observe(canvas);
         }
+        stage.show(img, { key, tier, year, color: TIERS[year][tier] });
+        $('medal').classList.add('live');
+      } catch (e) {
+        console.info('3D stage off, showing the flat medal:', e.message);
+        stage = false; $('medalGL').hidden = true; $('medal').classList.remove('live');
       }
-      await copyLink(t.shareText+'\n'+projectURL);
-    };
-  }
-
-  function help() {
-    if (document.documentElement.classList.contains('guide-mode')) {
-      const ids=['.guide-profile h2','.guide-mission label','#g-result-label'];
-      const steps=ids.map((selector,i)=>'<h3 id="helpStep'+i+'"></h3><p>'+t['stepHelp'+(i+1)]+'</p>').join('');
-      modal(icon('help')+t.simpleMode,'<div class="help-body">'+steps+'</div>');
-      ids.forEach((selector,i)=>text('helpStep'+i,document.querySelector(selector).textContent));
-      return;
-    }
-    const sections = [[t.purposeHelp,t.usage],[t.logHelp,t.logGuide],[t.avgHelp,t.avgText],
-      [t.thisWeek+' · '+rateText(MedalCalc.RATES[3]),t.overloadNote],...t.helpSections].map(([title, body]) => `<h3>${title}</h3><p>${body}</p>`).join('');
-    const sources = [
-      ['Valve · 2027', 'https://store.steampowered.com/news/app/730/view/697658505892463122'],
-      ['CS2 Assets · 2027', 'https://github.com/ByMykel/counter-strike-image-tracker/tree/fcc7ee9b3de97165c2d30d4565d456ffd2e44f29/static/panorama/images/econ/status_icons'],
-      ['Valve · 2026', 'https://www.counter-strike.net/newsentry/500593045099513267'],
-      ['CS2 Assets · 2026', 'https://github.com/renzynx/cs2-assets/tree/main/static/panorama/images/econ/status_icons'],
-      ['Valve · XP', 'https://www.counter-strike.net/newsentry/702141807556821888'],
-      ['Valve · XP Overload', 'https://store.steampowered.com/news/posts/?appids=730&enddate=1707445453&feed=steam_community_announcements'],
-      ['Valve · Rush', 'https://www.counter-strike.net/newsentry/674006995886407685'],
-      ['GameTracking · CS2', 'https://github.com/SteamTracking/GameTracking-CS2/blob/master/game/csgo/pak01_dir/gamemodes.txt'],
-      ['CS2 Missions', 'https://cs.beepisla.com/'],
-      ['Steam Community · Missions', 'https://steamcommunity.com/sharedfiles/filedetails/?id=3478982639'],
-      ['ClutchNotes · XP', 'https://clutchnotes.net/cs2-weekly-drop/'],
-      ['CS2 Central', 'https://cs2central.gg/blog/cs2-xp-system-guide/'],
-      ['csxp.gg', 'https://csxp.gg/guides/cs2-xp']
-    ];
-    modal(icon('help') + t.help, `<div class="help-body">${sections}<h3>${t.checked}</h3><p>${t.guidance} ${t.dmFormula} ${t.preview}</p><h3>${t.reward}</h3><p>${t.missionNote}</p>
-      <h3>${t.sources}</h3><div class="sources">${sources.map(([name, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer" dir="ltr">${name} ↗</a>`).join('')}</div></div>`);
-  }
-  const line = (label, value) => `<div class="line"><span dir="auto">${label}</span><b dir="ltr">${value}</b></div>`;
-  function editor(mode) {
-    const custom = mode.type === 'hourly';
-    const min = mode.key === 'deathmatch' ? 5 : 1;
-    const field = (id, label, value, low, high) => `<label class="field">${label}<span class="input" dir="ltr"><input type="number" id="${id}" required inputmode="numeric" min="${low}" max="${high}" value="${value}"><span class="suffix">${low} – ${fmt(high)}</span></span></label>`;
-    modal(icon(mode.icon) + '<bdi>' + modeName(mode) + '</bdi>',
-      `<form id="editForm" class="editor">
-        <p>${t.editorTip}</p>
-        ${field('performance', t[mode.type], mode.value, min, mode.max)}
-        ${custom ? '' : field('lengthInput', t.duration, mode.minutes, 1, 180)}
-        ${mode.cap ? '<p>' + ({deathmatch:t.dmFormula,arms:t.armsLimit,casual:t.casualLimit})[mode.key] + '</p>' : ''}
-        <div id="projection"></div>
-        <button type="submit" id="save" class="primary">${icon('check')}${t.apply}</button>
-        <button type="button" id="restore" class="quiet">${icon('reset')}${t.undo}</button>
-      </form>`);
-    const draft = { ...mode };
-    function preview() {
-      const bad = all('#editForm input').find(input => !input.validity.valid);
-      $('save').disabled = !!bad;
-      if (bad) {
-        text('projection', t.badNumber + ' ' + numericRange(bad.min,bad.max));
-        return;
-      }
-      draft.value = +$('performance').value;
-      if (!custom) draft.minutes = +$('lengthInput').value;
-      const r = estimate(cal, draft, isXP ? +$('minutes').value : null);
-      const formula = draft.factor === 1 ? '' : `${fmt(draft.value)} × ${fmt(draft.factor)} → `;
-      let html = line(t.raw, `<bdi dir="ltr">${formula}${fmt(baseXP(draft))} XP</bdi>`);
-      if (!custom) html += line(t.next, '<bdi dir="ltr">' + fmt(MedalCalc.nextXP(draft, cal.weeks[0].used)) + ' XP</bdi>');
-      if (!custom) html += line(t.matches, fmt(r.count));
-      html += line(t.hoursSum, duration(r.minutes)) + line(isXP ? t.perDay : t.perDayNeed, duration(r.minutes / cal.days));
-      html += line(t.reduced + ' · <bdi dir="ltr">'+rateText(MedalCalc.RATES[3])+'</bdi>', duration(r.reduced));
-      if (r.impossible) html += '<p>' + t.unrealistic + '</p>';
-      else {
-        html += line(t.earned, fmt(r.earned) + ' XP') + line(t.levelUps, fmt(r.levelUps));
-        if (isXP) html += line(t.predictedLevel, '<bdi dir="auto">'+t.medals[r.medals]+' · '+t.levelShort+' '+r.level+'</bdi>');
-        if (r.missions) html += line(t.missionXP, fmt(r.missions) + ' XP');
-        const dates = milestones(cal, r).filter(item => isXP || item.tier <= target);
-        if (dates.length) html += '<h3>' + t.dates + '</h3>' + dates.map(({ tier, date }) =>
-          line(`<span style="color:${colors[tier]}">${t.medals[tier]}</span>`, '<bdi>' + date + '</bdi>')).join('');
-      }
-      $('projection').innerHTML = html;
-    }
-    $('editForm').addEventListener('input', preview);
-    $('editForm').addEventListener('submit', e => {
-      e.preventDefault();
-      if (!$('editForm').checkValidity()) return;
-      Object.assign(mode, draft);
-      $('dialog').close();
-      $('mode').value=mode.key;
-      update();
-      $('rows').children[results.findIndex(r => r.mode === mode)].focus({ preventScroll: true });
-    });
-    $('restore').onclick = () => {
-      const original = MODES.find(m => m.key === mode.key);
-      $('performance').value = original.value;
-      if (!custom) $('lengthInput').value = original.minutes;
-      preview();
-    };
-    preview();
-  }
-
-  // Keep progress in this browser. The weekly counter expires at the next Wednesday.
-  function refreshDay() {
-    const now = localDay();
-    const latest = MedalCalc.matchWeek();
-    const changed = latest.id !== activeWeek.id;
-    if (now === today && !changed) return false;
-    const wasLive = today>=season.first && today<=season.last;
-    activeWeek = latest;
-    today = now;
-    const nextStart = seasonDate(now);
-    if (today<season.first || today>season.last) {
-      if ((wasLive || (changed && $('missionDialog'))) && $('dialog').open) $('dialog').close();
-      if(changed) announcement=null;
-      drawMission();
-      if(wasLive)document.dispatchEvent(new Event('plannerdaychange'));
-      return wasLive;
-    }
-    if (nextStart > $('end').value) autoDate = false;
-    if (autoDate && nextStart !== start) {
-      $('start').value = nextStart;
-      dateMenus('start');
-    }
-    start = defaults.start = nextStart;
-    if (changed) {
-      savedWeek = latest.id;
-      announcement = null;
-      clearTimeout(weekTimer);
-      weekTimer = null;
-      $('weekXP').value = 0;
-      text('lastChange',t.newWeek);
-    }
-    if (changed && $('dialog').open && ($('confirmImport') || $('entryForm') || $('undoMatch') || $('missionDialog') || $('editForm') || $('dialog').querySelector('.week-body'))) $('dialog').close();
-    drawMission();
-    update();
-    document.dispatchEvent(new Event('plannerdaychange'));
-    return changed;
-  }
-  // A past or future plan is independent of the live weekly counter.
-  let savedWeek;
-  function profileWeek() {
-    if (today < season.first) return weekOf(season.first);
-    if (today > season.last) return savedWeek || weekOf(season.last);
-    return activeWeek.id;
-  }
-  function forecastWeekXP(date,amount) {
-    const liveDate=today>=season.first && today<=season.last ? today : null;
-    return MedalCalc.planWeekXP(date,amount,profileWeek(),liveDate);
-  }
-  function profile() {
-    const s=readState();
-    if (!s.missions && !$('reward').validity.valid) s.reward=AVERAGE;
-    return {...s, log:log.slice(), week:profileWeek(), mode:preferredMode, isXP, period, custom:$('custom').checked,
-      modes:MedalBackup.modeSettings(modes), autoDate};
-  }
-  let storedText = null, baseProfile, pendingProfile;
-  function showSaveStatus(available) {
-    canStore = available;
-    text('memory', available ? t.memory : t.unsaved);
-    $('g-unsaved').hidden = available;
-  }
-  function displaySharedProfile(data) {
-    clearTimeout(weekTimer);
-    weekTimer = null;
-    // A pending confirmation contains a snapshot of the previous progress.
-    if ($('dialog').open && $('dialog').querySelector('#entryForm, #editForm, .history, .restore-body')) {
-      $('dialog').close();
-    }
-    resetOptions(false);
-    text('lastChange','');
-    applyProfile(data);
-    dateMenus('start');
-    dateMenus('end');
-    changeTab(isXP, false);
-    baseProfile = profile();
-    document.dispatchEvent(new Event('plannerprofilechange'));
-  }
-  function syncProfile() {
-    if (pendingProfile || weekTimer) return;
-    try {
-      const latest = localStorage.getItem(profileKey);
-      if (!latest || latest === storedText) return;
-      const data = JSON.parse(latest);
-      storedText = latest;
-      displaySharedProfile(data);
-    } catch { showSaveStatus(false); }
-  }
-  function savePending() {
-    if (!pendingProfile) return;
-    const draft = pendingProfile;
-    pendingProfile = null;
-    try {
-      const latest = localStorage.getItem(profileKey);
-      const changed = latest && latest !== storedText;
-      const data = changed ? MedalBackup.mergeChanges(baseProfile, draft, JSON.parse(latest)) : draft;
-      const encoded = JSON.stringify(data);
-      if (latest !== encoded) localStorage.setItem(profileKey, encoded);
-      storedText = encoded;
-      baseProfile = data;
-      showSaveStatus(true);
-      if (changed) displaySharedProfile(data);
-    } catch { showSaveStatus(false); }
-  }
-  function saveProfile() {
-    if (invalid(readState())) return;
-    const queued = !!pendingProfile;
-    pendingProfile = profile();
-    if (queued) return;
-    // Serialize read/merge/write across tabs. Local files and older browsers
-    // can use the same version check without the Web Locks API.
-    if (navigator.locks) navigator.locks.request(profileKey, savePending).catch(savePending);
-    else savePending();
-  }
-  function update(notify = false) {
-    paint(notify === true);
-    saveProfile();
-  }
-  const validDate = value => MedalSeason.validDate(value,year);
-  function applyProfile(s,fromFile=false) {
-    if(!s || !Number.isInteger(s.current) || !Number.isInteger(s.target) ||
-       s.current<0 || s.target>6 || s.target<=s.current || !validDate(s.start) || !validDate(s.end)) return;
-    current=s.current;
-    target=s.target;
-    const inRange = (v, min, max) => Number.isInteger(v) && v>=min && v<=max;
-    for (const [key,hi] of Object.entries({level:40,xp:4999,minutes:1440,reward:5000})) {
-      const v=s[key];
-      $(key).value = inRange(v,key==='level'?1:0,hi) ? v : defaults[key];
-    }
-    isXP=s.isXP===true;
-    period=['total','day','week'].includes(s.period) ? s.period : 'total';
-    preferredMode=MODES.some(m=>m.key===s.mode) ? s.mode : DEFAULT_MODE;
-    $('end').value=s.end;
-    // Only a live "start today" plan follows the clock. Keep past deadlines intact.
-    autoDate = s.autoDate !== false && s.end >= today;
-    $('start').value = !fromFile && autoDate && today>=season.first ? start : s.start;
-    const oldWeek = s.week || (s.autoDate ? weekOf(s.start) : activeWeek.id);
-    savedWeek=oldWeek;
-    $('weekXP').value = oldWeek !== profileWeek() ? 0 : weekBalance(s.weekXP);
-    if (Array.isArray(s.log)) {
-      log = [];
-      for (const entry of s.log) {
-        try { log.push(MedalBackup.cleanEntry(entry)); } catch { /* Skip only malformed local entries. */ }
-      }
-    }
-    $('missions').checked=s.missions!==false;
-    $('custom').checked=s.custom===true;
-    modes=MedalBackup.restoreModes(s.modes);
-    $('mode').value=preferredMode;
-  }
-  function loadProfile() {
-    $('start').value=start;
-    $('end').value=defaults.end;
-    $('level').value=defaults.level;
-    try {
-      storedText = localStorage.getItem(profileKey);
-      applyProfile(JSON.parse(storedText));
-    } catch { canStore=false; }
-    baseProfile = profile();
-  }
-  function preferences() {
-    return {lang,theme:document.documentElement.dataset.theme,sound:meter.getSound()};
-  }
-  function captureBackup() {
-    const problem=invalid(readState());
-    if (problem) throw new Error(problem);
-    return MedalBackup.create(profile(),preferences());
-  }
-  function transferStatus(message='',error=false) {
-    const status=$('transferStatus');
-    status.hidden=!message;
-    status.classList.toggle('problem',error);
-    status.textContent=message;
-  }
-  function exportData() {
-    refreshDay();
-    flushBalance();
-    try {
-      const data=captureBackup();
-      const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
-      if (blob.size>MedalBackup.MAX_BYTES) return transferStatus(t.backupLarge,true);
-      const link=document.createElement('a');
-      link.href=URL.createObjectURL(blob);
-      link.download=MedalBackup.filename(data.exportedAt,year);
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-      transferStatus(t.backupHint);
-    } catch { transferStatus(invalid(readState()) || t.backupExportError,true); }
-  }
-  function planRestore(doc) {
-    if (today>season.last) return doc.profile;
-    return MedalBackup.forToday(doc.profile,start,profileWeek(),{
-      week:profileWeek(), weekXP:weekBalance(+$('weekXP').value), log
     });
   }
-  function restoreBackup(doc) {
-    refreshDay();
-    savePending();
-    const prefs=doc.preferences, data=planRestore(doc);
-    try {
-      if (localStorage.getItem(profileKey) !== storedText) {
-        syncProfile();
-        return false;
-      }
-      MedalBackup.commit(localStorage,profileKey,data,prefs);
-      storedText = JSON.stringify(data);
-    }
-    catch {
-      text('restoreError',t.backupSaveError);
-      return false;
-    }
-    canStore=true;
-    clearTimeout(weekTimer);
-    weekTimer=null;
-    clearTimeout(statusTimer);
-    $('dialog').close();
-    $('phaseDetails').open=$('advanced').open=false;
-    applyProfile(data,true);
-    baseProfile = profile();
-    theme(prefs.theme==='light');
-    meter.setSound(prefs.sound);
-    setLanguage(prefs.lang);
-    transferStatus();
-    return true;
+
+  /* ---------- tracker ---------- */
+  const unitLabel = m => T[m.type === 'rounds' ? 'rounds' : m.type === 'score' ? 'score' : 'arms'];
+  // Logging a match replaces the sample, so what it adds is worked out from the player's own week.
+  const estimate = () => C.nextXP({ ...modeOf(draft.key), value: draft.value }, ownXP());
+  function addXP(amount, p = P()) {
+    const total = Math.max(0, Math.min(C.MEDAL, (p.level - 1) * C.LEVEL + (p.level === 40 ? 0 : p.xp) + amount));
+    p.level = Math.min(40, 1 + Math.floor(total / C.LEVEL)); p.xp = total >= C.MEDAL ? 0 : total % C.LEVEL;
   }
-  function reviewBackup(doc) {
-    const data=planRestore(doc);
-    const date=dateTime(Date.parse(doc.exportedAt),{day:'numeric',month:'long',year:'numeric'});
-    const expired=today<=season.last && doc.profile.week!==profileWeek();
-    const keepWeek=expired && (data.weekXP>0 || data.log.some(e=>e.week===profileWeek()));
-    const selectedMode=MODES.find(m=>m.key===data.mode);
-    modal(icon('upload')+t.backupPreview,`<div class="restore-body">
-      <div>${line(t.backupDate,'<bdi id="reviewDate" dir="auto"></bdi>')}
-      ${line(t.current,'<bdi id="reviewMedal" dir="auto"></bdi>')}
-      ${line(t.level,'<bdi id="reviewLevel" dir="ltr"></bdi>')}
-      ${line(t.weekXP,'<bdi id="reviewWeek" dir="ltr"></bdi>')}
-      ${line(t.mode,'<bdi id="reviewMode" dir="auto"></bdi>')}
-      ${line(t.backupMatches,'<bdi id="reviewMatches" dir="ltr"></bdi>')}</div>
-      ${expired && !keepWeek ? '<p class="small-note">'+t.backupExpired+'</p>' : ''}
-      <p class="caution">${keepWeek?t.keptWeek:t.backupConfirm}</p>
-      <p role="alert" id="restoreError"></p>
-      <div class="transfer-actions"><button type="button" class="record" id="cancelImport">${t.backupCancel}</button>
-      <button type="button" class="primary" id="confirmImport">${t.replaceData}</button></div>
-    </div>`);
-    // Even validated backup values belong in text nodes, outside the dialog template.
-    text('reviewDate',date);
-    text('reviewMedal',t.medals[data.current]);
-    text('reviewLevel',fmt(data.level)+' · '+fmt(data.xp)+' / '+fmt(MedalCalc.LEVEL)+' XP');
-    text('reviewWeek',fmt(data.weekXP)+' XP');
-    text('reviewMode',modeName(selectedMode));
-    text('reviewMatches',fmt(data.log.length));
-    $('cancelImport').onclick=()=>$('dialog').close();
-    $('confirmImport').onclick=()=>{
-      if (refreshDay()) return;
-      let previous;
-      try { previous=captureBackup(); }
-      catch {
-        // If an edit is incomplete, offer to return to the last saved profile.
-        try { previous=MedalBackup.create(JSON.parse(localStorage.getItem(profileKey)),preferences()); }
-        catch { /* No valid previous save. */ }
-      }
-      if (!restoreBackup(doc)) return;
-      transferStatus(t.backupDone);
-      if (!previous) return;
-      modal(icon('check')+t.backupDone,`<div class="restore-body">
-        <div>${line(t.level,fmt(+$('level').value))}${line(t.backupMatches,fmt(log.length))}</div>
-        <p role="alert" id="restoreError"></p>
-        <button type="button" id="finishImport" class="primary">${t.close}</button>
-        <button type="button" id="undoImport" class="quiet">${t.backupUndo}</button></div>`);
-      $('finishImport').onclick=()=>$('dialog').close();
-      $('undoImport').onclick=()=>{ if (restoreBackup(previous)) transferStatus(t.backupReverted); };
-    };
+  // One tap logs a win. Modes that pay by score have no winning number of rounds, so they use your average.
+  const winOf = m => m.win ?? Math.round(m.value);
+  const quickXP = m => C.nextXP({ ...m, value: winOf(m) }, ownXP());
+  function quickModes() {
+    const wins = ['premier', 'competitive', 'wingman', 'rush'], own = P().mode;
+    return (wins.includes(own) ? wins : [own, ...wins.slice(0, 3)]).map(modeOf);    // the mode you plan with always has its button
   }
-  let importRequest=0;
-  async function importData(event) {
-    const request=++importRequest;
-    const file=event.target.files?.[0];
-    event.target.value='';
-    if (!file) return;
-    if (file.size>MedalBackup.MAX_BYTES) return transferStatus(t.backupLarge,true);
-    let doc;
-    try { doc=MedalBackup.parse(await file.text(),year); }
-    catch (error) {
-      if (request!==importRequest) return;
-      const known=['backupNewer','backupSeason','backupLarge'];
-      return transferStatus(known.includes(error.message)?t[error.message]:t.backupInvalid,true);
+  const dayStart = at => { const d = new Date(at); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; };
+  const zone = at => new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' }).formatToParts(at).find(q => q.type === 'timeZoneName').value;
+  // CS2 hands out one Care Package a week, at the first level gained after the reset.
+  const leveled = () => weekLog().some(e => !e.demo && e.before && e.before.xp + e.xp >= C.LEVEL) || !!(P().quest && P().quest.week === week().id && P().quest.up);
+  let shownWeek = '';
+  function renderTracker() {
+    const p = P(), w = week(), xp = weekXP(), g = C.weeklyProgress(xp), { soon, first } = season(), m = modeOf(draft.key), top40 = p.level === 40, from = w.next - 7 * DAY;
+    shownWeek = w.id;
+    const local = o => new Intl.DateTimeFormat(T.locale, o);
+    paint($('resetAt'), digits(esc(local({ weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(w.next))) + ' <small>' + esc(T.yourTime) + ' ' + fig(esc(zone(w.next))) + '</small>');
+    paint($('weekRange'), digits(esc(local({ day: 'numeric', month: 'long' }).formatRange(from, w.next - DAY))));
+    $('preSeason').hidden = !soon;
+    if (soon) paint($('preSeason'), digits(t('preSeason', { y: prefs.season, d: date(first) })));
+    roll($('weekXP'), xp, [[n(xp), 'XP', 'xp']]);
+    paint($('weekLeft'), '<span>' + digits(g.stage < 3 ? t('left', { x: n(g.left), r: '\u0001' }) : t('past', { x: n(C.WEEK_CAP) })).replace('\u0001', '<span class="num">' + rate(g.rate) + '</span>') + '</span>');
+    const boost = $('boost'); boost.classList.toggle('low', g.stage === 3);
+    paint(boost, '<b>' + rate(g.rate) + '</b><span>' + T.boost + '</span>');
+    const plan = chosen(), typical = plan.ok && !soon && !season().over ? typicalWeek(plan) : null;
+    stairs($('weekStairs'), { xp, stage: g.stage, mark: typical && typical.xp >= 1 ? typical.at : undefined });
+    // The plan from the calculator, and how much of this week's share of it is played.
+    // Before the season starts it still shows: XP earned now raises the level the season starts from.
+    const line = $('planLine'), planned = plan.ok && !season().over;
+    line.hidden = !planned;
+    if (planned) {
+      // This week's matches go back into the share, so the aim holds still while the week is played.
+      const done = weekLog().filter(e => !e.demo && e.key === plan.mode.key).length;
+      const weeks = Math.max(1, ((plan.arrive ?? planEnd()) - season().start + 1) / 7), aim = Math.max(1, plan.quad ? plan.perWeek : Math.ceil((plan.r.count + done) / weeks));
+      const time = plan.quad ? t('perWeek', { n: span(plan.weekly) }) : t('aDay', { t: span(plan.daily) });
+      paint(line, '<p><b>' + esc(T.planNow) + ': ' + esc(medalName(p.target)) + '</b><span>' + digits(esc(time)) + '</span></p>' +
+        '<p><span>' + esc(modeName(plan.mode)) + '</span><span><b class="num">' + n(done) + ' / ' + n(aim) + '</b> ' + esc(T.planWeek) + '</span></p><i style="--p:' + Math.min(100, done / aim * 100).toFixed(1) + '%"></i>');
     }
-    if (request!==importRequest || $('dialog').open) return;
-    refreshDay();
-    transferStatus();
-    reviewBackup(doc);
+
+    // The buttons stay in place between taps; only the XP they would add is rewritten.
+    const quick = quickModes();
+    paint($('wins'), quick.map(m => '<button type="button" data-quick="' + m.key + '">' + icon('m-' + m.key) + '<span><b>' + digits(esc(m.type === 'rounds' ? T.plusWin : T.plusGame)) + '</b> ' + esc(modeName(m)) + '</span><em class="num"></em></button>').join(''));
+    quick.forEach((m, i) => { const b = $('wins').children[i], add = quickXP(m); paint(b.lastChild, '+' + n(add)); b.disabled = top40 || add < 1; });
+
+    // Columns follow the player's own calendar, so a match after midnight lands on the day the feed shows.
+    const dayOf = at => Math.max(0, Math.min(6, dayStart(at) - dayStart(from))), nowDay = dayOf(now()), sums = Array(7).fill(0);
+    for (const e of weekLog()) sums[dayOf(e.t)] += e.xp;
+    const ghost = typical ? typical.xp / 7 : 0, top = Math.max(1500, ghost, ...sums) * 1.16;
+    const dayWord = (i, weekday) => new Intl.DateTimeFormat(T.locale, { weekday }).format(new Date(from).setHours(12) + i * DAY);
+    pen.font = '700 13.5px ' + getComputedStyle(document.body).fontFamily;
+    const tight = innerWidth < 720 || sums.some((v, i) => pen.measureText(dayWord(i, 'long')).width > $('dayCols').clientWidth / 7 - 12);    // Arabic has no shorter weekday form, so it drops the article
+    paint($('dayCols'), sums.map((v, i) => {
+      const later = i > nowDay, h = (later ? ghost : v) / top * 100;
+      const day = dayWord(i, tight ? 'short' : 'long'), label = tight ? day.replace(/^ال/, '') : day;
+      return '<div class="' + (i === nowDay ? 'today' : later ? 'later' : '') + '"><span style="--v:' + h.toFixed(1) + '%">' + (h ? '<i></i>' : '') + (later ? (ghost ? '<em>' + n(Math.round(ghost)) + '</em>' : '') : v ? '<em>' + n(v) + '</em>' : '') + '</span>' + esc(label) + '</div>';
+    }).join(''));
+
+    for (const b of $('picks').children) b.setAttribute('aria-checked', b.dataset.pick === draft.key);
+    $('resultCap').textContent = unitLabel(m);
+    for (const el of [$('result'), $('resultBar')]) { el.max = m.type === 'score' ? (m.key === 'deathmatch' ? 800 : 160) : m.max; el.min = 1; put(el, draft.value); }
+    track($('resultBar'));
+    put($('gain'), draft.xp ?? estimate());
+    $('gainRate').textContent = rate(C.weeklyProgress(ownXP()).rate);
+    $('logBtn').hidden = top40; $('logBtn').disabled = top40 || (draft.xp ?? estimate()) < 1; $('maxed').hidden = !top40;
+    paint($('rank'), '<div><span>' + T.level + ' <span class="num">' + p.level + '</span></span><small>' + fig(n(top40 ? 0 : p.xp) + ' / ' + n(C.LEVEL) + ' XP') + '</small></div><i style="--p:' + (top40 ? 100 : p.xp / 50) + '%"></i>');
+
+    $('care').hidden = !leveled();
+
+    const mission = C.missionForWeek(w.id, MISSION), done = p.quest && p.quest.week === w.id ? p.quest.done : 0;
+    const missionMode = mission && MODES.find(x => x.name === mission.mode);
+    paint($('quest'), '<div class="name">' + icon(missionMode ? 'm-' + missionMode.key : 'i-goal') + '<div><h2>' + T.missionWeek + '</h2><p>' + (mission ? esc(t('missionText', { mode: modeName(missionMode), map: mission.map })) : digits(t('missionNone', { x: n(C.AVERAGE) }))) + '</p></div></div>' +
+      (mission ? '<div class="steps">' + mission.goals.map((v, i) => '<button type="button" data-quest="' + i + '"><b>+' + n(mission.payouts[i]) + '</b><span>' + digits(t('missionGoal', { n: n(v) })) + '</span></button>').join('') + '</div>' : ''));
+    $$('[data-quest]').forEach((b, i) => b.setAttribute('aria-pressed', i < done));
+
+    const list = weekLog().sort((a, b) => b.t - a.t);
+    for (const el of $$('[data-demo]')) el.hidden = !list.some(e => e.demo); $('feedEmpty').hidden = !!list.length; $('undoLog').disabled = !list.length;
+    // The timeline: newest day first, each with its own total.
+    const clock = local({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), dayName = local({ weekday: 'long', day: 'numeric', month: 'long' }), near = new Intl.RelativeTimeFormat(T.locale, { numeric: 'auto' });
+    const groups = []; for (const e of list) { const d = dayStart(e.t); if (groups.at(-1)?.d !== d) groups.push({ d, list: [] }); groups.at(-1).list.push(e); }
+    const match = e => { const x = MODES.find(q => q.key === e.key); return '<li class="match' + (e.fresh ? ' new' : '') + '"><time>' + clock.format(e.t) + '</time><span class="node">' + icon('m-' + e.key) + '</span><span class="what"><b>' + esc(modeName(x)) + '</b>' + (e.value ? '<small>' + esc(unitLabel(x)) + ' ' + fig(n(e.value)) + '</small>' : '') + '</span><span class="got num">+' + n(e.xp) + '<em class="r' + ZONES.findIndex(z => z.r === e.rate) + '">' + rate(e.rate) + '</em></span><button type="button" class="icon" data-drop="' + e.t + '" aria-label="' + esc(T.drop) + '" title="' + esc(T.drop) + '">' + icon('i-close') + '</button></li>'; };
+    paint($('feed'), groups.map(({ d, list }) => {
+      const ago = d - dayStart(now()), name = ago > -2 ? near.format(ago, 'day') : dayName.format(list[0].t);
+      return '<li class="day"><div class="day-head"><h3>' + digits(esc(name.charAt(0).toLocaleUpperCase(T.locale) + name.slice(1))) + '</h3><span class="num">+' + n(list.reduce((s, e) => s + e.xp, 0)) + ' XP</span></div><ol>' + list.map(match).join('') + '</ol></li>';
+    }).join(''));
+    for (const e of list) delete e.fresh;
   }
-  function snapshot() {
-    const {level,xp,weekXP} = readState();
-    return {level,xp,weekXP};
-  }
-  function applyProgress(values) {
-    for (const id of ['level','xp','weekXP']) $(id).value = id==='weekXP' ? weekBalance(values[id]) : values[id];
-  }
-  function canUndo(entry) {
-    return today>=season.first && today<=season.last && entry && entry.week === MedalCalc.matchWeek().id && entry.current === current &&
-      Object.entries(snapshot()).every(([key,v]) =>
-        (key==='weekXP' ? weekBalance(entry.after[key]) : entry.after[key]) === v);
-  }
-  function showHistory() {
-    const last = log[0];
-    const list = log.map(entry => {
-      const mode = MODES.find(m => m.key === entry.mode);
-      const date = dateTime(entry.time, {day:'numeric',month:'long'});
-      return '<li><span><bdi>' + modeName(mode) + '</bdi><small>' + date + ' · ' +
-        (entry.estimated ? t.estimated : t.earnedNow) + '</small></span><b dir="ltr">+' + fmt(entry.amount) + ' XP</b></li>';
-    }).join('');
-    modal(icon('clock') + t.history, '<div class="editor history">' +
-      (last ? (canUndo(last) ? '<button class="record" id="undoMatch">' + icon('reset') + t.undoMatch + '</button>'
-        : '<p>' + t.changed + '</p>') + '<ul>' + list + '</ul>' : '<p>' + t.noneYet + '</p>') + '</div>');
-    if ($('undoMatch')) $('undoMatch').onclick = () => {
-      if (refreshDay() || !canUndo(last)) return;
-      log.shift();
-      applyProgress(last.before);
-      $('dialog').close();
-      update();
-      text('lastChange', t.undone);
-    };
-  }
-  function logDialog() {
-    refreshDay();
-    if (today<season.first || today>season.last) {
-      modal(icon('info')+t.log,'<div class="help-body short"><p>'+t.onlyCurrent+'</p></div>');
-      return;
-    }
-    const error = invalid(readState());
-    if (error || +$('level').value === 40) {
-      modal(icon('info')+t.log,'<div class="help-body short"><p>'+(error || t.maxRank)+'</p></div>');
-      return;
-    }
-    const before = snapshot();
-    const choices = MODES.filter(m => m.type !== 'hourly');
-    const options = choices.map(m => '<option value="' + m.key + '">' + modeName(m) + '</option>').join('');
-    const startRate = MedalCalc.weeklyProgress(before.weekXP).rate;
-    const until = Math.max(0,MedalCalc.WEEK_CAP - before.weekXP);
-    const resetAt = dateTime(activeWeek.next,{weekday:'short'});
-    modal(icon('plus')+t.log,`<form id="entryForm" class="editor">
-      <div class="profile-card">
-        <p>${t.checkProfile}</p>
-        ${line(t.level, '<bdi dir="ltr">'+before.level+' · '+fmt(before.xp)+' / '+fmt(MedalCalc.LEVEL)+' XP</bdi>')}
-        ${line(t.weekXP, '<bdi dir="ltr">'+fmt(before.weekXP)+' XP · '+rateText(startRate)+'</bdi>')}
-        ${until ? line(t.toLimit, '<bdi dir="ltr">'+fmt(until)+' XP</bdi>') : line(lang==='ru'?t.overLabel:'XP Overload',lang==='tr'?'%17,5':['ru','es','pt-BR','de','pl'].includes(lang)?'17,5%':'17.5%')}
-        ${line(t.nextReset, '<bdi>'+resetAt+'</bdi>')}
-      </div>
-      <label class="field"><span>${t.mode}</span><select class="input" id="played" dir="ltr">${options}</select></label>
-      <div class="period how"><button type="button" id="actual">${t.actual}</button><button type="button" id="estimated">${t.estimated}</button></div>
-      <label class="field"><span id="entryLabel"></span>
-        <span class="input" dir="ltr"><input type="number" min="1" required id="matchValue" inputmode="numeric"><span class="suffix" id="range"></span></span>
-      </label>
-      <p id="entryHelp"></p><div id="projection" aria-live="polite"></div>
-      <button type="submit" class="primary" id="commit" disabled>${icon('check')}${t.addXP}</button>
-    </form>`);
-    $('played').value = selected().mode.type === 'hourly' ? DEFAULT_MODE : selected().mode.key;
-    const input = $('matchValue');
-    let estimated = false, amount, after;
-    const getMode = () => choices.find(m => m.key === $('played').value);
-    function previewMatch() {
-      $('commit').disabled = true;
-      after = null;
-      if (!input.validity.valid) {
-        text('projection', input.value ? t.badNumber + ' ' + numericRange(1,input.max) : '');
-        return;
-      }
-      amount = estimated ? MedalCalc.nextXP({...getMode(), value:+input.value},before.weekXP) : +input.value;
-      if (!amount) { text('projection', t.zeroXP); return; }
-      if (!Number.isSafeInteger(before.weekXP+amount)) { text('projection', t.badWeek); return; }
-      after = MedalCalc.recordMatch(before,amount);
-      $('projection').innerHTML = line(t.earnedNow,'<bdi dir="ltr">'+(estimated?'≈ ':'')+'+'+fmt(amount)+' XP</bdi>') +
-        line(t.progress,'<bdi dir="ltr">'+after.level+' · '+fmt(after.xp)+' / '+fmt(MedalCalc.LEVEL)+' XP</bdi>') +
-        line(t.weekXP,'<bdi dir="ltr">'+fmt(after.weekXP)+' XP · '+rateText(MedalCalc.weeklyProgress(after.weekXP).rate)+'</bdi>') +
-        (after.weekXP===MAX_WEEK_XP ? '<p dir="auto">'+t.weekMax+'</p>' : '') +
-        (after.level === 40 ? '<p dir="auto">'+t.maxRank+'</p>' : '');
-      $('commit').disabled = false;
-    }
-    function method(useScore) {
-      estimated = useScore;
-      const mode = getMode();
-      pressed($('actual'), !estimated);
-      pressed($('estimated'), estimated);
-      text('entryLabel', !estimated ? t.amount : ({score:t.logScore,rounds:t.logRounds,armsLevel:t.logLevel})[mode.type]);
-      text('entryHelp', estimated ? t.estimateNote : t.exactNote);
-      input.max = estimated ? mode.max : MedalCalc.WEEK_CAP;
-      input.value = '';
-      text('range','1 – ' + fmt(+input.max));
-      previewMatch();
-    }
-    $('actual').onclick = () => method(false);
-    $('estimated').onclick = () => method(true);
-    $('played').onchange = () => method(estimated);
-    input.addEventListener('input',previewMatch);
-    $('entryForm').addEventListener('submit',e => {
-      e.preventDefault();
-      if (refreshDay() || !after || $('commit').disabled || !$('dialog').open) return;
-      previewMatch();
-      if (!after) return;
-      $('commit').disabled = true;
-      const entry = {mode:getMode().key, amount, estimated, before, after, current, time:Date.now(), week:activeWeek.id};
-      log.unshift(entry);
-      applyProgress(after);
-      const name = modeName(getMode());
-      $('dialog').close();
-      update(true);
-      text('lastChange', after.level === 40 ? t.maxRank : name + ' · +' + fmt(amount) + ' XP');
-      $('ring').scrollIntoView?.({behavior:reduced.matches ? 'instant' : 'smooth',block:'nearest'});
-    });
-    method(false);
+  // Days, hours, minutes and seconds on the same reels as the headline, turning down.
+  function tick() {
+    if (tab !== 'week') return;
+    const w = week(), left = Math.max(0, Math.ceil((w.next - now()) / 1000)), two = v => String(v).padStart(2, '0');
+    if (w.id !== shownWeek) return render();            // the bonus came back while the page was open
+    paint($('ticks'), T.units.map(u => '<span><b class="odo"></b><i>' + esc(u) + '</i></span>').join(''));
+    const parts = [String(Math.floor(left / 86400)), two(Math.floor(left / 3600) % 24), two(Math.floor(left / 60) % 60), two(left % 60)];
+    $$('.odo', $('ticks')).forEach((el, i) => spin(el, parts[i], false, !el.shown || document.hidden || calm.matches));
+    const spoken = parts.slice(0, 3).map((v, i) => +v + ' ' + T.units[i]).join(T.comma);
+    if ($('timer').spoken !== spoken) { $('timer').spoken = spoken; $('timer').setAttribute('aria-label', T.bonusIn + ' ' + spoken); }
   }
 
-  let statusTimer;
-  function resetOptions(open) {
-    $('resetOptions').hidden = !open;
-    $('reset').setAttribute('aria-expanded',String(open));
-    $('clearHistory').checked = false;
-    text('resetStatus','');
-    if (open) $('applyReset').focus();
-  }
-  function reset(clearLog = false) {
-    resetOptions(false);
-    hideHint();
-    if (clearLog) log = [];
-    clearTimeout(weekTimer);
-    weekTimer = null;
-    today = localDay();
-    start = defaults.start = seasonDate(today);
-    autoDate = true;
-    activeWeek = MedalCalc.matchWeek();
-    text('lastChange','');
-    current = 0;
-    target = 1;
-    period = 'total';
-    modes = modeDefaults();
-    for (const [id, val] of Object.entries(defaults)) $(id).value = val;
-    dateMenus('start');
-    dateMenus('end');
-    $('custom').checked = $('advanced').open = $('phaseDetails').open = false;
-    $('missions').checked = true;
-    preferredMode = DEFAULT_MODE;
-    $('mode').value = preferredMode;
-    clock(true);
-    update();
-    $('reset').focus({preventScroll:true});
-    clearTimeout(statusTimer);
-    text('resetStatus',clearLog ? t.resetAll : t.resetDone);
-    statusTimer = setTimeout(() => text('resetStatus',''),3600);
+  // The calculator's own reminder of the weekly reset, to the minute. The tracker has the full countdown.
+  function chip() {
+    $('resetTop').hidden = tab === 'week';
+    if (tab === 'week') return;
+    const w = week(), left = Math.max(0, w.next - now()), d = Math.floor(left / DAY), h = Math.floor(left / 36e5) % 24, m = Math.floor(left / 6e4) % 60;
+    const when = (d ? n(d) + '\u00a0' + T.dd + ' ' : '') + n(h) + '\u00a0' + T.h + ' ' + String(m).padStart(2, '0') + '\u00a0' + T.m;
+    const at = new Intl.DateTimeFormat(T.locale, { weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(w.next);
+    for (const el of [$('resetChip'), $('resetTop')]) { paint(el.lastChild, digits(esc(t('resetIn', { t: when })))); if (el.title !== at) el.title = at; }
   }
 
-  function theme(light) {
-    document.documentElement.dataset.theme = light ? 'light' : 'dark';
-    pressed($('theme'),light);
-    const label = light ? t.dark : t.light;
-    $('theme').setAttribute('aria-label',label);
-    $('theme').title = label;
-    document.querySelector('meta[name="theme-color"]').content = light ? '#eae5dc' : '#0a0b0d';
-  }
-
-  all('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
-  text('seasonYear',year);
-  all('.date-year').forEach(el=>el.textContent=year);
-  for (const option of MedalSeason.years) {
-    const btn=document.createElement('button');
-    btn.type='button';
-    btn.textContent=option;
-    pressed(btn,option===year);
-    btn.onclick=()=>{
-      if (option===year) return;
-      flushBalance();
-      savePending();
-      if (invalid(readState())) { $('error').scrollIntoView({block:'center'}); return; }
-      if (!canStore && !window.confirm(t.unsaved+' '+t.switchAnyway)) return;
-      const url=new URL(location.href);
-      url.searchParams.set('season',option);
-      url.searchParams.set('view','full');
-      url.searchParams.set('lang',lang);
-      url.hash='';
-      location.assign(url.href);
+  /* ---------- card ---------- */
+  let drawn = Promise.resolve(), painted = null;      // saving and copying wait for the latest drawing
+  let wanted = 0;                                     // a drawing that is already out of date when its turn comes is skipped
+  const renderCard = () => { const id = ++wanted; return drawn = drawn.catch(() => {}).then(() => id === wanted ? drawCard() : undefined); };
+  const dayParts = d => Object.fromEntries(DF.full.formatToParts(d * DAY).map(q => [q.type, q.value]));
+  async function drawCard() {
+    const p = P(), x = chosen(), w = x.quad || x.ok || !goal() ? typicalWeek(x) : null, { start, own } = season();
+    // The medal comes from the redrawn art, three times the game's size, so it is never enlarged.
+    const hero = await picture(p.target, prefs.season, true).catch(() => picture(p.target).catch(() => null));
+    for (const b of $$('[data-format]')) b.setAttribute('aria-checked', b.dataset.format === prefs.format);
+    put($('nick'), prefs.nick);
+    painted = {
+      format: prefs.format, rtl: T.dir === 'rtl', lang: document.documentElement.lang, name: prefs.nick, hero, tier: TIERS[prefs.season][p.target], current: p.current, target: p.target, medal: medalName(p.target), season: prefs.season,
+      level: [T.level, p.level], date: [T.sDate, x.ok ? dayParts(x.arrive) : null, goal() ? T.noDay : T.noSeason], week: [T.sWeek, w], ladder: ZONES.map(z => ({ g: z.g, f: w ? share(z, w.at) : 0, r: rate(z.r) })),
+      cells: [[T.sDaily, x.ok || !goal() ? pieces(x.daily, true).map(q => q.slice(0, 2)) : [['', '–']]], [x.best ? T.bestMode : T.sMode, [['', modeName(x.mode)]]], own && [T.startDate, [[dayParts(start).day, DF.mon.format(start * DAY).replace('.', '')]]]].filter(Boolean),
+      count: n, head: getComputedStyle(document.documentElement).getPropertyValue('--head').trim()   // the page's own stack, down to the generic family
     };
-    $('seasonChoices').append(btn);
+    // The preview takes as many pixels as the screen shows; the saved file always takes the full size.
+    fitCard();
+    const { SIZES, SCALE } = globalThis.LvlCard;
+    await globalThis.LvlCard.draw($('card'), { ...painted, scale: Math.min(SCALE, Math.max(1, $('frame').offsetWidth * devicePixelRatio / SIZES[prefs.format][0])) });
+    $('card').setAttribute('aria-label', T.cardAlt + ': ' + cardText().replace(/\n/g, T.comma));
   }
-  makeChoices('current');
-  makeChoices('target');
-  loadProfile();
-  $('language').onchange = e => setLanguage(e.target.value);
-  $('medalTab').onclick = () => changeTab(false);
-  $('xpTab').onclick = () => changeTab(true);
-  $('help').onclick = help;
-  $('coffee').onclick = supportProject;
-  $('exportData').onclick = exportData;
-  $('importData').onclick = ()=>$('backupFile').click();
-  $('backupFile').onchange = importData;
-  // On narrow screens the floating cup may land on the last medal or a field.
-  // Yield to controls underneath it, including after the layout changes height.
-  const cup = $('coffee');
-  let cupFrame;
-  function placeCup() {
-    if (cup.hidden || cupFrame) return;
-    cupFrame = requestAnimationFrame(()=>{
-      cupFrame = null;
-      const rect = cup.getBoundingClientRect();
-      const panel = document.documentElement.classList.contains('guide-mode') ? $('guided') : $('results').closest('.layout');
-      let overlap = false;
-      if (rect.left < Math.max(panel.getBoundingClientRect().right,document.querySelector('footer').getBoundingClientRect().right) && !document.querySelector('dialog[open]')) {
-        const at = (x,y)=>document.elementsFromPoint(x,y).some(el=>
-          el!==cup && !cup.contains(el) && el.closest('button, input, select, summary, label, a, #g-applied, .input, .log-actions, .switch, .table, .stats, .phase-details, .reset-card, .medals'));
-        const x=rect.left+rect.width/2, y=rect.top+rect.height/2;
-        overlap = [[0,0],[-18,0],[0,-19],[0,19],[16,0]].some(([dx,dy])=>at(x+dx,y+dy));
-      }
-      cup.classList.toggle('yield-control',overlap);
-      if (!overlap && !$('dialog').open) cup.classList.add('reveal');
-    });
+  function fitCard() {
+    const [W, H] = globalThis.LvlCard.SIZES[prefs.format], box = $('easel'), w = box.clientWidth, h = innerWidth > 900 ? box.clientHeight : innerHeight * .68;
+    $('frame').style.setProperty('--fw', Math.floor(Math.min(w, h * W / H)) + 'px');
   }
-  window.addEventListener('scroll',placeCup,{passive:true});
-  window.addEventListener('resize',placeCup);
-  $('dialog').addEventListener('close',placeCup);
-  if (window.ResizeObserver) new ResizeObserver(placeCup).observe(document.body);
-  setTimeout(()=>{cup.hidden=false;placeCup();},10000);
-  $('switchTab').onclick = () => changeTab(!isXP);
-  $('planFromTime').onclick = () => {
-    changeTab(true);
-    $('minutes').focus({preventScroll:true});
-    $('timeBlock').scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'center'});
-  };
-  $('ring').onclick = $('logMatch').onclick = logDialog;
-  $('history').onclick = showHistory;
-  $('missionLink').onclick = showMission;
-  function resumePlanner() {
-    syncProfile();
-    resumeClock();
+  // The same facts as the picture, as plain lines that read the same in Discord, X or a message.
+  function cardText() {
+    const p = P(), x = chosen(), { start, own } = season(), w = x.ok ? typicalWeek(x) : null, to = T.dir === 'rtl' ? ' ← ' : ' → ';
+    return [
+      (prefs.nick ? prefs.nick + ' · ' : '') + medalName(p.target) + ' ' + prefs.season,
+      T.level + ' ' + p.level + to + (x.ok ? date(x.arrive) : goal() ? T.noDay : T.noSeason),
+      own && T.startDate + ': ' + date(start),
+      (x.ok || !goal()) && T.sDaily + ': ' + span(x.daily, true),
+      (x.best ? T.bestMode : T.sMode) + ': ' + modeName(x.mode),
+      w && T.sWeek + ': ' + n(Math.round(w.xp)) + ' XP',
+      'lvlcs2.com'
+    ].filter(Boolean).join('\n');
   }
-  function flushProfile() {
-    flushBalance();
-    savePending();
-  }
-  window.addEventListener('storage',event=>{
-    if (event.key === profileKey) syncProfile();
+  const cardBlob = () => drawn.then(async () => {
+    const c = document.createElement('canvas');
+    await globalThis.LvlCard.draw(c, { ...painted, scale: globalThis.LvlCard.SCALE });
+    return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('no picture')), 'image/png'));
   });
-  window.addEventListener('focus',resumePlanner);
-  window.addEventListener('pageshow',resumePlanner);
-  document.addEventListener('visibilitychange',()=>{
-    if (document.hidden) flushProfile(); else resumePlanner();
-  });
-  window.addEventListener('pagehide',flushProfile);
-  $('close').onclick = () => $('dialog').close();
-  $('dialog').onclick = e => { if (e.target === $('dialog')) $('dialog').close(); };
-  $('reset').onclick = () => log.length ? resetOptions($('resetOptions').hidden) : reset();
-  $('applyReset').onclick = () => reset($('clearHistory').checked);
-  $('cancelReset').onclick = () => { resetOptions(false); $('reset').focus(); };
-  $('resetOptions').onkeydown = e => { if (e.key === 'Escape') $('cancelReset').click(); };
-  try { theme(localStorage.getItem('medal.2026.theme') === 'light'); } catch { theme(false); }
-  $('theme').onclick = () => {
-    theme(document.documentElement.dataset.theme !== 'light');
-    try { localStorage.setItem('medal.2026.theme',document.documentElement.dataset.theme); } catch {}
-  };
-  $('showPlan').onclick = () => {
-    $('results').focus({ preventScroll: true });
-    $('results').scrollIntoView({ behavior: reduced.matches ? 'instant' : 'smooth', block: 'start' });
-    if (!reduced.matches) $('overview').animate([{ borderColor: '#ffad42' }, { borderColor: '#2c313b' }], { duration: 950 });
-  };
-  // Pasted end-of-match totals may include English or Arabic thousands separators.
-  const normalizeDigits = raw => raw.replace(/[٠-٩۰-۹]/g, n => String(n.charCodeAt(0) & 15));
-  $('weekXP').addEventListener('paste', event => {
-    const raw = event.clipboardData?.getData('text')?.trim();
-    if (!raw) return;
-    const digits = normalizeDigits(raw).replace(/[\u2066-\u2069]/g,'').trim().replace(/\s*XP$/i,'');
-    if (digits.includes('.') && !['es','pt-BR','tr','de','pl'].includes(lang)) return;
-    if (!/^(?:\d+|\d{1,3}(?:[,٬\s.]\d{3})+)$/.test(digits)) return;
-    event.preventDefault();
-    $('weekXP').value = digits.replace(/[,٬\s.]/g,'');
-    $('weekXP').dispatchEvent(new Event('input',{bubbles:true}));
-  });
-  let weekTimer;
-  all('.fields input').forEach(el => el.addEventListener('input', () => {
-    text('lastChange','');
-    if (el.id !== 'weekXP') {
-      if (el.id === 'level' || el.id === 'xp') MedalFormat.boundIntegerInput(el);
-      update(); return;
+
+  /* ---------- small screens: the answer follows the settings ---------- */
+  let away = false;
+  function renderMini() {
+    const el = $('mini'), x = chosen();
+    el.hidden = !(away && tab === 'calc');
+    if (!el.hidden) paint(el, '<img src="' + medalSrc(P().target) + '" alt="">' + (x.quad ? '<b>' + digits(count('weeks', x.weeks)) + '</b><em>' + (x.ok ? digits(date(x.arrive, 'short')) : T.noSeason) + '</em>' : x.ok ? small(x.daily) + '<span>' + esc(T.colDaily) + '</span><em>' + esc(date(x.arrive, 'short')) + '</em>' : '<b>' + (goal() ? T.noDay : T.noSeason) + '</b>'));
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    const p = P();
+    if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
+    solved = compare();
+    document.documentElement.style.setProperty('--tier', TIERS[prefs.season][p.target]);   // the whole page takes the medal's light
+    for (const b of $$('[data-season]')) b.setAttribute('aria-checked', +b.dataset.season === prefs.season);
+    if (tab === 'calc') {
+      renderSetup(); renderVerdict(); renderLine(); renderModes(); setStage(); renderMini(); chip();
+      const x = chosen(), w = season().over ? null : x.quad || x.ok || !goal() ? typicalWeek(x) : { at: 0 };
+      $('planWeek').hidden = !w;
+      if (w) { stairs($('planStairs'), { xp: w.at, times: w.times }); paint($('planXP'), w.xp === undefined ? '' : n(Math.round(w.xp)) + ' XP'); }
+      // What the cap is worth: hours saved a week if this plan runs past it, or the price of going past it.
+      const waste = w && w.times ? w.times[3] : 0, pay = C.baseXP(x.mode) / x.mode.minutes * C.RATES[3];
+      $('capLine').hidden = !w || !w.times; $('capLine').classList.toggle('over', waste >= 1);
+      if (w && w.times) paint($('capLine'), digits(esc(waste >= 1 ? t('capSave', { c: n(C.WEEK_CAP), t: span(waste, true), x: n(Math.round(waste * pay)) }) : t('capSafe', { c: n(C.WEEK_CAP), x: n(1000), t: span(Math.round(1000 / pay / 60) * 60, true) }))));
     }
-    let normalized = normalizeDigits(el.value);
-    if (/^\d+$/.test(normalized)) {
-      normalized=normalized.replace(/^0+(?=\d)/,'');
-      if (normalized.length>5 || +normalized>MAX_WEEK_XP) normalized=String(MAX_WEEK_XP);
-    }
-    if (normalized !== el.value) {
-      const cursor = el.selectionStart;
-      el.value = normalized;
-      if (cursor !== null) el.setSelectionRange?.(cursor, cursor);
-    }
-    paintWeek(+el.value);
-    meter.unlock();
-    clearTimeout(weekTimer);
-    weekTimer = setTimeout(() => { weekTimer = null; update(true); }, 320);
-  }));
-  function flushBalance() {
-    if (!weekTimer) return;
-    clearTimeout(weekTimer);
-    weekTimer = null;
-    update();
+    if (tab === 'week') { renderTracker(); tick(); }
+    if (tab === 'card') renderCard();
+    // One stop per group for the Tab key; arrows move inside it.
+    for (const g of $$('[role=radiogroup]')) { const list = $$('[role=radio]', g), stop = list.find(r => r.getAttribute('aria-checked') === 'true') || list[0]; for (const r of list) r.tabIndex = r === stop ? 0 : -1; }
+    save();
   }
-  function finishBalance() {
-    if (!$('weekXP').value) $('weekXP').value = '0';
-    if (!weekTimer) return;
-    clearTimeout(weekTimer);
-    weekTimer = null;
-    update(true);
+  // A dragged slider fires faster than the screen draws: keep only the last position of each frame.
+  let queued = 0;
+  function soon() {
+    if (document.hidden) return render();
+    queued ||= requestAnimationFrame(() => { queued = 0; render(); });
   }
-  $('weekXP').addEventListener('change', finishBalance);
-  $('weekXP').addEventListener('blur',finishBalance);
-  $('mode').onchange = update;
-  $('editMode').onclick = () => editor(selected().mode);
-  $('weeks').onclick = weeks;
-  all('[data-step]').forEach(btn => btn.onclick = () => {
-    $('level').value = Math.max(1, Math.min(40, (+$('level').value || 1) + +btn.dataset.step));
-    update();
+  function show(next) {
+    tab = next; ranked = false;
+    for (const k of ['calc', 'week', 'card']) { $('view-' + k).hidden = k !== tab; const b = $('tab-' + k); b.setAttribute('aria-selected', k === tab); b.tabIndex = k === tab ? 0 : -1; }
+    if (stage) stage.run(tab === 'calc');
+    history.replaceState(null, '', location.pathname + location.search + { calc: '#calculator', week: '#tracker', card: '#profile' }[tab]);
+    render();
+  }
+  function setSeason(y) { prefs.season = y; render(); }
+
+  /* ---------- feedback ---------- */
+  let toastTimer;
+  function toast(text, label, act) {
+    const el = $('toast'), b = el.querySelector('button');
+    clearTimeout(toastTimer);
+    el.hidden = true; void el.offsetWidth; el.hidden = false;
+    el.firstChild.textContent = text; b.hidden = !label; b.textContent = label || '';
+    b.onclick = () => { el.hidden = true; act(); };
+    toastTimer = setTimeout(() => { el.hidden = true; }, label ? 6000 : 2600);
+  }
+
+  /* ---------- events ---------- */
+  const limits = { level: [1, 40], xp: [0, 4999], avg: [() => full(modeOf(P().mode)) ? 1 : modeOf(P().mode).win ? .5 : Math.ceil(1 / modeOf(P().mode).factor), () => modeOf(P().mode).max], len: [1, 120], wait: [0, 60], result: [1, () => +$('result').max] };
+  function write(id, v) {
+    const [lo, hi] = limits[id].map(x => typeof x === 'function' ? x() : x), by = id === 'avg' && modeOf(P().mode).win ? 2 : 1, x = Math.min(hi, Math.max(lo, Math.trunc(v * by) / by)), p = P();     // average rounds go in halves
+    if (!Number.isFinite(x)) return;
+    if (id === 'avg' && full(modeOf(p.mode))) p.rounds = x;
+    else if (id === 'avg' || id === 'len') p.tune[p.mode] = { ...p.tune[p.mode], [id === 'avg' ? 'value' : 'minutes']: x };
+    else if (id === 'result') { draft.value = x; draft.xp = null; } else p[id] = x;
+    const el = $(id); if (document.activeElement === el && v > hi) el.value = x;
+    render();
+  }
+  const read = id => id === 'avg' ? modeOf(P().mode).value : id === 'len' ? modeOf(P().mode).length : id === 'result' ? draft.value : P()[id];
+
+  document.addEventListener('input', e => {
+    const el = e.target, p = P();
+    if (limits[el.id]) { if (el.value !== '') write(el.id, el.valueAsNumber); return; }
+    if (el.id === 'levelBar') { p.level = +el.value; return soon(); }
+    if (el.id === 'xpBar') { p.xp = +el.value; return soon(); }
+    if (el.id === 'minutes') { p.minutes = +el.value; return soon(); }
+    if (el.id === 'endBar') { p.end = iso(Math.max(season().start, +el.value)); return soon(); }
+    if (el.id === 'resultBar') { draft.value = +el.value; draft.xp = null; return soon(); }
+    if (el.id === 'gain') { draft.xp = el.value === '' ? null : Math.min(C.WEEK_CAP, Math.max(1, Math.trunc(el.valueAsNumber) || 1)); return; }
+    if (el.id === 'nick') { prefs.nick = el.value.trim().slice(0, 16); return render(); }
   });
-  all('[data-period]').forEach(btn => btn.onclick = () => { period = btn.dataset.period; update(); });
-  $('rows').onclick = e => {
-    const row = e.target.closest('[data-index]');
-    if (row) editor(results[+row.dataset.index].mode);
-  };
-  $('sparks').innerHTML = Array.from({ length: 22 }, (_, n) =>
-    `<i style="left:${(n*37)%94+2}%;bottom:${(n*17)%57}%;animation-delay:-${(n*13)%16*.33}s;animation-duration:${3+n%4*.7}s"></i>`).join('');
-  // A shared link survives reloads without changing the visitor's saved preference.
-  setLanguage(preferredLanguage(), false);
-  resumeClock();
-  // Both views use a single profile. Only transfer fields that the guide edits.
-  return {
-    modal, supportProject, hints,
-    dateMenus,
-    forecastWeekXP,
-    state(){
-      refreshDay();flushBalance();
-      return {...readState(),autoDate,weekXP:weekBalance(+$('weekXP').value),mode:preferredMode,modes:modes.map(m=>({...m}))};
+  document.addEventListener('change', e => {
+    const el = e.target, p = P();
+    if (limits[el.id]) { el.value = read(el.id); return render(); }
+    if (el.id === 'gain') return render();
+    if (el.id === 'mission') { p.mission = el.checked; return render(); }
+    if (el.id === 'quad') { p.quad = el.checked; return render(); }
+    if (el.id === 'endMonth' || el.id === 'endDay') {
+      const y = prefs.season, m = +$('endMonth').value, size = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      p.end = iso(Math.max(season().start, Date.UTC(y, m, Math.min(size, +$('endDay').value || size)) / DAY));
+      return render();
+    }
+    if (el.id === 'startDay') {
+      const { open, last } = season(), d = Seasons.validDate(el.value, prefs.season) ? Math.min(last, Math.max(open, num(el.value))) : open;
+      p.start = d > open ? iso(d) : null; return render();
+    }
+  });
+  // Empty fields return to the stored value.
+  document.addEventListener('focusout', e => { if (e.target.id in limits) e.target.value = read(e.target.id); });
+
+  const actions = {
+    tab: v => show(v), season: v => setSeason(+v),
+    lead: v => { P().lead = v; P().quad = false; },
+    current: v => { P().current = +v; }, target: v => { P().target = +v; },
+    jump: v => { const { start, last } = season(); P().end = iso(v === 'end' ? last : Math.min(last, start + +v - 1)); },
+    min: v => { P().minutes = +v; },
+    pick: v => { draft = oneMatch(v); },
+    fair: () => { if (full(modeOf(P().mode))) P().rounds = ROUNDS; delete P().tune[P().mode]; render(); $('avg').focus(); },
+    rounds: v => { P().rounds = +v; },
+    start: v => { if (v === 'today') P().start = null; startOpen = v === 'toggle' && !startOpen; render(); (startOpen ? $('startDay') : $$('[data-start=toggle]').find(b => b.offsetParent))?.focus(); },
+    format: v => { prefs.format = v; },
+    quick: v => { const m = modeOf(v); logMatch(v, winOf(m), quickXP(m)); },
+    drop: v => {
+      const list = $$('[data-drop]'), at = list.findIndex(b => b.dataset.drop === v);
+      toast(T.dropped, T.undo, remove(log.find(e => e.t === +v)));
+      const next = $$('[data-drop]'); (next[Math.min(at, next.length - 1)] || $('logBtn')).focus();
     },
-    apply(s,mode,openFull=true){
-      refreshDay();flushBalance();
-      current=s.current;target=s.target;preferredMode=mode.key;
-      autoDate=s.autoDate;
-      modes=modes.map(m=>m.key===mode.key ? {...m,value:mode.value,minutes:mode.minutes} : m);
-      for(const key of ['level','xp','start','end','reward']) $(key).value=s[key];
-      $('missions').checked=s.missions;
-      $('mode').value=preferredMode;
-      if (!openFull) {
-        saveProfile();
-        return;
-      }
-      period='total';
-      dateMenus('start');dateMenus('end');
-      changeTab(false);
+    quest: v => {
+      const p = P(), w = week().id, m = C.missionForWeek(w, MISSION), was = p.quest && p.quest.week === w ? p.quest.done : 0, i = +v, next = i < was ? i : i + 1;
+      const sum = k => m.payouts.slice(0, k).reduce((a, b) => a + b, 0);
+      const level = p.level, up = !!(p.quest && p.quest.week === w && p.quest.up);
+      addXP(sum(next) - sum(was)); p.quest = { week: w, done: next, up: p.level > level || up && p.level === level };
     }
   };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button, tr[data-mode], li[data-lang]');
+    if (!e.target.closest('.lang')) openLang(false);
+    if (!e.target.closest('#info')) $('info').open = false;
+    if (!b || b.disabled) return;
+    if (b.dataset.consent) return consent(b.dataset.consent);
+    if (b.dataset.step) { if (!e.detail) step(b); return; }
+    if (b.dataset.lang) return pickLang(b.dataset.lang);
+    for (const k of Object.keys(actions)) if (b.dataset[k] !== undefined) { actions[k](b.dataset[k]); if (k !== 'tab' && k !== 'season') render(); return; }
+    const row = e.target.closest('tr[data-mode]');
+    if (row) { P().mode = row.dataset.mode; return render(); }
+  });
+
+  for (const [type, on] of [['pointerover', true], ['focusin', true], ['pointerout', false], ['focusout', false]]) for (const id of ['slots', 'rack']) $(id).addEventListener(type, e => nameMedals(on && e.pointerType !== 'touch' ? e.target.closest('button:not(:disabled)') : null));
+
+  // Steppers repeat while held.
+  let hold;
+  function step(b) { const [id, by] = b.dataset.step.split(','); write(id, read(id) + +by); }
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-step]');
+    if (!b || e.button) return;
+    step(b);
+    hold = setTimeout(function again() { step(b); hold = setTimeout(again, 70); }, 420);
+  });
+  for (const k of ['pointerup', 'pointercancel', 'blur']) addEventListener(k, () => clearTimeout(hold));
+
+  // Arrow keys inside every radio group and the tab list.
+  document.addEventListener('keydown', e => {
+    const g = e.target.closest?.('[role=radiogroup], [role=tablist]'), move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!g || !move || !e.target.matches('[role=radio], [role=tab]')) return;
+    e.preventDefault();
+    const list = $$('[role=radio]:not(:disabled), [role=tab]', g), side = e.key === 'ArrowRight' || e.key === 'ArrowLeft', flip = side && document.documentElement.dir === 'rtl' ? -1 : 1;
+    const next = list[(list.indexOf(e.target) + move * flip + list.length) % list.length], key = Object.entries(next.dataset)[0];
+    next.click();
+    (key && g.querySelector('[data-' + key[0] + '="' + key[1] + '"]') || next).focus();
+  });
+
+  $('reset').onclick = () => {
+    const y = prefs.season, old = clone(plans[y]);
+    plans[y] = clone(DEFAULTS[y]); render();
+    toast(T.resetDone, T.undo, () => { plans[y] = old; render(); });
+  };
+  $('toCard').onclick = () => { show('card'); scrollTo({ top: 0 }); };
+  $('more').addEventListener('toggle', () => { if (prefs.more !== $('more').open) { prefs.more = $('more').open; save(); if (prefs.more) { const column = $('more').parentElement; column.scrollTop = column.scrollHeight; } } });
+  $('info').addEventListener('keydown', e => { if (e.key === 'Escape' && $('info').open) { $('info').open = false; $('info').querySelector('summary').focus(); } });
+  $('turn').onclick = () => { if (stage) stage.turn(); };
+  $('mini').onclick = () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+  // Files opened from disk may have no clipboard API, so the old command stands by.
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
+    const box = document.createElement('textarea'), back = document.activeElement;
+    box.value = text; box.className = 'sr'; document.body.append(box); box.select();
+    let done = false; try { done = document.execCommand('copy'); } catch { /* reported below */ }
+    box.remove(); back?.focus(); return done;
+  }
+  $('copyPlan').onclick = async () => {
+    const p = P(), x = chosen(), lines = ['LVL CS2 · ' + medalName(p.target) + ' ' + prefs.season];
+    if (x.quad) lines.push(T.quadAsk + ': ' + count('weeks', x.weeks), x.ok ? T.arrival + ': ' + date(x.arrive) : T.noSeason, modeName(x.mode) + ': ' + t('perWeek', { n: count('matches', x.perWeek) }) + T.comma + t('perWeek', { n: span(x.weekly) }));
+    else if (x.ok) lines.push(T.needDaily + ': ' + span(x.daily), T.arrival + ': ' + date(x.arrive), modeName(x.mode) + ': ' + count('matches', x.r.count) + T.comma + t('perWeek', { n: n(Math.ceil(x.r.count / Math.max(1, (x.arrive - season().start + 1) / 7))) }));
+    else lines.push(goal() ? T.noDay : T.noSeason);
+    lines.push(planLink());
+    toast(await copyText(lines.join('\n')) ? T.copiedLink : T.copyFail);
+  };
+  // The address of this page with the plan written into it (read back by fromLink at the top).
+  function planLink() {
+    const p = P(), own = p.tune[p.mode] || {}, q = new URLSearchParams({ season: prefs.season, lang: prefs.lang, lead: p.lead, have: p.current, want: p.target, lvl: p.level, xp: p.level === 40 ? 0 : p.xp });
+    if (season().own) q.set('from', p.start); q.set('rounds', p.rounds);
+    if (p.lead === 'goal') q.set('end', iso(planEnd())); else q.set('daily', p.minutes);
+    q.set('mode', p.mode); if (own.value !== undefined) q.set('avg', own.value); if (own.minutes !== undefined) q.set('len', own.minutes);
+    q.set('q', +p.quad); q.set('mis', +p.mission); q.set('btw', p.wait);
+    return location.href.split(/[?#]/)[0] + '?' + q + '#calculator';
+  }
+  // Starting the plan opens the tracker on the plan's mode. Sample matches give way to the player's own.
+  $('startPlan').onclick = () => {
+    draft = oneMatch(P().mode); log = (log || []).filter(e => !e.demo);
+    show('week'); scrollTo({ top: 0 }); toast(t('started', { m: modeName(modeOf(P().mode)) }));
+  };
+
+  function logMatch(key, value, xp) {
+    log = log.filter(e => !e.demo);
+    const p = P(), g = C.weeklyProgress(weekXP()), before = { level: p.level, xp: p.xp, season: prefs.season };
+    const next = C.recordMatch({ level: p.level, xp: p.xp, weekXP: weekXP() }, xp);
+    p.level = next.level; p.xp = next.xp;
+    let at = now(); while (log.some(e => e.t === at)) at++;          // the time is also the entry's name
+    const entry = { t: at, key, value, xp, rate: g.rate, before, fresh: true };
+    log = [...log, entry]; render(); $('feed').scrollTop = 0;
+    toast(t('logged', { x: n(xp) }), T.undo, () => remove(entry));
+  }
+  // If the profile still stands where this match left it, it returns to the exact spot before it. Otherwise only the XP is taken back.
+  function remove(entry) {
+    const b = entry.before, plan = b && plans[b.season], was = plan && { level: plan.level, xp: plan.xp };
+    log = log.filter(e => e !== entry);
+    if (plan) {
+      const left = C.recordMatch({ level: b.level, xp: b.xp, weekXP: 0 }, entry.xp);
+      if (left.level === plan.level && left.xp === plan.xp) Object.assign(plan, { level: b.level, xp: b.xp }); else addXP(-entry.xp, plan);
+    }
+    render();
+    return () => { log = [...log, entry].sort((a, b) => a.t - b.t); if (plan) Object.assign(plan, was); render(); };
+  }
+  $('logBtn').onclick = () => { const xp = draft.xp ?? estimate(), value = draft.xp === null ? draft.value : null; draft.xp = null; logMatch(draft.key, value, xp); };
+  $('undoLog').onclick = () => { const last = weekLog().sort((a, b) => b.t - a.t)[0]; if (last) toast(T.dropped, T.undo, remove(last)); };
+  for (const b of $$('[data-clear]')) b.onclick = () => { log = log.filter(e => !e.demo); render(); $('logBtn').focus(); };
+  $('claim').onclick = () => { const p = P(); if (!season().soon && p.current < 6) p.current = Math.min(5, p.current + 1); p.level = 1; p.xp = 0; render(); };
+
+  $('saveCard').onclick = async () => {
+    const a = document.createElement('a');
+    try { a.href = URL.createObjectURL(await cardBlob()); } catch { return toast(T.copyFail); }
+    a.download = 'lvl-cs2-' + prefs.season + '-' + prefs.format + '.png'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(T.saved);
+  };
+  $('copyCard').onclick = async () => {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': cardBlob() })]); toast(T.imageCopied); } catch { toast(T.copyFail, T.download, () => $('saveCard').click()); }
+  };
+  $('copyText').onclick = async () => toast(await copyText(cardText()) ? T.textCopied : T.copyFail);
+
+  /* a copy of everything saved, as a file */
+  $('exportData').onclick = () => {
+    const a = document.createElement('a'), text = JSON.stringify({ app: APP, exportedAt: new Date(now()).toISOString(), ...record() }, null, 2);
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'lvl-cs2-' + today() + '.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(T.exported);
+  };
+  let incoming = null;
+  const asking = on => { $('importAsk').hidden = !on; $('dataButtons').hidden = on; if (!on) incoming = null; };
+  $('importData').onclick = () => $('importFile').click();
+  $('importFile').onchange = async () => {
+    const file = $('importFile').files[0];
+    $('importFile').value = '';                       // the same file can be picked again
+    if (!file) return;
+    let data = null;
+    try { if (file.size <= 5e6) data = JSON.parse(await file.text()); } catch { /* reported below */ }
+    if (!isObject(data) || data.app !== APP || !Number.isInteger(data.schemaVersion) || data.schemaVersion < 1 || !isObject(data.plans) || !Seasons.years.some(y => isObject(data.plans[y]))) return toast(T.importBad);
+    if (data.schemaVersion > SCHEMA) return toast(T.importNew);
+    asking(true); incoming = cleanState(data); $('importYes').focus();
+  };
+  $('importNo').onclick = () => { asking(false); $('importData').focus(); };
+  $('importYes').onclick = () => {
+    const copy = s => ({ prefs: { ...s.prefs }, plans: clone(s.plans), log: clone(s.log) });   // each part on its own, so nothing typed in one part can reach another
+    const old = copy({ prefs, plans, log }), use = s => { ({ prefs, plans, log } = copy(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); applyLanguage(); refreshStairs(); render(); };
+    const next = incoming; asking(false); if (!next) return;
+    next.prefs.more = true; use(next); toast(T.imported, T.undo, () => use(old));
+  };
+
+  /* language list */
+  let at = 0;
+  function openLang(on) {
+    const list = $('langList'), b = $('langBtn');
+    if (list.hidden === !on) return;
+    list.hidden = !on; b.setAttribute('aria-expanded', on);
+    if (on) { at = LANGS.indexOf(prefs.lang); mark(); list.focus(); }
+  }
+  function mark() { [...$('langList').children].forEach((li, i) => li.classList.toggle('at', i === at)); $('langList').setAttribute('aria-activedescendant', 'lang-' + LANGS[at]); }
+  const refreshStairs = () => { for (const id of ['planStairs', 'weekStairs']) $(id).replaceChildren(); };
+  function pickLang(k) { prefs.lang = k; openLang(false); applyLanguage(); refreshStairs(); render(); $('langBtn').focus(); }
+  $('langBtn').onclick = () => openLang($('langList').hidden);
+  $('langList').onkeydown = e => {
+    const flip = document.documentElement.dir === 'rtl' ? -1 : 1, by = { ArrowDown: 2, ArrowUp: -2, ArrowRight: flip, ArrowLeft: -flip, Home: -at, End: LANGS.length - 1 - at }[e.key];
+    if (by !== undefined) { e.preventDefault(); at = (at + by + LANGS.length) % LANGS.length; mark(); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickLang(LANGS[at]); }
+    if (e.key === 'Escape') { openLang(false); $('langBtn').focus(); }
+    if (e.key === 'Tab') openLang(false);
+  };
+
+  /* cookies */
+  function consent(v) { store.set('consent', v); globalThis.LVL_ANALYTICS?.(v); const c = $('cookie'); c.classList.add('bye'); setTimeout(() => { c.hidden = true; c.classList.remove('bye'); }, 300); }
+  $('cookieAgain').onclick = () => { $('cookie').hidden = false; $('cookie').querySelector('button').focus(); };
+
+  /* light follows the pointer */
+  $('arena').addEventListener('pointermove', e => {
+    if (!stage || e.pointerType === 'touch') return;
+    const r = $('medal').getBoundingClientRect(), k = v => Math.max(-1, Math.min(1, v));
+    stage.light(k((e.clientX - r.left - r.width / 2) / r.width), k(-(e.clientY - r.top - r.height / 2) / r.height));
+  });
+  $('arena').addEventListener('pointerleave', () => { if (stage) stage.light(0, 0); });
+  for (const [k, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) $('endBar').addEventListener(k, () => $('line').classList.toggle('dragging', on));
+
+  /* ---------- start ---------- */
+  // A faint grain keeps the long dark gradients from banding.
+  (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d'), d = g.createImageData(128, 128);
+    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 26; }
+    g.putImageData(d, 0, 0); document.documentElement.style.setProperty('--grain', 'url(' + c.toDataURL() + ')');
+  })();
+  if (!Array.isArray(log)) log = sampleLog();
+  buildRows(); applyLanguage(); show(tab);
+  // The page was held back until now. It waits a moment more for its own fonts, so no line moves once it is seen.
+  Promise.race([Promise.all(['400 14px Kufi', '40px LVL', '16px "LVL Text"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 400))]).catch(() => {}).then(() => {
+    document.documentElement.classList.remove('wait'); requestAnimationFrame(() => setTimeout(reveal));
+  });
+  addEventListener('hashchange', () => { if (named() !== tab) show(named()); });
+  addEventListener('resize', () => { if (tab === 'card') renderCard(); else if (tab === 'week') renderTracker(); });
+  // Digit widths measured before the numerals arrived belong to another font.
+  document.fonts.ready.then(() => {
+    for (const face in widths) delete widths[face];
+    for (const el of $$('.odo')) { const text = el.shown; el.shown = null; spin(el, text, true, true); }
+    fit($('big')); fit($('weekXP'));
+  });
+  new IntersectionObserver(([e]) => { away = !e.isIntersecting; renderMini(); }, { rootMargin: '-58px 0px 0px 0px' }).observe(document.querySelector('.verdict'));
+  (function beat() { tick(); chip(); setTimeout(beat, 1000 - now() % 1000 + 8); })();        // on the second, so none is skipped
+  setInterval(() => { if (tab === 'week' && !document.hidden) renderTracker(); }, 30000);
+  // The site's mission.json, read on load and again when the page comes back after a quarter of an hour.
+  let missionAt = -Infinity;
+  async function loadMission() {
+    if (!/^https?:$/.test(location.protocol) || document.hidden || Date.now() - missionAt < 15 * 6e4) return;
+    missionAt = Date.now();
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
+    try {
+      const r = await fetch('./mission.json', { cache: 'no-store', mode: 'same-origin', credentials: 'omit', signal: stop.signal });
+      const data = r.ok ? await r.json() : null;
+      if (isObject(data) && JSON.stringify(data) !== JSON.stringify(MISSION)) { MISSION = data; render(); }
+    } catch { /* The built-in copy stays: the plan, the timer and saved progress do not need it. */ } finally { clearTimeout(timer); }
+  }
+  loadMission();
+  document.addEventListener('visibilitychange', loadMission);
+  // A choice made on the earlier site counts here, so nobody is asked twice.
+  try {
+    const was = localStorage.getItem('lvlcs2.analytics.' + document.querySelector('meta[name="google-analytics-id"]')?.content);
+    if (!store.get('consent') && (was === 'allow' || was === 'decline')) store.set('consent', was === 'allow' ? 'all' : 'min');
+  } catch { /* storage blocked: the banner asks */ }
+  if (!store.get('consent')) setTimeout(() => { $('cookie').hidden = false; }, 1200);
+  document.fonts.ready.then(() => { if (tab === 'card') renderCard(); });
 })();
