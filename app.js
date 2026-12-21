@@ -123,7 +123,7 @@
   const langOf = v => v === 'pt-BR' || v === 'pt-br' ? 'pt' : v;
   function cleanPrefs(raw) {
     const r = isObject(raw) ? raw : {};
-    return { lang: LANGS.includes(r.lang) ? r.lang : firstLang(), season: Seasons.years.includes(r.season) ? r.season : 2027, nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false) };
+    return { lang: LANGS.find(k => k === r.lang) || firstLang(), season: Seasons.years.find(y => y === r.season) || 2027, nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false) };
   }
   const cleanState = raw => ({ prefs: cleanPrefs(raw.prefs), plans: Object.fromEntries(Seasons.years.map(y => [y, cleanPlan(isObject(raw.plans) ? raw.plans[y] : null, y)])), log: cleanLog(raw.log) });
   // Before version 3 the page kept separate keys. They are read once and left as they are: the older pages still use them.
@@ -140,8 +140,10 @@
   }
   const saved = store.get('state');
   let { prefs, plans, log } = cleanState(isObject(saved) && saved.schemaVersion ? saved : legacy());
-  if (LANGS.includes(langOf(query.get('lang')))) prefs.lang = langOf(query.get('lang'));
-  if (Seasons.years.includes(+query.get('season'))) prefs.season = +query.get('season');
+  // The address may only pick from the known languages and seasons, so what is kept is always one of ours.
+  const askedLang = LANGS.find(k => k === langOf(query.get('lang'))), askedYear = Seasons.years.find(y => y === +query.get('season'));
+  if (askedLang) prefs.lang = askedLang;
+  if (askedYear) prefs.season = askedYear;
   // A shared link carries one plan in its address. It is read once and saved, then taken out of the address,
   // so a reload keeps whatever the player changes afterwards.
   const LINK = ['lead', 'have', 'want', 'lvl', 'xp', 'end', 'daily', 'mode', 'avg', 'len', 'q', 'mis', 'btw', 'from', 'rounds'];
@@ -947,7 +949,7 @@
     if (el.id === 'endBar') { p.end = iso(Math.max(season().start, +el.value)); return soon(); }
     if (el.id === 'resultBar') { draft.value = +el.value; draft.xp = null; return soon(); }
     if (el.id === 'gain') { draft.xp = el.value === '' ? null : Math.min(C.WEEK_CAP, Math.max(1, Math.trunc(el.valueAsNumber) || 1)); return; }
-    if (el.id === 'nick') { prefs.nick = el.value.trim(); return render(); }
+    if (el.id === 'nick') { prefs.nick = el.value.trim().slice(0, 16); return render(); }
   });
   document.addEventListener('change', e => {
     const el = e.target, p = P();
@@ -1128,7 +1130,8 @@
   };
   $('importNo').onclick = () => { asking(false); $('importData').focus(); };
   $('importYes').onclick = () => {
-    const old = clone({ prefs, plans, log }), use = s => { ({ prefs, plans, log } = clone(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); applyLanguage(); refreshStairs(); render(); };
+    const copy = s => ({ prefs: { ...s.prefs }, plans: clone(s.plans), log: clone(s.log) });   // each part on its own, so nothing typed in one part can reach another
+    const old = copy({ prefs, plans, log }), use = s => { ({ prefs, plans, log } = copy(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); applyLanguage(); refreshStairs(); render(); };
     const next = incoming; asking(false); if (!next) return;
     next.prefs.more = true; use(next); toast(T.imported, T.undo, () => use(old));
   };

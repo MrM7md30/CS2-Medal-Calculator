@@ -48,7 +48,7 @@ test('every file the page asks for is in the site', () => {
 
 test('the security policy holds: no inline script but the structured data', () => {
   assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https:\/\/www\.googletagmanager\.com\/gtag\/js;/);
-  for (const m of html.matchAll(/<script([^>]*)>([^]*?)<\/script>/g)) {
+  for (const m of html.matchAll(/<script\b([^>]*)>([^]*?)<\/script[^>]*>/gi)) {
     if (/type="application\/ld\+json"/.test(m[1])) { JSON.parse(m[2]); continue; }
     assert.match(m[1], / src="/, 'inline script: ' + m[2].slice(0, 60));
     assert.equal(m[2], '');

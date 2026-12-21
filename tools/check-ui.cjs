@@ -30,7 +30,8 @@ try {
     assert.equal((dom.match(/<tr[^>]*data-mode="/g) || []).length, 8, lang + ' eight modes');
     assert.equal((dom.match(/data-pick="/g) || []).length, 8, lang + ' eight mode picks');
     assert.ok(dom.includes('assets/medal-' + year + '-'), lang + ' medal art');
-    assert.doesNotMatch(dom.replace(/<script[^]*?<\/script>|<style[^]*?<\/style>/g, ''), /\{(?:x|n|w|mode|map|d|h|m)\}/, lang + ' unfilled text');
+    // The page's own scripts and styles are files, so the body holds only what the player reads.
+    assert.doesNotMatch(dom.slice(dom.indexOf('<body')), /\{(?:x|n|w|mode|map|d|h|m)\}/, lang + ' unfilled text');
     console.log('Rendered', lang, year, width);
   }
 } finally { rmSync(profile, { recursive: true, force: true }); }

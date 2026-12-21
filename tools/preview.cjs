@@ -4,7 +4,7 @@
 // and analytics, which only runs on lvlcs2.com.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
-const at = p => path.join(root, p), text = p => fs.readFileSync(at(p), 'utf8');
+const at = p => path.join(root, p), text = p => fs.readFileSync(at(p), 'utf8').replace(/\r\n/g, '\n');   // a Windows checkout has CRLF lines
 const TYPES = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.png': 'image/png' };
 const banner = name => '/* ' + '='.repeat(24) + ' ' + name + ' ' + '='.repeat(24) + ' */\n';
 const uri = p => 'data:' + TYPES[path.extname(p)] + ';base64,' + fs.readFileSync(at(p)).toString('base64');
@@ -17,11 +17,15 @@ let html = text('index.html').replace(/\?v=[\d.]+(?=")/g, '')
   .replace('<script src="analytics.js"></script>\n', '');
 html = html.replace('<link rel="stylesheet" href="style.css">', () => '<style>\n' + banner('CSS · style.css') + css + '</style>');
 html = html.replace('<script src="engine/season.js"></script>', m => '<script>\n' + banner('MEDAL ART · assets/*.webp, inlined') + 'globalThis.LVL_ASSETS = ' + JSON.stringify(Object.fromEntries(medals.map(p => [p, uri(p)]))) + ';</script>\n' + m);
-html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, p) => {
-  const js = text(p);
+// Each page script sits on a line of its own as <script src="…"></script>; that line takes the file itself.
+const open = '<script src="', shut = '"></script>';
+html = html.split('\n').map(line => {
+  const tag = line.trim();
+  if (!tag.startsWith(open) || !tag.endsWith(shut)) return line;
+  const p = tag.slice(open.length, -shut.length), js = text(p);
   if (/<\/script/i.test(js)) throw new Error(p + ' contains a closing script tag');
   return '<script>\n' + banner('JS · ' + p) + js + '</script>';
-});
+}).join('\n');
 html = html.replace(/(src|href)="(assets\/[^"]+)"/g, (_, a, p) => a + '="' + uri(p) + '"');
 const left = html.match(/(?:src|href)="(?:assets|engine)\/[^"]*"|(?:src|href)="[\w-]+\.(?:js|css)"|url\(assets[^)]*\)|Content-Security-Policy|analytics\.js/g);
 if (left) throw new Error('Not inlined: ' + left.join(', '));
