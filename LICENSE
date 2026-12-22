@@ -13,7 +13,5 @@ the ability to view and fork a public repository on GitHub.
 
 Third-party materials remain subject to their respective terms.
 Counter-Strike 2 and its game artwork belong to Valve. Third-party logos
-and trademarks belong to their respective owners. Font licenses are in
-assets/BarlowCondensed-OFL.txt, assets/Kufi-OFL.txt, assets/Plex-OFL.txt
-and assets/NotoSansArabic-OFL.txt. Calibri is used only when installed
-on the visitor’s device. No Calibri files are distributed.
+and trademarks belong to their respective owners. The license of the Kufi
+font is in assets/Kufi-OFL.txt.

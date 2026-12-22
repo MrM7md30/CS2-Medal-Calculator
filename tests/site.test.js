@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { missionForWeek } = require('../engine/calculator');
+const { missionForWeek, MODES } = require('../engine/calculator');
 
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -56,9 +56,19 @@ test('the security policy holds: no inline script but the structured data', () =
   assert.doesNotMatch(html, / on[a-z]+="/);
 });
 
+// Runs boot.js on an address and returns the canonical link it adds.
+function canonical(search) {
+  const added = [], links = [...html.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(m => ({ hreflang: m[1], href: m[2] }));
+  const root = { classList: { add() {}, remove() {} }, dataset: {} };
+  vm.runInNewContext(read('boot.js'), { URLSearchParams, setTimeout() {}, location: { search }, localStorage: { getItem: () => null }, document: { documentElement: root, createElement: () => ({}), querySelectorAll: () => links, head: { append: l => added.push(l) } } });
+  assert.deepEqual(added.map(l => l.rel), ['canonical']);
+  return added[0].href;
+}
+
 test('search engines see one page in eight languages', () => {
   const sitemap = read('sitemap.xml');
-  assert.match(html, /<link rel="canonical" href="https:\/\/lvlcs2\.com\/">/);
+  assert.doesNotMatch(html, /rel="canonical"/, 'boot.js adds the one canonical link');
+  for (const [search, want] of [['', ''], ['?lang=ar', '?lang=ar'], ['?season=2027&lang=pt-BR&want=3', '?lang=pt-BR'], ['?lang=xx', '']]) assert.equal(canonical(search), 'https://lvlcs2.com/' + want, search);
   for (const lang of HREFLANG) {
     assert.ok(html.includes('<link rel="alternate" hreflang="' + lang + '" href="https://lvlcs2.com/?lang=' + lang + '">'), lang);
     assert.ok(sitemap.includes('<loc>https://lvlcs2.com/?lang=' + lang + '</loc>'), 'sitemap ' + lang);
@@ -76,9 +86,11 @@ test('the page, its scripts and the changelog carry one version', () => {
 
 test('mission.json is a mission the page accepts for its own week', () => {
   const data = JSON.parse(read('mission.json'));
+  if (!Object.keys(data).length) return;             // {} hides the mission
   const mission = missionForWeek(data.week, data);
   assert.ok(mission, 'mission.json is not accepted');
   assert.equal(mission.goals.length, mission.payouts.length);
+  assert.ok(MODES.some(m => m.type !== 'hourly' && m.name === mission.mode), 'mission.json names an unknown mode: ' + mission.mode);
 });
 
 test('the first visit, the theme and the support button have their parts on the page', () => {

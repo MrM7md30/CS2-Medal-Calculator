@@ -7,8 +7,7 @@
     const year = years.find(y => String(y) === requested) ??
       years.filter(y => y <= currentYear).at(-1) ?? years[0];
     return Object.freeze({
-      year, first:year+'-01-01', last:year+'-12-31', key:'cs2.plan.'+year,
-      images:[null, ...Array.from({length:6},(_,i)=>'assets/medal-'+year+'-'+(i+1)+'.png')]
+      year, first:year+'-01-01', last:year+'-12-31', key:'cs2.plan.'+year
     });
   }
   function validDate(value, year) {
