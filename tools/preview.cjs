@@ -1,6 +1,6 @@
-// Packs the site into one file that opens with a double click, for a review away from the web:
+// Packs the calculator into one file that opens with a double click, for a review away from the web:
 //   node tools/preview.cjs  →  LVL-CS2-preview.html (git leaves it out)
-// The site itself is served from index.html as it is. The copy drops the security policy, which allows no inline script,
+// The site itself is served as it is. The copy drops the security policy, which allows no inline script,
 // and analytics, which only runs on lvlcs2.com.
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
@@ -11,7 +11,9 @@ const uri = p => 'data:' + TYPES[path.extname(p)] + ';base64,' + fs.readFileSync
 const medals = fs.readdirSync(at('assets')).filter(f => f.endsWith('.webp')).map(f => 'assets/' + f);
 
 const css = text('style.css').replace(/url\((assets\/[^)]+)\)/g, (_, p) => 'url(' + uri(p) + ')');
-let html = text('index.html').replace(/\?v=[\d.]+(?=")/g, '')
+let html = text('calculator/index.html').replace(/\?v=[\d.]+(?=")/g, '')
+  .replace(/href="\.\.\/"/g, 'href="https://lvlcs2.com/"')                  // the Service Medal page is not in the copy
+  .replace(/"\.\.\/(?=\w)/g, '"')
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
   .replace(/<!-- Scripts come only[^>]*-->\n/, '')
   .replace('<script src="analytics.js"></script>\n', '');
@@ -27,7 +29,7 @@ html = html.split('\n').map(line => {
   return '<script>\n' + banner('JS · ' + p) + js + '</script>';
 }).join('\n');
 html = html.replace(/(src|href)="(assets\/[^"]+)"/g, (_, a, p) => a + '="' + uri(p) + '"');
-const left = html.match(/(?:src|href)="(?:assets|engine)\/[^"]*"|(?:src|href)="[\w-]+\.(?:js|css)"|url\(assets[^)]*\)|Content-Security-Policy|analytics\.js/g);
+const left = html.match(/(?:src|href)="(?:assets|engine|medals|\.\.)\/[^"]*"|(?:src|href)="[\w-]+\.(?:js|css)"|url\(assets[^)]*\)|Content-Security-Policy|analytics\.js/g);
 if (left) throw new Error('Not inlined: ' + left.join(', '));
 const out = at('LVL-CS2-preview.html');
 fs.writeFileSync(out, html);

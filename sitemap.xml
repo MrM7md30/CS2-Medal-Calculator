@@ -3,7 +3,7 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://lvlcs2.com/</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/"/>
@@ -18,7 +18,7 @@
   </url>
   <url>
     <loc>https://lvlcs2.com/?lang=en</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/"/>
@@ -33,7 +33,7 @@
   </url>
   <url>
     <loc>https://lvlcs2.com/?lang=ar</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/"/>
@@ -48,7 +48,7 @@
   </url>
   <url>
     <loc>https://lvlcs2.com/?lang=es</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/"/>
@@ -63,7 +63,7 @@
   </url>
   <url>
     <loc>https://lvlcs2.com/?lang=pt-BR</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/"/>
@@ -78,7 +78,7 @@
   </url>
   <url>
     <loc>https://lvlcs2.com/?lang=ru</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/"/>
@@ -93,7 +93,7 @@
   </url>
   <url>
     <loc>https://lvlcs2.com/?lang=tr</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/"/>
@@ -108,7 +108,7 @@
   </url>
   <url>
     <loc>https://lvlcs2.com/?lang=de</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/"/>
@@ -123,7 +123,7 @@
   </url>
   <url>
     <loc>https://lvlcs2.com/?lang=pl</loc>
-    <lastmod>2026-12-21</lastmod>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/"/>
@@ -135,5 +135,140 @@
     <xhtml:link rel="alternate" hreflang="tr" href="https://lvlcs2.com/?lang=tr"/>
     <xhtml:link rel="alternate" hreflang="de" href="https://lvlcs2.com/?lang=de"/>
     <xhtml:link rel="alternate" hreflang="pl" href="https://lvlcs2.com/?lang=pl"/>
+  </url>
+  <url>
+    <loc>https://lvlcs2.com/calculator/</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/calculator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lvlcs2.com/calculator/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://lvlcs2.com/calculator/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://lvlcs2.com/calculator/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lvlcs2.com/calculator/?lang=pt-BR"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lvlcs2.com/calculator/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lvlcs2.com/calculator/?lang=tr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://lvlcs2.com/calculator/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://lvlcs2.com/calculator/?lang=pl"/>
+  </url>
+  <url>
+    <loc>https://lvlcs2.com/calculator/?lang=en</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/calculator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lvlcs2.com/calculator/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://lvlcs2.com/calculator/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://lvlcs2.com/calculator/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lvlcs2.com/calculator/?lang=pt-BR"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lvlcs2.com/calculator/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lvlcs2.com/calculator/?lang=tr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://lvlcs2.com/calculator/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://lvlcs2.com/calculator/?lang=pl"/>
+  </url>
+  <url>
+    <loc>https://lvlcs2.com/calculator/?lang=ar</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/calculator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lvlcs2.com/calculator/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://lvlcs2.com/calculator/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://lvlcs2.com/calculator/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lvlcs2.com/calculator/?lang=pt-BR"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lvlcs2.com/calculator/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lvlcs2.com/calculator/?lang=tr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://lvlcs2.com/calculator/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://lvlcs2.com/calculator/?lang=pl"/>
+  </url>
+  <url>
+    <loc>https://lvlcs2.com/calculator/?lang=es</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/calculator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lvlcs2.com/calculator/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://lvlcs2.com/calculator/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://lvlcs2.com/calculator/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lvlcs2.com/calculator/?lang=pt-BR"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lvlcs2.com/calculator/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lvlcs2.com/calculator/?lang=tr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://lvlcs2.com/calculator/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://lvlcs2.com/calculator/?lang=pl"/>
+  </url>
+  <url>
+    <loc>https://lvlcs2.com/calculator/?lang=pt-BR</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/calculator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lvlcs2.com/calculator/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://lvlcs2.com/calculator/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://lvlcs2.com/calculator/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lvlcs2.com/calculator/?lang=pt-BR"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lvlcs2.com/calculator/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lvlcs2.com/calculator/?lang=tr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://lvlcs2.com/calculator/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://lvlcs2.com/calculator/?lang=pl"/>
+  </url>
+  <url>
+    <loc>https://lvlcs2.com/calculator/?lang=ru</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/calculator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lvlcs2.com/calculator/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://lvlcs2.com/calculator/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://lvlcs2.com/calculator/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lvlcs2.com/calculator/?lang=pt-BR"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lvlcs2.com/calculator/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lvlcs2.com/calculator/?lang=tr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://lvlcs2.com/calculator/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://lvlcs2.com/calculator/?lang=pl"/>
+  </url>
+  <url>
+    <loc>https://lvlcs2.com/calculator/?lang=tr</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/calculator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lvlcs2.com/calculator/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://lvlcs2.com/calculator/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://lvlcs2.com/calculator/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lvlcs2.com/calculator/?lang=pt-BR"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lvlcs2.com/calculator/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lvlcs2.com/calculator/?lang=tr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://lvlcs2.com/calculator/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://lvlcs2.com/calculator/?lang=pl"/>
+  </url>
+  <url>
+    <loc>https://lvlcs2.com/calculator/?lang=de</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/calculator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lvlcs2.com/calculator/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://lvlcs2.com/calculator/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://lvlcs2.com/calculator/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lvlcs2.com/calculator/?lang=pt-BR"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lvlcs2.com/calculator/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lvlcs2.com/calculator/?lang=tr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://lvlcs2.com/calculator/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://lvlcs2.com/calculator/?lang=pl"/>
+  </url>
+  <url>
+    <loc>https://lvlcs2.com/calculator/?lang=pl</loc>
+    <lastmod>2026-12-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/calculator/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lvlcs2.com/calculator/?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://lvlcs2.com/calculator/?lang=ar"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://lvlcs2.com/calculator/?lang=es"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://lvlcs2.com/calculator/?lang=pt-BR"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lvlcs2.com/calculator/?lang=ru"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lvlcs2.com/calculator/?lang=tr"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://lvlcs2.com/calculator/?lang=de"/>
+    <xhtml:link rel="alternate" hreflang="pl" href="https://lvlcs2.com/calculator/?lang=pl"/>
   </url>
 </urlset>

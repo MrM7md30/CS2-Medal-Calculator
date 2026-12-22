@@ -1,5 +1,17 @@
 # LVL CS2 release notes
 
+## 3.2.0 · 2026-12-22
+
+- **Service Medal, a new first page:** what the medal is, what it adds to your account, what each of its six colours costs a day, the other medals you will see beside a name, and the way that takes the fewest hours. The 2027 medal goes through the page in 3D: it comes apart, builds up level by level, and turns in your hand. **Play the page** runs through it by itself. At the end it asks for your level, your XP and the rounds you win, and opens the calculator on your plan. In all eight languages.
+- **The calculator** has its own address, [lvlcs2.com/calculator](https://lvlcs2.com/calculator/). Saved plans, plan links and old addresses keep working.
+- **The 2027 medal in 3D** in the calculator too, with its own reflection on the floor. Turn it, throw it, and read its back.
+- **30 minutes a match and no waiting time:** every plan starts from 8 rounds won and 30-minute matches in Premier and Competitive, and only the matches themselves count. The setting for minutes between matches is gone. All other modes follow in exact proportion, so rounding no longer decides their order.
+- **Exact hours:** a plan that needs more than you can play is no longer turned away with "Too much for one day". You see its exact hours and decide for yourself.
+- **Profile card:** much smaller, with the level, the date, the daily playtime and its mode, and the controls beside it.
+- At level 40 with nothing left to play, the plan says **Ready to claim** and from which day, instead of a minute a day.
+- The header fits its window in every language, the advice no longer covers the medal, and the sentence above the medal stays on one line.
+- A language or season picked by hand now stays after a reload, also when the address names another one.
+
 ## 3.1.2 · 2026-12-22
 
 - **Weekly mission:** the site can hold next week's mission and changes over at the reset by itself. Next, from 23 December: win rounds in Competitive on Office.

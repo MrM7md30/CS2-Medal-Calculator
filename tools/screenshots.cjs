@@ -1,4 +1,4 @@
-// Takes the README pictures (docs/images) and the link preview (assets/share.jpg) from the page itself.
+// Takes the README pictures (docs/images) and the link previews (share.jpg) from the pages themselves.
 //   node tools/screenshots.cjs
 // Needs Playwright (playwright or playwright-core). With playwright-core, CHROME=/path/to/chrome-or-edge picks the browser.
 // The page is served from this folder, with the clock fixed, so the same code gives the same pictures.
@@ -20,14 +20,16 @@ const server = http.createServer((req, res) => {
 });
 
 const SHOTS = [
-  // file, language, hash, width, height, scale, what to keep (a selector, or the whole view)
-  ['docs/images/overview.jpg', 'en', '', 1440, 900, 2],
-  ['docs/images/arabic.jpg', 'ar', '', 1440, 900, 2],
-  ['docs/images/modes.jpg', 'en', '', 1440, 900, 2, '.dock.modes'],
-  ['docs/images/weekly.jpg', 'en', '#tracker', 1440, 900, 2],
-  ['docs/images/card.jpg', 'en', '#profile', 1440, 900, 2],
-  ['docs/images/mobile.jpg', 'en', '', 390, 844, 3],
-  ['assets/share.jpg', 'en', '', 1200, 630, 1]
+  // file, language, hash, width, height, scale, what to keep (a selector, or the whole view), the page's folder
+  ['docs/images/medals.jpg', 'en', '', 1440, 900, 2],
+  ['medals/share.jpg', 'en', '', 1200, 630, 1],
+  ['docs/images/overview.jpg', 'en', '', 1440, 900, 2, '', 'calculator/'],
+  ['docs/images/arabic.jpg', 'ar', '', 1440, 900, 2, '', 'calculator/'],
+  ['docs/images/modes.jpg', 'en', '', 1440, 900, 2, '.dock.modes', 'calculator/'],
+  ['docs/images/weekly.jpg', 'en', '#tracker', 1440, 900, 2, '', 'calculator/'],
+  ['docs/images/card.jpg', 'en', '#profile', 1440, 900, 2, '', 'calculator/'],
+  ['docs/images/mobile.jpg', 'en', '', 390, 844, 3, '', 'calculator/'],
+  ['assets/share.jpg', 'en', '', 1200, 630, 1, '', 'calculator/']
 ];
 
 (async () => {
@@ -35,12 +37,12 @@ const SHOTS = [
   const base = 'http://127.0.0.1:' + server.address().port + '/';
   const browser = await pw.chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
   try {
-    for (const [file, lang, hash, width, height, scale, only] of SHOTS) {
+    for (const [file, lang, hash, width, height, scale, only, folder = ''] of SHOTS) {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, locale: 'en-US', reducedMotion: 'reduce' });
       // No questions or cookie card in the pictures: the visitor has already answered both.
       await context.addInitScript(() => { localStorage.setItem('lvl.panorama.consent', '"min"'); localStorage.setItem('lvl.panorama.welcome', '1'); });
       const page = await context.newPage();
-      await page.goto(base + '?lang=' + lang + '&season=2027&now=' + NOW + hash, { waitUntil: 'networkidle' });
+      await page.goto(base + folder + '?lang=' + lang + '&now=' + NOW + hash, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(1500);
       const target = only ? page.locator(only).first() : page;
