@@ -1,0 +1,37 @@
+# LVL CS2
+
+## Project notes
+
+- Static site, no framework, packages or build step. GitHub Pages serves `main` at lvlcs2.com, so **every change that reaches `main` changes the live site**.
+- `engine/calculator.js` and `engine/season.js` hold the XP model and the seasons. Interface work must not change their results.
+- All text lives in `i18n.js`. A new text needs all eight languages.
+- Saved data lives in `localStorage` under `lvl.panorama.*`, with the old language key `medal.2026.lang` still read. Keep these keys readable.
+- The version in `index.html` (`?v=`) and the top entry of `CHANGELOG.md` must match. A test checks it.
+
+## Publish after every task
+
+Finished work goes to `main` through a pull request. The owner asked for this to happen without a new request each time. A ruleset on `main` rejects direct pushes: it needs a pull request and a passing `Calculator tests` check.
+
+**Before editing**
+
+1. Check `git branch --show-current` and `git status --short`, then run `git fetch origin`.
+2. With a clean working tree, switch to `main`, run `git merge --ff-only origin/main` and start a short-named branch for the task.
+3. Changes that were already there before the task are not part of it. Leave them as they are, and never stash, discard or publish them without asking.
+
+**When a task that changed files here is finished**
+
+1. Run `node --test tests/*.test.js` and `node tools/preview.cjs`. If either fails, do not push: fix it or report it.
+2. Stage the task's own files by name (not `git add -A`) and read `git diff --cached` for secrets or stray files.
+3. Commit with a short English message. Do not start it, or the pull request title, with `Release LVL CS2 v` unless the owner asked for a release: that prefix publishes one through CI.
+4. Push the branch and open a pull request to `main` with `gh pr create`.
+5. Squash merge it once `Calculator tests` has passed. If the check fails, fix it on the same branch.
+6. Go back to `main`, fast-forward it, and tell the owner what changed, the pull request link and whether it was merged.
+
+**Limits**
+
+- Never force push (`--force`, `--force-with-lease` or a `+` refspec), and never rewrite commits that are already on GitHub.
+- Never merge with `--admin`, and never edit, disable or work around the ruleset.
+- If `main` moved and the branch conflicts with it, merge `origin/main` into the branch and test again. If the right result is not clear, stop and ask.
+- Never create, change, remove or print credentials. If GitHub asks for a sign-in, keep the work on the local branch and tell the owner what to do.
+- Do not merge `redesign/*` or `archive/*` branches into `main` unless the owner asks for that branch by name.
+- Do not publish for questions, checks and experiments, or when the owner says not to.

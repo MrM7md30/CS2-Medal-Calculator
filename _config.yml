@@ -5,6 +5,7 @@ exclude:
   - README_AR.md
   - CHANGELOG.md
   - SECURITY.md
+  - CLAUDE.md
   - LICENSE
   - docs
   - tests
