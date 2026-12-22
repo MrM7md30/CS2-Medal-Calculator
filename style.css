@@ -72,20 +72,21 @@ h1, h2 { font-family: var(--head); font-weight: 900; color: var(--white); line-h
 
 /* ---------- header ---------- */
 .top { position: sticky; top: 0; z-index: 40; height: var(--top); display: flex; align-items: center; gap: 20px; padding: 0 20px; }
-.top::before { content: ""; position: absolute; inset: 0; z-index: -1; border-bottom: 1px solid var(--line); background: var(--bar); }
+.top::before { content: ""; position: absolute; inset: -1px 0 0; z-index: -1; border-bottom: 1px solid var(--line); background: var(--bar); }      /* one pixel past the edge: Firefox can leave half a pixel open there while scrolling */
 .logo { flex: none; padding: 6px 0; }
 .logo img { width: 148px; height: 28px; }
 .tabs { display: flex; align-self: stretch; margin-inline-start: 18px; }
-.tabs button { position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; padding: 0 26px; color: var(--muted); font: 800 14.5px/1 var(--head); transition: color .2s; white-space: nowrap; }
+.tabs [role=tablist] { display: contents; }
+.tabs :is(button, a) { position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; padding: 0 clamp(8px, calc((100vw - 1165px) / 8), 26px); color: var(--muted); font: 800 14.5px/1 var(--head); text-decoration: none; transition: color .2s; white-space: nowrap; }
 .tabs svg { width: 17px; height: 17px; }
-.tabs button::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .25s;
+.tabs :is(button, a)::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .25s;
   background: rgb(var(--sky-c) / .1); border-bottom: 3px solid var(--sky); }
-.tabs button:hover { color: var(--white); }
-.tabs button:hover::before { opacity: .35; }
-.tabs [aria-selected=true] { color: var(--white); }
-.tabs [aria-selected=true] svg { color: var(--sky); }
-.tabs [aria-selected=true]::before { opacity: 1; }
-.tabs button:focus-visible { outline-offset: -5px; }
+.tabs :is(button, a):hover { color: var(--white); }
+.tabs :is(button, a):hover::before { opacity: .35; }
+.tabs :is([aria-selected=true], [aria-current=page]) { color: var(--white); }
+.tabs :is([aria-selected=true], [aria-current=page]) svg { color: var(--sky); }
+.tabs :is([aria-selected=true], [aria-current=page])::before { opacity: 1; }
+.tabs :is(button, a):focus-visible { outline-offset: -5px; }
 .tools { margin-inline-start: auto; display: flex; align-items: center; gap: 14px; }
 
 .seasons { display: flex; padding: 3px; gap: 2px; background: var(--well); border: 1px solid var(--line); border-radius: 2px; }
@@ -109,6 +110,11 @@ h1, h2 { font-family: var(--head); font-weight: 900; color: var(--white); line-h
 }
 [data-theme=light] .logo img { content: url(assets/lvl-cs2-ink.svg); }
 .shifting::view-transition-old(root), .shifting::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Between the calculator and the medals page the header stays where it is and the rest fades over, as between two tabs. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  html:not(.shifting) .top { view-transition-name: top; }
+}
 .fading, .fading :is(body, header, main, footer, aside, section, button, a, p, h1, h2, h3, b, i, span, small, td, th, tr, input, select, .top)::before, .fading * { transition: background-color .45s, color .45s, border-color .45s !important; }
 /* Light paper: no glow to screen over the art, and the art needs no dimming to sit back. */
 [data-theme=light] .lights::after { opacity: .22; }
@@ -168,7 +174,7 @@ h1, h2 { font-family: var(--head); font-weight: 900; color: var(--white); line-h
 .start-pick button { color: var(--sky); text-decoration: underline; text-underline-offset: 3px; }
 .num-text { font-weight: 500 !important; color: var(--text) !important; font-size: 14px; }
 
-.btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 0 26px; color: var(--white); font: 800 14.5px/1.2 var(--head); white-space: nowrap; transition: transform .15s; }
+.btn { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; padding: 0 26px; color: var(--white); font: 800 14.5px/1.2 var(--head); text-decoration: none; white-space: nowrap; transition: transform .15s; }
 .btn::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 2px; background: rgb(var(--lift) / .055); border: 1px solid var(--line-2); transition: background .2s, border-color .2s; }
 .btn:hover::before { background: rgb(var(--sky-c) / .13); border-color: var(--on-line); }
 .btn:active { transform: translateY(1px); }
@@ -788,6 +794,7 @@ select option { background: var(--pop); color: var(--white); }
 .welcome .cap input:focus { border-color: var(--sky); }
 .welcome .cap input:disabled { opacity: .4; }
 .welcome .row { margin-top: 26px; flex-wrap: nowrap; }
+.what-medal { display: block; width: fit-content; margin: 16px auto 0; padding: 6px 4px; color: var(--sky); font-size: 14.5px; font-weight: 600; text-underline-offset: 4px; }
 .welcome .row .gold { flex: 1; margin-inline-start: 5px; min-height: 52px; font-size: 16px; }
 .tour { position: fixed; z-index: 80; inset: 0; overflow: hidden; }
 .spot { position: absolute; border: 2px solid var(--sky); border-radius: 3px; box-shadow: 0 0 0 200vmax var(--veil); transition: left .45s var(--out), top .45s var(--out), width .45s var(--out), height .45s var(--out); }
@@ -854,16 +861,23 @@ select option { background: var(--pop); color: var(--white); }
 }
 @media (max-width: 1220px) {
   .tabs { margin-inline-start: 4px; }
-  .tabs button { padding: 0 18px; }
+  .tabs :is(button, a) { padding-inline: clamp(10px, calc((100vw - 1045px) / 8), 22px); }
   .tabs svg { display: none; }
 }
-@media (min-width: 941px) and (max-width: 1060px) { .top { gap: 10px; } .tools { gap: 8px; } .tabs { margin-inline-start: 4px; } .tabs button { padding-inline: 8px; } }
+/* Four names need the room of the cup, which then stands beside the weekly reset. */
+@media (max-width: 1140px) { #cup { display: none; } #cupTop { display: flex; } }
+@media (min-width: 941px) and (max-width: 1140px) { .top { gap: 10px; } .tools { gap: 8px; } .tabs :is(button, a) { padding-inline: clamp(6px, calc((100vw - 915px) / 8), 20px); font-size: 13.5px; } }
+@media (min-width: 941px) and (max-width: 1000px) { .logo img { width: 127px; height: 24px; } }
 @media (max-width: 940px) {
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .tabs { position: fixed; z-index: 45; inset: auto 0 0; margin: 0; height: calc(62px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line-2); background: var(--bar); overflow: hidden; }
-  .tabs button { flex: 1; flex-direction: column; justify-content: center; gap: 6px; padding: 0 4px; font-size: 12.5px; }
-  .tabs svg { display: block; width: 19px; height: 19px; }
-  .tabs button::before { border-bottom: 0; border-top: 3px solid var(--sky); background: rgb(var(--sky-c) / .1); }
+  /* Four equal places. The signs stand in one line, and a long name takes a second line instead of its neighbour's room. */
+  .tabs { display: grid; grid-template: 1fr auto auto 1fr / repeat(4, minmax(min-content, 1fr)); }
+  .tabs :is(button, a) { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; justify-items: center; gap: 0; padding: 0 4px; font-size: 12.5px; line-height: 1.15; text-align: center; white-space: normal; }
+  .tabs svg { display: block; grid-row: 2; width: 19px; height: 19px; }
+  .tabs span { grid-row: 3; margin-top: 5px; }
+  [dir=rtl] .tabs :is(button, a) { line-height: 1.25; }
+  .tabs :is(button, a)::before { border-bottom: 0; border-top: 3px solid var(--sky); background: rgb(var(--sky-c) / .1); }
   .cookie { bottom: calc(80px + env(safe-area-inset-bottom)); }
     .mini:not([hidden]) ~ .toast { bottom: calc(130px + env(safe-area-inset-bottom)); }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom)); max-width: calc(100vw - 28px); }
@@ -915,10 +929,7 @@ select option { background: var(--pop); color: var(--white); }
   .view { padding: 12px; }
   .top { padding: 0 12px; gap: 8px; }
   .logo img { width: 106px; height: 20px; }
-  .tabs button { font-size: 12px; }
-  /* The phone's header is full, so the cup stands beside the weekly reset. */
-  #cup { display: none; }
-  #cupTop { display: flex; }
+  .tabs :is(button, a) { font-size: 12px; }
   .tools { gap: 7px; }
   .seasons button { padding: 0 7px; font-size: 14px; height: 36px; }
   .theme { width: 40px; height: 42px; }

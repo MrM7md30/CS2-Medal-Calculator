@@ -2,17 +2,23 @@
 
 **[الدليل بالعربية](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
 
-[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v3.1.2 · Release notes](CHANGELOG.md)
+[![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v3.2.0 · Release notes](CHANGELOG.md)
 
 **How much do you need to play each day to reach your next CS2 Service Medal, and when will it arrive?** LVL CS2 answers that for the 2027 and 2026 seasons, compares all eight game modes and keeps track of your weekly XP.
 
-**[Open LVL CS2 →](https://lvlcs2.com/?lang=en)** &nbsp;·&nbsp; [Calculator](#plan-a-medal) &nbsp;·&nbsp; [Mode comparison](#find-the-fastest-mode) &nbsp;·&nbsp; [Weekly tracker](#track-the-week) &nbsp;·&nbsp; [Profile card](#share-a-profile-card) &nbsp;·&nbsp; [Your data](#your-data)
+**[Open LVL CS2 →](https://lvlcs2.com/?lang=en)** &nbsp;·&nbsp; [Medals explained](#what-the-medals-are) &nbsp;·&nbsp; [Calculator](#plan-a-medal) &nbsp;·&nbsp; [Mode comparison](#find-the-fastest-mode) &nbsp;·&nbsp; [Weekly tracker](#track-the-week) &nbsp;·&nbsp; [Profile card](#share-a-profile-card) &nbsp;·&nbsp; [Your data](#your-data)
 
 [![LVL CS2: the Blue Service Medal 2027 needs 1 h 36 min of Competitive a day, with eight modes compared on the right](docs/images/overview.jpg)](https://lvlcs2.com/?lang=en)
 
 Free, in your browser, in **English, Arabic, Spanish, Brazilian Portuguese, Russian, Turkish, German and Polish**. No account, no Steam login.
 
 On your first visit the page asks for your **level and XP**, then shows you around in three short steps. **How it works** at the bottom opens the steps again. The sun and moon button switches between the dark look and an **off-white** one.
+
+## What the medals are
+
+New to Service Medals? **[The medals page](https://lvlcs2.com/medals/?lang=en)** explains what the medal is, what it adds to your account, what each of its six colours costs, which other medals you will see beside a name, and which way takes the fewest hours. The 2027 medal goes through the page in 3D: scroll to take it apart and to build it level by level, and drag it to turn it.
+
+[![The medals page: 195,000 XP in one piece of metal, with the 2027 Service Medal in 3D](docs/images/medals.jpg)](https://lvlcs2.com/medals/?lang=en)
 
 ## Plan a medal
 
@@ -65,15 +71,15 @@ The first visit shows sample matches. **Clear and start** removes them.
 
 ## Share a profile card
 
-The **Profile Card** turns your plan into an image: the medal, your level, the medal date, the daily playtime, the best mode and the weekly XP bar.
+The **Profile Card** turns your plan into a small picture: the medal, your level of 40, the medal date, and the daily playtime with its mode.
 
-![A Banner profile card for the Blue Service Medal 2027 with level 14, the medal date, 1 h 36 min a day and Competitive as the best mode](docs/images/card.jpg)
+![A Banner profile card for the Blue Service Medal 2027 with level 14 of 40, the medal date and 1 h 36 min of Competitive a day](docs/images/card.jpg)
 
 Choose **Banner** (Discord, X, Steam) or **Badge** (phone, story), add a nickname, then **Copy image**, **Download PNG** or **Copy text**.
 
 ## On your phone
 
-The whole site works on a phone, with the three tabs at the bottom of the screen and Arabic laid out right to left.
+The whole site works on a phone, with the four tabs at the bottom of the screen and Arabic laid out right to left.
 
 | Phone | Arabic |
 | --- | --- |

@@ -14,7 +14,8 @@ const css = text('style.css').replace(/url\((assets\/[^)]+)\)/g, (_, p) => 'url(
 let html = text('index.html').replace(/\?v=[\d.]+(?=")/g, '')
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
   .replace(/<!-- Scripts come only[^>]*-->\n/, '')
-  .replace('<script src="analytics.js"></script>\n', '');
+  .replace('<script src="analytics.js"></script>\n', '')
+  .replace(/href="medals\/"/g, 'href="https://lvlcs2.com/medals/"');      // the preview holds the calculator only
 html = html.replace('<link rel="stylesheet" href="style.css">', () => '<style>\n' + banner('CSS · style.css') + css + '</style>');
 html = html.replace('<script src="engine/season.js"></script>', m => '<script>\n' + banner('MEDAL ART · assets/*.webp, inlined') + 'globalThis.LVL_ASSETS = ' + JSON.stringify(Object.fromEntries(medals.map(p => [p, uri(p)]))) + ';</script>\n' + m);
 // Each page script sits on a line of its own as <script src="…"></script>; that line takes the file itself.

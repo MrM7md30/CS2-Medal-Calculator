@@ -1,5 +1,12 @@
 # LVL CS2 release notes
 
+## 3.2.0 · 2026-12-22
+
+- **Medals, a new page:** what a Service Medal is, what it adds to your account, what each of its six colours costs a day, the other medals you will see beside a name, and the way that takes the fewest hours. The 2027 medal goes through the page in 3D: it comes apart, builds up level by level, and turns in your hand. In all eight languages.
+- **Exact hours:** a plan that needs more than you can play is no longer turned away with "Too much for one day". You see its exact hours and decide for yourself.
+- **Profile card:** much smaller, with the level, the date, the daily playtime and its mode, and the controls beside it.
+- A language or season picked by hand now stays after a reload, also when the address names another one.
+
 ## 3.1.2 · 2026-12-22
 
 - **Weekly mission:** the site can hold next week's mission and changes over at the reset by itself. Next, from 23 December: win rounds in Competitive on Office.

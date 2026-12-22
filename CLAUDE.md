@@ -4,9 +4,10 @@
 
 - Static site, no framework, packages or build step. GitHub Pages serves `main` at lvlcs2.com, so **every change that reaches `main` changes the live site**.
 - `engine/calculator.js` and `engine/season.js` hold the XP model and the seasons. Interface work must not change their results.
-- All text lives in `i18n.js`. A new text needs all eight languages.
+- `index.html` is the calculator. `medals/` is the page that explains the medals: `medal.js` draws the 3D medal (WebGL2, no library), `medals.js` carries it through the page, and every slot falls back to a picture.
+- All text lives in `i18n.js`, and what only the medals page says in `medals/text.js`. A new text needs all eight languages.
 - Saved data lives in `localStorage` under `lvl.panorama.*`, with the old language key `medal.2026.lang` still read. Keep these keys readable.
-- The version in `index.html` (`?v=`) and the top entry of `CHANGELOG.md` must match. A test checks it.
+- The version in `index.html` and `medals/index.html` (`?v=`) and the top entry of `CHANGELOG.md` must match. A test checks it.
 
 ## Publish after every task
 

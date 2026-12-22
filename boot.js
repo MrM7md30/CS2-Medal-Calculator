@@ -6,7 +6,7 @@ setTimeout(() => document.documentElement.classList.remove('wait'), 2500);
 (() => {
   const lang = new URLSearchParams(location.search).get('lang'), link = document.createElement('link');
   link.rel = 'canonical';
-  link.href = [...document.querySelectorAll('link[hreflang]')].find(l => l.hreflang === lang)?.href || 'https://lvlcs2.com/';
+  link.href = [...document.querySelectorAll('link[hreflang]')].find(l => l.hreflang === lang)?.href || document.querySelector('link[hreflang=x-default]')?.href || 'https://lvlcs2.com/';
   document.head.append(link);
 })();
 // The theme is set before anything is drawn. A choice made on the earlier site counts; without one the page is dark.

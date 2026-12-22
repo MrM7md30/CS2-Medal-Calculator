@@ -345,6 +345,7 @@
     $('langNow').textContent = T.code;
     $('langList').innerHTML = LANGS.map(k => '<li role="option" id="lang-' + k + '" data-lang="' + k + '" aria-selected="' + (k === prefs.lang) + '"><b dir="ltr">' + I18N[k].code + '</b><span lang="' + k + '" dir="' + I18N[k].dir + '">' + I18N[k].name + '</span></li>').join('');
     for (const b of $$('[data-min]')) b.innerHTML = digits(esc(span(+b.dataset.min, true)));
+    for (const a of $$('[data-medals]')) a.search = store.get('state') ? '' : 'lang=' + root.lang;      // the medals page reads the saved language; before there is one, the link names it
     if (calm.matches) $('turn').lastElementChild.textContent = T.turn;                  // without motion a throw only turns it
     $('levelOf').innerHTML = digits(esc(t('of', { n: 40 }))); $('xpOf').innerHTML = digits(esc(t('of', { n: n(C.LEVEL) })));
     $('source').innerHTML = digits(esc(T.source).replace('{w}', count('weeks', C.MISSION_HISTORY.length))).replace(/\{(\w+)\}/g, (_, k) => '<a href="' + esc(SOURCES[k][1]) + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + SOURCES[k][0] + '</a>');
@@ -925,7 +926,9 @@
     history.replaceState(null, '', location.pathname + location.search + { calc: '#calculator', week: '#tracker', card: '#profile' }[tab]);
     render();
   }
-  function setSeason(y) { prefs.season = y; render(); }
+  // A language or season named in the address follows the player's choice, or a reload would bring the old one back.
+  const follow = (k, v) => { if (query.has(k)) { query.set(k, v); history.replaceState(null, '', location.pathname + '?' + query + location.hash); } };
+  function setSeason(y) { prefs.season = y; follow('season', y); render(); }
 
   /* ---------- feedback ---------- */
   let toastTimer;
@@ -1157,7 +1160,10 @@
   }
   function mark() { [...$('langList').children].forEach((li, i) => li.classList.toggle('at', i === at)); $('langList').setAttribute('aria-activedescendant', 'lang-' + LANGS[at]); }
   const refreshStairs = () => { for (const id of ['planStairs', 'weekStairs']) $(id).replaceChildren(); };
-  function pickLang(k) { prefs.lang = k; openLang(false); applyLanguage(); refreshStairs(); render(); $('langBtn').focus(); }
+  function pickLang(k) {
+    prefs.lang = k; openLang(false);
+    follow('lang', k === 'pt' ? 'pt-BR' : k); applyLanguage(); refreshStairs(); render(); $('langBtn').focus();
+  }
   $('langBtn').onclick = () => openLang($('langList').hidden);
   $('langList').onkeydown = e => {
     const flip = document.documentElement.dir === 'rtl' ? -1 : 1, by = { ArrowDown: 2, ArrowUp: -2, ArrowRight: flip, ArrowLeft: -flip, Home: -at, End: LANGS.length - 1 - at }[e.key];
@@ -1315,6 +1321,8 @@
     document.documentElement.classList.remove('wait'); requestAnimationFrame(() => setTimeout(reveal));
   });
   addEventListener('hashchange', () => { if (named() !== tab) show(named()); });
+  // Back from the medals page, where the language or the theme may have changed.
+  addEventListener('pageshow', e => { if (e.persisted && ((store.get('state')?.prefs?.lang || prefs.lang) !== prefs.lang || (store.get('theme') || 'dark') !== document.documentElement.dataset.theme)) location.reload(); });
   addEventListener('resize', () => { if (tab === 'card') renderCard(); else if (tab === 'week') renderTracker(); });
   // Digit widths measured before the numerals arrived belong to another font.
   document.fonts.ready.then(() => {
