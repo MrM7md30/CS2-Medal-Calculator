@@ -1,5 +1,11 @@
 # LVL CS2 release notes
 
+## 3.1.1 · 2026-12-22
+
+- **Weekly mission:** the text follows the objective (rounds, matches or eliminations) and reads properly without a map. A mode name the site does not know is ignored, and no longer stops logged matches from being saved.
+- Search engines now see each of the eight languages as a page of its own.
+- The page font is a fifth smaller to download.
+
 ## 3.1.0 · 2026-12-21
 
 - **Two questions first:** the first visit asks for your level and XP, so the plan fits you from the start. Language, season and theme can be changed while it is open, and it can be skipped.

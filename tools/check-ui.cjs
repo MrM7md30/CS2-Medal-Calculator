@@ -31,7 +31,7 @@ try {
     assert.equal((dom.match(/data-pick="/g) || []).length, 8, lang + ' eight mode picks');
     assert.ok(dom.includes('assets/medal-' + year + '-'), lang + ' medal art');
     // The page's own scripts and styles are files, so the body holds only what the player reads.
-    assert.doesNotMatch(dom.slice(dom.indexOf('<body')), /\{(?:x|n|w|mode|map|d|h|m)\}/, lang + ' unfilled text');
+    assert.doesNotMatch(dom.slice(dom.indexOf('<body')), /\{(?:x|n|w|mode|map|text|d|h|m)\}/, lang + ' unfilled text');
     console.log('Rendered', lang, year, width);
   }
 } finally { rmSync(profile, { recursive: true, force: true }); }

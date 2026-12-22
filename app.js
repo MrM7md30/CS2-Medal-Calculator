@@ -48,6 +48,11 @@
   // Minutes a day: a quiet note that the plan is demanding, a warning, then a refusal.
   const STRAIN = 180, HEAVY = 360, LIMIT = 1080;
 
+  // The mission only shows when its mode is one the page knows: a mistyped name in mission.json counts as no mission.
+  const missionOf = id => { const m = C.missionForWeek(id, MISSION); return m && MODES.some(x => x.name === m.mode) ? m : null; };
+  // What the mission asks for: its sentence, and the word that counts its goals.
+  const OBJECTIVES = { roundWins: ['missionRounds', 'goalRounds'], matchWins: ['missionWins', 'matches'], dmPoints: ['missionKills', 'goalKills'] };
+
   /* ---------- time (?now=2027-03-01T20:00 previews another moment) ---------- */
   const shift = Date.parse(query.get('now') || '') - Date.now() || 0;
   const now = () => Date.now() + shift;
@@ -788,10 +793,11 @@
 
     $('care').hidden = !leveled();
 
-    const mission = C.missionForWeek(w.id, MISSION), done = p.quest && p.quest.week === w.id ? p.quest.done : 0;
-    const missionMode = mission && MODES.find(x => x.name === mission.mode);
-    paint($('quest'), '<div class="name">' + icon(missionMode ? 'm-' + missionMode.key : 'i-goal') + '<div><h2>' + T.missionWeek + '</h2><p>' + (mission ? esc(t('missionText', { mode: modeName(missionMode), map: mission.map })) : digits(t('missionNone', { x: n(C.AVERAGE) }))) + '</p></div></div>' +
-      (mission ? '<div class="steps">' + mission.goals.map((v, i) => '<button type="button" data-quest="' + i + '"><b>+' + n(mission.payouts[i]) + '</b><span>' + digits(t('missionGoal', { n: n(v) })) + '</span></button>').join('') + '</div>' : ''));
+    const mission = missionOf(w.id), done = p.quest && p.quest.week === w.id ? p.quest.done : 0;
+    const missionMode = mission && MODES.find(x => x.name === mission.mode), [task, goalWord] = mission ? OBJECTIVES[mission.objective] : [];
+    const asked = mission && t(task, { mode: modeName(missionMode) });
+    paint($('quest'), '<div class="name">' + icon(missionMode ? 'm-' + missionMode.key : 'i-goal') + '<div><h2>' + T.missionWeek + '</h2><p>' + (mission ? esc(mission.map ? t('missionMap', { text: asked, map: mission.map }) : asked) : digits(t('missionNone', { x: n(C.AVERAGE) }))) + '</p></div></div>' +
+      (mission ? '<div class="steps">' + mission.goals.map((v, i) => '<button type="button" data-quest="' + i + '"><b>+' + n(mission.payouts[i]) + '</b><span>' + digits(count(goalWord, v)) + '</span></button>').join('') + '</div>' : ''));
     $$('[data-quest]').forEach((b, i) => b.setAttribute('aria-pressed', i < done));
 
     const list = weekLog().sort((a, b) => b.t - a.t);
@@ -883,7 +889,9 @@
   }
 
   /* ---------- render ---------- */
-  function render() {
+  // What the player entered is kept even if a part of the page fails to draw.
+  function render() { try { drawPage(); } finally { save(); } }
+  function drawPage() {
     const p = P();
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
     solved = compare();
@@ -903,7 +911,6 @@
     if (tab === 'card') renderCard();
     // One stop per group for the Tab key; arrows move inside it.
     for (const g of $$('[role=radiogroup]')) { const list = $$('[role=radio]', g), stop = list.find(r => r.getAttribute('aria-checked') === 'true') || list[0]; for (const r of list) r.tabIndex = r === stop ? 0 : -1; }
-    save();
   }
   // A dragged slider fires faster than the screen draws: keep only the last position of each frame.
   let queued = 0;
@@ -992,7 +999,7 @@
       const next = $$('[data-drop]'); (next[Math.min(at, next.length - 1)] || $('logBtn')).focus();
     },
     quest: v => {
-      const p = P(), w = week().id, m = C.missionForWeek(w, MISSION), was = p.quest && p.quest.week === w ? p.quest.done : 0, i = +v, next = i < was ? i : i + 1;
+      const p = P(), w = week().id, m = missionOf(w), was = p.quest && p.quest.week === w ? p.quest.done : 0, i = +v, next = i < was ? i : i + 1;
       const sum = k => m.payouts.slice(0, k).reduce((a, b) => a + b, 0);
       const level = p.level, up = !!(p.quest && p.quest.week === w && p.quest.up);
       addXP(sum(next) - sum(was)); p.quest = { week: w, done: next, up: p.level > level || up && p.level === level };

@@ -5,7 +5,7 @@
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 const at = p => path.join(root, p), text = p => fs.readFileSync(at(p), 'utf8').replace(/\r\n/g, '\n');   // a Windows checkout has CRLF lines
-const TYPES = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.png': 'image/png' };
+const TYPES = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.png': 'image/png' };
 const banner = name => '/* ' + '='.repeat(24) + ' ' + name + ' ' + '='.repeat(24) + ' */\n';
 const uri = p => 'data:' + TYPES[path.extname(p)] + ';base64,' + fs.readFileSync(at(p)).toString('base64');
 const medals = fs.readdirSync(at('assets')).filter(f => f.endsWith('.webp')).map(f => 'assets/' + f);

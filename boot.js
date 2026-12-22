@@ -1,6 +1,14 @@
 // Holds the page back until app.js has filled it in. The timer is the way out if a script fails.
 document.documentElement.classList.add('wait');
 setTimeout(() => document.documentElement.classList.remove('wait'), 2500);
+// Each language has an address of its own (?lang=ar), and names itself as the canonical page. Any other address, such as
+// a shared plan without a language, counts as the plain one.
+(() => {
+  const lang = new URLSearchParams(location.search).get('lang'), link = document.createElement('link');
+  link.rel = 'canonical';
+  link.href = [...document.querySelectorAll('link[hreflang]')].find(l => l.hreflang === lang)?.href || 'https://lvlcs2.com/';
+  document.head.append(link);
+})();
 // The theme is set before anything is drawn. A choice made on the earlier site counts; without one the page is dark.
 (() => {
   let light = false;
