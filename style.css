@@ -692,31 +692,33 @@ select option { background: var(--pop); color: var(--white); }
 #feed:empty { display: none; }
 
 /* ---------- card ---------- */
-/* The tag on the bare page, and one rail under it: name, shape, share. */
-.studio { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 18px; }
-.easel { min-width: 0; min-height: 420px; display: grid; place-items: center; }
-.frame { width: var(--fw, 100%); max-width: 100%; }
-.frame canvas { display: block; width: 100%; height: auto; }
-.rail-bar { display: grid; grid-template-columns: minmax(200px, 1fr) auto auto; border-block: 1px solid var(--line-2); }
-.rail-bar > * { display: flex; align-items: center; gap: 14px; padding: 14px 20px; }
-.rail-bar > * + * { border-inline-start: 1px solid var(--line-2); }
-.who-field { flex-wrap: wrap; align-content: center; gap: 2px 14px !important; }
-.who-field label { flex: 1 0 100%; color: var(--muted); font-size: 13px; }
-#nick { flex: 1; min-width: 0; width: 100%; height: 34px; padding: 0; border: 0; border-bottom: 1px solid var(--line-2); border-radius: 0; background: none; color: var(--white); font-size: 19px; font-weight: 800; }
+/* A small preview, about the size a chat shows it, with its few controls beside it. The box keeps its size when the shape changes. */
+.studio { display: grid; grid-template-columns: minmax(0, 660px) 300px; justify-content: center; align-content: center; align-items: center; gap: 60px; padding-block: 24px 88px; }
+.easel { height: 448px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.easel canvas { display: block; }
+.easel .banner { width: 100%; height: auto; }
+.easel .badge { width: auto; height: 448px; }
+.share { display: grid; gap: 14px; }
+.share h1 { font-size: 25px; line-height: 1.3; }
+.share header p { margin-top: 2px; color: var(--muted); font-size: 14px; }
+.who-field { display: grid; margin-top: 8px; }
+.who-field label { color: var(--muted); font-size: 13px; }
+#nick { min-width: 0; width: 100%; height: 36px; padding: 0; border: 0; border-bottom: 1px solid var(--line-2); border-radius: 0; background: none; color: var(--white); font-size: 18px; font-weight: 800; }
 #nick:focus { outline: none; border-color: var(--sky); }
 #nick::placeholder { color: var(--muted); font-weight: 400; }
-.shapes { padding: 0 !important; gap: 0 !important; align-items: stretch !important; }
-.shapes button { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 0 22px; text-align: start; color: var(--muted); border-bottom: 3px solid transparent; transition: color .2s, background .2s; }
-.shapes button + button { border-inline-start: 1px solid var(--line-2); }
-.shapes i { flex: none; width: calc(var(--w) * 1px); height: calc(var(--h) * 1px); border: 2px solid currentColor; }
-.shapes b { display: block; font-size: 15px; font-weight: 800; line-height: 1.35; color: var(--text); }
-.shapes small { display: block; font-size: 13px; line-height: 1.35; white-space: nowrap; }
-[dir=rtl] .shapes small { text-align: right; }
+.shapes { display: grid; }
+.shapes button { display: flex; align-items: center; gap: 14px; min-height: 46px; padding: 0 12px; text-align: start; color: var(--muted); border: 1px solid var(--line-2); transition: color .2s, background .2s; }
+.shapes button + button { margin-top: -1px; }
+.shapes i { flex: none; width: calc(var(--w) * 1px); height: calc(var(--h) * 1px); margin-inline: calc((30px - var(--w) * 1px) / 2); border: 2px solid currentColor; }
+.shapes span { flex: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.shapes b { font-size: 14.5px; font-weight: 800; color: var(--text); }
+.shapes small { font-size: 13px; white-space: nowrap; }
 .shapes button:hover { background: rgb(var(--lift) / .04); }
-.shapes [aria-checked=true] { border-color: var(--sky); background: var(--on); }
+.shapes [aria-checked=true] { position: relative; border-color: var(--on-line); background: var(--on); }
 .shapes [aria-checked=true] :is(b, small) { color: var(--white); }
 .shapes [aria-checked=true] i { color: var(--sky); }
-.share { gap: 12px !important; }
+.also { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.also .btn { padding-inline: 8px; }
 
 /* ---------- footer, toasts, cookies ---------- */
 .legal { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 14px 24px 22px; color: var(--muted); font-size: 13px; }
@@ -801,9 +803,9 @@ select option { background: var(--pop); color: var(--white); }
 .dots .on { background: var(--sky); }
 
 /* ---------- one screen on desktop, stacked below ---------- */
-@media (max-width: 1339px) { .rail-bar { grid-template-columns: minmax(0, 1fr) auto; } .share { grid-column: 1 / -1; border-inline-start: 0 !important; border-top: 1px solid var(--line-2); } .share .btn { flex: 1; } }
+@media (min-width: 901px) { .studio { min-height: calc(100dvh / var(--z) - var(--top)); } }
 @media (min-width: 1340px) and (min-height: 850px) {
-  .calc, .tracker, .studio { height: calc(100dvh / var(--z) - var(--top)); grid-template-rows: minmax(0, 1fr); }
+  .calc, .tracker { height: calc(100dvh / var(--z) - var(--top)); grid-template-rows: minmax(0, 1fr); }
   .arena { min-height: 0; }
   .setup .dock-body, .log .dock-body { overflow: hidden auto; scrollbar-width: none; }
   .setup .dock-body:has(.more[open]) { scrollbar-width: thin; }
@@ -899,16 +901,10 @@ select option { background: var(--pop); color: var(--white); }
   .scene { height: min(52vw, 440px); min-height: 330px; }
   .feed { grid-template-columns: 1fr; display: flex; }
   .quest { border-inline-end: 0; border-bottom: 1px solid var(--line); }
-  .studio { grid-template-rows: auto auto; }
-  .easel { min-height: 0; }
-  .rail-bar > * { padding: 14px 0; }
-  .rail-bar { grid-template-columns: minmax(0, 1fr); }
-  .rail-bar > * + * { border-inline-start: 0; border-top: 1px solid var(--line-2); }
-  .shapes button { flex: 1 1 0; min-width: 0; padding: 0 12px; gap: 11px; }
-  .shapes small { white-space: normal; }
-  .share { flex-wrap: wrap; }
-  .share .btn { flex: 1 1 40%; padding-inline: 12px; }
-  .share .gold { flex-basis: 94%; margin-inline: 5px; }
+  .studio { grid-template-columns: minmax(0, 600px); gap: 24px; padding-block: 18px 32px; }
+  .easel { height: auto; }
+  .easel .badge { height: min(400px, 52dvh); }
+  .share .gold { margin-inline: 5px; }
   .dock-body { gap: 22px; }
   .days { flex: none; }
   #feed { max-height: none; min-height: 0; overflow: visible; }

@@ -342,18 +342,18 @@
     </aside>
   </section>
 
-  <!-- Profile card: the tag itself, and one rail under it with a name, a shape and the ways to share it -->
+  <!-- Profile card: a small preview, about the size a chat shows it, and what can be done with it beside it -->
   <section id="view-card" class="view studio" role="tabpanel" aria-labelledby="tab-card" hidden>
-    <h1 class="sr" data-t="cardTitle"></h1>
-    <div class="easel" id="easel"><div class="frame" id="frame"><canvas id="card" role="img"></canvas></div></div>
-    <div class="rail-bar">
+    <div class="easel" id="easel"><canvas id="card" role="img"></canvas></div>
+    <div class="share">
+      <header><h1 data-t="cardTitle"></h1><p data-t="cardSub"></p></header>
       <div class="who-field"><label for="nick" data-t="nick"></label><input type="text" id="nick" maxlength="16" autocomplete="off" spellcheck="false"></div>
       <div class="shapes" role="radiogroup" data-l="format">
-        <button type="button" role="radio" data-format="banner"><i style="--w:38;--h:17"></i><span><b data-t="banner"></b><small dir="ltr">Discord · X · Steam</small></span></button>
-        <button type="button" role="radio" data-format="badge"><i style="--w:17;--h:30"></i><span><b data-t="badge"></b><small data-t="badgeSub"></small></span></button>
+        <button type="button" role="radio" data-format="banner"><i style="--w:30;--h:12"></i><span><b data-t="banner"></b><small dir="ltr">Discord · X · Steam</small></span></button>
+        <button type="button" role="radio" data-format="badge"><i style="--w:14;--h:25"></i><span><b data-t="badge"></b><small data-t="badgeSub"></small></span></button>
       </div>
-      <div class="share">
-        <button type="button" class="btn gold" id="copyCard"><svg aria-hidden="true"><use href="#i-copy"/></svg><span data-t="copyImage"></span></button>
+      <button type="button" class="btn gold" id="copyCard"><svg aria-hidden="true"><use href="#i-copy"/></svg><span data-t="copyImage"></span></button>
+      <div class="also">
         <button type="button" class="btn" id="saveCard"><svg aria-hidden="true"><use href="#i-save"/></svg><span data-t="download"></span></button>
         <button type="button" class="btn" id="copyText"><span data-t="copyText"></span></button>
       </div>

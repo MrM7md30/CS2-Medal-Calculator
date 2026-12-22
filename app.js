@@ -844,26 +844,21 @@
   const renderCard = () => { const id = ++wanted; return drawn = drawn.catch(() => {}).then(() => id === wanted ? drawCard() : undefined); };
   const dayParts = d => Object.fromEntries(DF.full.formatToParts(d * DAY).map(q => [q.type, q.value]));
   async function drawCard() {
-    const p = P(), x = chosen(), w = x.quad || x.ok || !goal() ? typicalWeek(x) : null, { start, own } = season();
+    const p = P(), x = chosen();
     // The medal comes from the redrawn art, three times the game's size, so it is never enlarged.
     const hero = await picture(p.target, prefs.season, true).catch(() => picture(p.target).catch(() => null));
     for (const b of $$('[data-format]')) b.setAttribute('aria-checked', b.dataset.format === prefs.format);
     put($('nick'), prefs.nick);
     painted = {
-      format: prefs.format, rtl: T.dir === 'rtl', lang: document.documentElement.lang, name: prefs.nick, hero, tier: TIERS[prefs.season][p.target], current: p.current, target: p.target, medal: medalName(p.target), season: prefs.season,
-      level: [T.level, p.level], date: [T.sDate, x.ok ? dayParts(x.arrive) : null, T.noSeason], week: [T.sWeek, w], ladder: ZONES.map(z => ({ g: z.g, f: w ? share(z, w.at) : 0, r: rate(z.r) })),
-      cells: [[T.sDaily, x.ok || !goal() ? pieces(x.daily, true).map(q => q.slice(0, 2)) : [['', '–']]], [x.best ? T.bestMode : T.sMode, [['', modeName(x.mode)]]], own && [T.startDate, [[dayParts(start).day, DF.mon.format(start * DAY).replace('.', '')]]]].filter(Boolean),
-      count: n, head: getComputedStyle(document.documentElement).getPropertyValue('--head').trim()   // the page's own stack, down to the generic family
+      format: prefs.format, rtl: T.dir === 'rtl', lang: document.documentElement.lang, name: prefs.nick, hero, tier: TIERS[prefs.season][p.target], medal: medalName(p.target), season: prefs.season,
+      level: [T.level, p.level], date: [T.sDate, x.ok ? dayParts(x.arrive) : null, T.noSeason], daily: [T.sDaily + ' · ' + modeName(x.mode), pieces(x.daily, true).map(q => q.slice(0, 2))],
+      head: getComputedStyle(document.documentElement).getPropertyValue('--head').trim()   // the page's own stack, down to the generic family
     };
     // The preview takes as many pixels as the screen shows; the saved file always takes the full size.
-    fitCard();
-    const { SIZES, SCALE } = globalThis.LvlCard;
-    await globalThis.LvlCard.draw($('card'), { ...painted, scale: Math.min(SCALE, Math.max(1, $('frame').offsetWidth * devicePixelRatio / SIZES[prefs.format][0])) });
+    const { SIZES, SCALE } = globalThis.LvlCard, [W, H] = SIZES[prefs.format], view = $('card');
+    view.className = prefs.format; view.style.aspectRatio = W + ' / ' + H;
+    await globalThis.LvlCard.draw(view, { ...painted, scale: Math.min(SCALE, Math.max(1, view.getBoundingClientRect().width * devicePixelRatio / W)) });
     $('card').setAttribute('aria-label', T.cardAlt + ': ' + cardText().replace(/\n/g, T.comma));
-  }
-  function fitCard() {
-    const [W, H] = globalThis.LvlCard.SIZES[prefs.format], box = $('easel'), w = box.clientWidth, h = innerWidth > 900 ? box.clientHeight : innerHeight * .68;
-    $('frame').style.setProperty('--fw', Math.floor(Math.min(w, h * W / H)) + 'px');
   }
   // The same facts as the picture, as plain lines that read the same in Discord, X or a message.
   function cardText() {
