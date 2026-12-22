@@ -48,8 +48,9 @@
     csxp: ['csxp.gg', 'https://csxp.gg/guides/cs2-xp'],
     central: ['CS2 Central', 'https://cs2central.gg/blog/cs2-xp-system-guide/']
   };
-  // Minutes a day: a quiet note that the plan is demanding, a warning, then a refusal.
-  const STRAIN = 180, HEAVY = 360, LIMIT = 1080;
+  // Minutes a day: from the first the page notes that the plan is demanding, from the second it adds the weekly total.
+  // It never refuses a plan: the exact hours are shown, and the player decides.
+  const STRAIN = 180, HEAVY = 360;
 
   // The mission only shows when its mode is one the page knows: a mistyped name in mission.json counts as no mission.
   const missionOf = id => [MISSION, MISSION.next].map(m => C.missionForWeek(id, m)).find(m => m && MODES.some(x => x.name === m.mode)) || null;
@@ -216,7 +217,7 @@
   const medalName = tier => t('medal', { c: T.medals[tier] });
   const modeName = m => T.modes[m.key] || m.name;
   const unit = (k, v, long) => long && T.long ? T.long[k][PR.select(v)] || T.long[k].other : T[k];
-  const pieces = (min, long) => { const x = Math.max(1, Math.round(min)), h = Math.floor(x / 60), m = x % 60; return [h && [n(h), unit('h', h, long), 'h'], (m || !h) && [n(m), unit('m', m, long), 'm']].filter(Boolean); };
+  const pieces = (min, long) => { const x = Math.max(1, Math.round(min)), h = Math.floor(x / 60), m = x % 60; return [h && [n(h), unit('h', h, long), 'h'], (h < 100 && m || !h) && [n(m), unit('m', m, long), 'm']].filter(Boolean); };
   // "{n} matches" → the figure and its word. Arabic writes one and two without a figure.
   const tally = (key, v) => { const form = T[key][PR.select(v)] || T[key].other; return form.includes('{n}') ? [n(v), form.replace('{n}', '').trim(), key] : ['', form, key]; };
   const span = (min, long) => pieces(min, long).map(([v, u]) => v + '\u00a0' + u).join(' ');
@@ -275,8 +276,8 @@
   // A date is given: how long is each day?
   function byDate(mode, end = planEnd(), target = P().target) {
     const cal = calendar(end, target), r = C.estimate(cal, mode), daily = r.minutes / cal.days;
-    const ok = !r.impossible && daily <= LIMIT, stones = ok ? C.milestones(cal, r) : [], own = stones.find(s => s.tier === target);
-    return { mode, cal, r, daily, ok, stones, arrive: ok ? (own ? num(own.date) : end) : null };
+    const stones = C.milestones(cal, { ...r, impossible: false }), own = stones.find(s => s.tier === target);
+    return { mode, cal, r, daily, ok: true, stones, arrive: own ? num(own.date) : end };
   }
   // Hours are given: the first day the target is reached.
   function byTime(mode, minutes = P().minutes, target = P().target) {
@@ -314,7 +315,7 @@
   }
   const quad = () => P().quad;
   const goal = () => !quad() && P().lead === 'goal';
-  const cost = x => x.quad ? x.weekly : goal() ? (x.ok ? x.daily : 1e6 + x.daily) : x.ok ? x.arrive + x.r.minutes / 1e7 : 1e7 - x.r.earned;
+  const cost = x => x.quad ? x.weekly : goal() ? x.daily : x.ok ? x.arrive + x.r.minutes / 1e7 : 1e7 - x.r.earned;
   function compare() {
     const rows = MODES.map(m => (quad() ? byBonus : goal() ? m => byDate(m) : m => byTime(m))(modeOf(m.key)));
     const speed = x => C.baseXP(x.mode) / x.mode.minutes, best = Math.min(...rows.map(cost));
@@ -546,7 +547,7 @@
     const p = P(), x = chosen(), { over, start } = season(), big = $('big');
     paint($('medalName'), esc(medalName(p.target)) + ' ' + fig(prefs.season));
     const weeks = Math.max(1, ((x.arrive ?? planEnd()) - start + 1) / 7);
-    const heavy = goal() && x.ok && x.daily > HEAVY, strain = goal() && x.ok && !heavy && x.daily > STRAIN;
+    const heavy = goal() && x.daily > HEAVY, strain = goal() && !heavy && x.daily > STRAIN;
     big.className = 'big';
     let note = '';
     if (over) {
@@ -554,30 +555,30 @@
     } else if (x.quad) {
       paint($('ask'), digits(esc(T.quadAsk))); big.classList.add('weeks'); roll(big, x.weeks, [tally('weeks', x.weeks)]); big.classList.toggle('hot', !x.ok);
       if (!x.ok) note = t('quadOver', { y: prefs.season, w: count('weeks', Math.ceil((season().last - start + 1) / 7)), m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '');
-    } else if (goal() && x.ok) {
+    } else if (goal()) {
       paint($('ask'), esc(T.needDaily)); roll(big, x.daily, pieces(x.daily, true)); big.classList.toggle('hot', heavy);
-      if (heavy) note = t('heavy', { t: span(x.daily, true) });
+      if (heavy) note = t('heavy', { t: span(Math.min(x.daily * 7, x.r.minutes), true) });
       else if (strain) note = '<b class="strain">' + esc(T.strainTag) + '</b> ' + esc(t('strain', { t: span(STRAIN, true) }));
     } else if (x.ok) {
       paint($('ask'), esc(T.arrival));
       const part = Object.fromEntries(DF.parts.formatToParts(x.arrive * DAY).map(q => [q.type, q.value]));
       roll(big, x.arrive, [[part.day, part.month, 'day']]);
     } else {
-      halt(big); big.classList.add('word'); paint($('ask'), '');
-      big.textContent = goal() ? T.noDay : T.noSeason;
-      note = goal() ? T.noDayText : t('endsAt', { m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '');
+      halt(big); big.classList.add('word'); paint($('ask'), ''); big.textContent = T.noSeason;
+      note = t('endsAt', { m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '') + ' ' + t('needs', { t: span(byDate(x.mode, season().last).daily, true) });
     }
     const time = min => digits(esc(span(min, true))), played = k => digits(t('perWeek', { n: n(k) }));
     if (!over) facts([
-      (x.quad || goal()) && x.ok && [T.sDate, digits(esc(date(x.arrive))), '', true],
+      (x.quad ? x.ok : goal()) && [T.sDate, digits(esc(date(x.arrive))), '', true],
       !x.quad && !goal() && x.ok && [T.sDaily, time(p.minutes), '', true],
       !x.quad && !goal() && x.ok && [T.away, digits(esc(date(x.arrive, 'wide') + T.comma + until(x.arrive))) ],
-      [T.sMode, esc(modeName(x.mode))],
+      goal() && [T.total, time(x.r.minutes)],
+      !goal() && [T.sMode, esc(modeName(x.mode))],
       (x.quad || x.ok) && [T.colMatches, x.r.count, played(x.quad ? x.perWeek : Math.ceil(x.r.count / weeks))],
-      x.quad ? [T.sDaily, time(x.daily)] : goal() && x.ok && [T.total, time(x.r.minutes)]
+      x.quad ? [T.sDaily, time(x.daily)] : goal() && [T.sMode, esc(modeName(x.mode))]
     ].filter(Boolean));
     const ways = strain ? ease(x) : note || over ? rescue(x) : [];
-    if (strain && !ways.length) note = '';                // nothing to offer, so no sentence that promises it
+    if ((strain || heavy) && !ways.length) note = '';     // nothing to offer, so no sentence that promises it
     $('help').hidden = !note && !ways.length; $('help').classList.toggle('calm', strain);
     paint($('helpText'), digits(note)); $('helpText').hidden = !note;
     $('helpButtons').replaceChildren(...ways.map(([label, act], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = i ? 'btn sm' : 'btn sky sm'; b.innerHTML = '<span>' + esc(label) + '</span>'; b.onclick = () => { act(); render(); }; return b; }));
@@ -663,7 +664,7 @@
       paint(tr.querySelector('b'), esc(modeName(x.mode)));
       paint(tr.querySelector('small'), x.best ? '<span class="tag">' + esc(T.fastest) + '</span>' : '');
       paint(tr.children[1], fig(two(x.rate))); paint(tr.children[2], x.quad || x.ok ? fig(n(x.quad ? x.perWeek : x.r.count)) : '–');
-      paint(tr.lastChild, x.quad ? small(x.weekly) : goal() ? (x.ok ? small(x.daily) : '<span class="out">' + T.noFit + '</span>')
+      paint(tr.lastChild, x.quad ? small(x.weekly) : goal() ? small(x.daily)
         : x.ok ? '<span class="fig-s">' + DF.short.formatToParts(x.arrive * DAY).map(q => q.type === 'day' ? q.value : q.type === 'month' ? '<i>' + esc(q.value.replace('.', '')) + '</i>' : '').join('') + '</span>' : '<span class="out">' + T.late + '</span>');
     }
     const rows = order.flatMap(x => x.mode.key === p.mode ? [rowOf.get(x.mode.key), tuneRow] : [rowOf.get(x.mode.key)]);
@@ -850,7 +851,7 @@
     put($('nick'), prefs.nick);
     painted = {
       format: prefs.format, rtl: T.dir === 'rtl', lang: document.documentElement.lang, name: prefs.nick, hero, tier: TIERS[prefs.season][p.target], current: p.current, target: p.target, medal: medalName(p.target), season: prefs.season,
-      level: [T.level, p.level], date: [T.sDate, x.ok ? dayParts(x.arrive) : null, goal() ? T.noDay : T.noSeason], week: [T.sWeek, w], ladder: ZONES.map(z => ({ g: z.g, f: w ? share(z, w.at) : 0, r: rate(z.r) })),
+      level: [T.level, p.level], date: [T.sDate, x.ok ? dayParts(x.arrive) : null, T.noSeason], week: [T.sWeek, w], ladder: ZONES.map(z => ({ g: z.g, f: w ? share(z, w.at) : 0, r: rate(z.r) })),
       cells: [[T.sDaily, x.ok || !goal() ? pieces(x.daily, true).map(q => q.slice(0, 2)) : [['', '–']]], [x.best ? T.bestMode : T.sMode, [['', modeName(x.mode)]]], own && [T.startDate, [[dayParts(start).day, DF.mon.format(start * DAY).replace('.', '')]]]].filter(Boolean),
       count: n, head: getComputedStyle(document.documentElement).getPropertyValue('--head').trim()   // the page's own stack, down to the generic family
     };
@@ -869,7 +870,7 @@
     const p = P(), x = chosen(), { start, own } = season(), w = x.ok ? typicalWeek(x) : null, to = T.dir === 'rtl' ? ' ← ' : ' → ';
     return [
       (prefs.nick ? prefs.nick + ' · ' : '') + medalName(p.target) + ' ' + prefs.season,
-      T.level + ' ' + p.level + to + (x.ok ? date(x.arrive) : goal() ? T.noDay : T.noSeason),
+      T.level + ' ' + p.level + to + (x.ok ? date(x.arrive) : T.noSeason),
       own && T.startDate + ': ' + date(start),
       (x.ok || !goal()) && T.sDaily + ': ' + span(x.daily, true),
       (x.best ? T.bestMode : T.sMode) + ': ' + modeName(x.mode),
@@ -888,7 +889,7 @@
   function renderMini() {
     const el = $('mini'), x = chosen();
     el.hidden = !(away && tab === 'calc');
-    if (!el.hidden) paint(el, '<img src="' + medalSrc(P().target) + '" alt="">' + (x.quad ? '<b>' + digits(count('weeks', x.weeks)) + '</b><em>' + (x.ok ? digits(date(x.arrive, 'short')) : T.noSeason) + '</em>' : x.ok ? small(x.daily) + '<span>' + esc(T.colDaily) + '</span><em>' + esc(date(x.arrive, 'short')) + '</em>' : '<b>' + (goal() ? T.noDay : T.noSeason) + '</b>'));
+    if (!el.hidden) paint(el, '<img src="' + medalSrc(P().target) + '" alt="">' + (x.quad ? '<b>' + digits(count('weeks', x.weeks)) + '</b><em>' + (x.ok ? digits(date(x.arrive, 'short')) : T.noSeason) + '</em>' : x.ok ? small(x.daily) + '<span>' + esc(T.colDaily) + '</span><em>' + esc(date(x.arrive, 'short')) + '</em>' : '<b>' + T.noSeason + '</b>'));
   }
 
   /* ---------- render ---------- */
@@ -906,9 +907,10 @@
       $('planWeek').hidden = !w;
       if (w) { stairs($('planStairs'), { xp: w.at, times: w.times }); paint($('planXP'), w.xp === undefined ? '' : n(Math.round(w.xp)) + ' XP'); }
       // What the cap is worth: hours saved a week if this plan runs past it, or the price of going past it.
-      const waste = w && w.times ? w.times[3] : 0, pay = C.baseXP(x.mode) / x.mode.minutes * C.RATES[3];
-      $('capLine').hidden = !w || !w.times; $('capLine').classList.toggle('over', waste >= 1);
-      if (w && w.times) paint($('capLine'), digits(esc(waste >= 1 ? t('capSave', { c: n(C.WEEK_CAP), t: span(waste, true), x: n(Math.round(waste * pay)) }) : t('capSafe', { c: n(C.WEEK_CAP), x: n(1000), t: span(Math.round(1000 / pay / 60) * 60, true) }))));
+      // A plan that gets much of its week there cannot do without it, so nothing is said.
+      const waste = w && w.times ? w.times[3] : 0, pay = C.baseXP(x.mode) / x.mode.minutes * C.RATES[3], says = w && w.times && waste * pay <= w.xp / 4;
+      $('capLine').hidden = !says; $('capLine').classList.toggle('over', waste >= 1);
+      if (says) paint($('capLine'), digits(esc(waste >= 1 ? t('capSave', { c: n(C.WEEK_CAP), t: span(waste, true), x: n(Math.round(waste * pay)) }) : t('capSafe', { c: n(C.WEEK_CAP), x: n(1000), t: span(Math.round(1000 / pay / 60) * 60, true) }))));
     }
     if (tab === 'week') { renderTracker(); tick(); }
     if (tab === 'card') renderCard();
@@ -1067,7 +1069,7 @@
     const p = P(), x = chosen(), lines = ['LVL CS2 · ' + medalName(p.target) + ' ' + prefs.season];
     if (x.quad) lines.push(T.quadAsk + ': ' + count('weeks', x.weeks), x.ok ? T.arrival + ': ' + date(x.arrive) : T.noSeason, modeName(x.mode) + ': ' + t('perWeek', { n: count('matches', x.perWeek) }) + T.comma + t('perWeek', { n: span(x.weekly) }));
     else if (x.ok) lines.push(T.needDaily + ': ' + span(x.daily), T.arrival + ': ' + date(x.arrive), modeName(x.mode) + ': ' + count('matches', x.r.count) + T.comma + t('perWeek', { n: n(Math.ceil(x.r.count / Math.max(1, (x.arrive - season().start + 1) / 7))) }));
-    else lines.push(goal() ? T.noDay : T.noSeason);
+    else lines.push(T.noSeason);
     lines.push(planLink());
     toast(await copyText(lines.join('\n')) ? T.copiedLink : T.copyFail);
   };

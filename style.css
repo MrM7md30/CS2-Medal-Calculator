@@ -382,7 +382,7 @@ select option { background: var(--pop); color: var(--white); }
 .tally b { font: 400 1.25em/1 var(--num); }
 .tally i { display: none; }
 /* Advice lies on the stage floor, so the verdict above keeps its place. */
-.advice { position: absolute; z-index: 2; inset-inline: 0; bottom: 4px; display: grid; gap: 10px; padding: 11px 18px 13px; border: 1px solid rgb(var(--bad-c) / .34); border-radius: var(--r); background: var(--warn); }
+.advice { position: absolute; z-index: 2; inset-inline: 0; bottom: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 16px; border: 1px solid rgb(var(--bad-c) / .34); border-radius: var(--r); background: var(--warn); }
 .advice .row:empty { display: none; }
 .advice.calm { border-color: rgb(var(--gold-c) / .36); background: var(--calm); }
 .strain { display: inline-block; margin-inline-end: 6px; padding: 0 8px; border: 1px solid rgb(var(--gold-c) / .5); border-radius: 2px; color: var(--gold); font-weight: 800; font-size: 12.5px; line-height: 20px; white-space: nowrap; }
@@ -404,6 +404,7 @@ select option { background: var(--pop); color: var(--white); }
   .facts { margin-top: 4px; line-height: 1.35; }
   .facts :is(dt, dd) { padding-block: 3px; }
 }
+@container scene (max-width: 520px) { .facts { font-size: 14px; } .facts dt { padding-inline-end: 12px; font-size: 13px; } }
 @container scene (max-height: 460px) { .scene:has(.advice:not([hidden])) .facts > div:nth-child(n + 3) { display: none; } }
 @container scene (max-height: 400px) { .facts :is(dt, dd) { padding-block: 1px; } .scene:has(.advice:not([hidden])) .facts > div:nth-child(n + 2) { display: none; } }
 .scene:has(.advice:not([hidden])) .inspect { display: none; }
