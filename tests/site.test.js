@@ -80,3 +80,11 @@ test('mission.json is a mission the page accepts for its own week', () => {
   assert.ok(mission, 'mission.json is not accepted');
   assert.equal(mission.goals.length, mission.payouts.length);
 });
+
+test('the first visit, the theme and the support button have their parts on the page', () => {
+  for (const id of ['welcome', 'welcomeForm', 'wLevel', 'wXP', 'welcomeSkip', 'tour', 'tourNext', 'tourSkip', 'tourAgain', 'theme', 'cup', 'cupTop', 'support', 'supportAgain'])
+    assert.equal(html.split(' id="' + id + '"').length, 2, id);
+  assert.match(html, /<a [^>]*href="https:\/\/buymeacoffee\.com\/mrm7md30" target="_blank" rel="noopener noreferrer"/);
+  assert.match(read('style.css'), /url\(assets\/lvl-cs2-ink\.svg\)/);
+  assert.match(read('assets/lvl-cs2-ink.svg'), /<svg/);
+});

@@ -147,6 +147,7 @@
   // A shared link carries one plan in its address. It is read once and saved, then taken out of the address,
   // so a reload keeps whatever the player changes afterwards.
   const LINK = ['lead', 'have', 'want', 'lvl', 'xp', 'end', 'daily', 'mode', 'avg', 'len', 'q', 'mis', 'btw', 'from', 'rounds'];
+  const shared = query.has('want');
   (function fromLink() {
     if (!query.has('want')) return;
     const p = plans[prefs.season], given = (k, lo, hi) => { const v = Number(query.get(k)); return query.get(k) !== null && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined; };
@@ -173,6 +174,8 @@
   const named = () => ({ '#tracker': 'week', '#profile': 'card' })[location.hash] || 'calc';
   let tab = named();
   let solved = [];
+  let touring = -1;                                   // the stop the first-visit tour is at, -1 when it is closed
+  const known = isObject(saved);
   const P = () => plans[prefs.season];
   const record = () => ({ schemaVersion: SCHEMA, prefs, plans, log });
   const save = () => store.set('state', record());
@@ -336,6 +339,7 @@
     if (calm.matches) $('turn').lastElementChild.textContent = T.turn;                  // without motion a throw only turns it
     $('levelOf').innerHTML = digits(esc(t('of', { n: 40 }))); $('xpOf').innerHTML = digits(esc(t('of', { n: n(C.LEVEL) })));
     $('source').innerHTML = digits(esc(T.source).replace('{w}', count('weeks', C.MISSION_HISTORY.length))).replace(/\{(\w+)\}/g, (_, k) => '<a href="' + esc(SOURCES[k][1]) + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + SOURCES[k][0] + '</a>');
+    $('wLevelOf').innerHTML = $('levelOf').innerHTML; $('wXPOf').innerHTML = $('xpOf').innerHTML; nameTheme(); if (touring >= 0) fillTour();
     $('nick').placeholder = T.nickPh;
     $('picks').innerHTML = MODES.map(m => '<button type="button" role="radio" data-pick="' + m.key + '">' + icon('m-' + m.key) + '<span>' + esc(modeName(m)) + '</span></button>').join('');
   }
@@ -1042,10 +1046,10 @@
   $('turn').onclick = () => { if (stage) stage.turn(); };
   $('mini').onclick = () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
   // Files opened from disk may have no clipboard API, so the old command stands by.
-  async function copyText(text) {
+  async function copyText(text, host = document.body) {
     try { await navigator.clipboard.writeText(text); return true; } catch { /* fall through */ }
     const box = document.createElement('textarea'), back = document.activeElement;
-    box.value = text; box.className = 'sr'; document.body.append(box); box.select();
+    box.value = text; box.className = 'sr'; host.append(box); box.select();
     let done = false; try { done = document.execCommand('copy'); } catch { /* reported below */ }
     box.remove(); back?.focus(); return done;
   }
@@ -1160,6 +1164,126 @@
   function consent(v) { store.set('consent', v); globalThis.LVL_ANALYTICS?.(v); const c = $('cookie'); c.classList.add('bye'); setTimeout(() => { c.hidden = true; c.classList.remove('bye'); }, 300); }
   $('cookieAgain').onclick = () => { $('cookie').hidden = false; $('cookie').querySelector('button').focus(); };
 
+  /* ---------- theme ---------- */
+  // The new theme opens from the button as a growing circle. Browsers without view transitions fade the colours instead.
+  const isLight = () => document.documentElement.dataset.theme === 'light';
+  function nameTheme() { const b = $('theme'), name = isLight() ? T.toDark : T.toLight; b.setAttribute('aria-label', name); b.title = name; }
+  function setTheme(light) {
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    document.querySelector('meta[name="theme-color"]').content = light ? '#F9F6EF' : '#0B0E14';
+    nameTheme();
+  }
+  let shifting = false;
+  $('theme').onclick = e => {
+    if (shifting) return;
+    const root = document.documentElement, light = !isLight(), r = $('theme').getBoundingClientRect();
+    store.set('theme', light ? 'light' : 'dark');
+    if (calm.matches) return setTheme(light);
+    if (!document.startViewTransition) {
+      root.classList.add('fading'); void root.offsetWidth; setTheme(light);
+      return void setTimeout(() => root.classList.remove('fading'), 500);
+    }
+    // A keyboard press has no pointer position, so the circle starts at the button itself.
+    const x = e.detail ? e.clientX : r.left + r.width / 2, y = e.detail ? e.clientY : r.top + r.height / 2;
+    const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    shifting = true; root.classList.add('shifting');
+    const move = document.startViewTransition(() => setTheme(light));
+    move.ready.then(() => root.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + far + 'px at ' + x + 'px ' + y + 'px)'] },
+      { duration: 650, easing: 'cubic-bezier(.5, 0, .15, 1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+    move.finished.catch(() => {}).then(() => { shifting = false; root.classList.remove('shifting'); });
+  };
+
+  /* ---------- support ---------- */
+  const SITE = 'https://lvlcs2.com/', said = text => { $('supportSaid').textContent = text; };
+  const siteLink = () => SITE + '?lang=' + (prefs.lang === 'pt' ? 'pt-BR' : prefs.lang);
+  const openSupport = () => { said(''); $('support').showModal(); };
+  $('cup').onclick = $('cupTop').onclick = $('supportAgain').onclick = openSupport;
+  $('supportClose').onclick = () => $('support').close();
+  $('support').onclick = e => { if (e.target === $('support')) $('support').close(); };     // a press on the dimmed page
+  // An open dialog makes the rest of the page inert, so the old copy command has to work inside it.
+  const copySite = async () => said(await copyText(siteLink(), $('support')) ? T.linkCopied : T.copyFail);
+  $('copySite').onclick = copySite;
+  $('shareSite').onclick = async () => {
+    if (navigator.share) try { return await navigator.share({ title: 'LVL CS2', text: T.shareText, url: siteLink() }); } catch (e) { if (e.name === 'AbortError') return; }
+    return copySite();
+  };
+
+  /* ---------- first visit ---------- */
+  // Everything under the header waits while the questions are open; the header's own tools keep working.
+  const behind = on => { for (const el of [document.querySelector('main'), document.querySelector('.tabs'), document.querySelector('.legal'), document.querySelector('.logo')]) el.inert = on; document.documentElement.classList.toggle('asking', on); };
+  const ask = { level: 1, xp: 0 };
+  function showAsk() {
+    put($('wLevel'), ask.level); $('wLevelBar').value = ask.level; track($('wLevelBar'));
+    const top = ask.level === 40; for (const el of [$('wXP'), $('wXPBar')]) el.disabled = top;
+    put($('wXP'), top ? 0 : ask.xp); $('wXPBar').value = top ? 0 : ask.xp; track($('wXPBar'));
+  }
+  function openWelcome() {
+    if (known) Object.assign(ask, { level: P().level, xp: P().xp });                      // someone who was here before confirms their own numbers
+    $('welcome').hidden = false; behind(true); showAsk();
+    if (matchMedia('(pointer: fine)').matches) $('wLevel').select();                      // on a phone the keyboard would cover the questions
+  }
+  function closeWelcome() { store.set('welcome', 1); $('welcome').hidden = true; behind(false); }
+  for (const [id, key, lo, hi] of [['wLevel', 'level', 1, 40], ['wXP', 'xp', 0, C.LEVEL - 1]]) {
+    const set = el => { const v = Math.trunc(el.valueAsNumber); if (Number.isFinite(v)) { ask[key] = Math.min(hi, Math.max(lo, v)); if (v > hi) el.value = hi; showAsk(); } };
+    $(id).oninput = e => set(e.target); $(id + 'Bar').oninput = e => set(e.target);
+    $(id).onfocus = e => e.target.select();
+    $(id).onblur = () => { $(id).value = ask[key]; };
+  }
+  $('welcomeForm').onsubmit = e => {
+    e.preventDefault();
+    // The level belongs to the player, not to a season, so both plans start from it.
+    for (const y of Seasons.years) Object.assign(plans[y], { level: ask.level, xp: ask.level === 40 ? 0 : ask.xp });
+    closeWelcome(); render(); startTour();
+  };
+  $('welcomeSkip').onclick = () => { closeWelcome(); settle(); };
+
+  /* the tour: three stops, once */
+  const phone = matchMedia('(max-width: 900px)');
+  const STOPS = [() => phone.matches ? $('rack').closest('.group') : document.querySelector('.setup'), () => document.querySelector('.verdict'), () => document.querySelector('.tabs')];
+  function startTour() {
+    if (tab !== 'calc') show('calc');
+    touring = 0; $('tour').hidden = false; stop();
+  }
+  function fillTour() {
+    const i = touring + 1;
+    $('tourAt').innerHTML = digits(esc(t('tourStep', { n: i }))); $('tourTitle').textContent = T['tour' + i]; $('tourText').textContent = T['tour' + i + 'Text'];
+    $('tourNext').firstChild.textContent = i === STOPS.length ? T.finish : T.next; $('tourSkip').hidden = i === STOPS.length;
+    $$('.dots i', $('tourTip')).forEach((d, k) => d.classList.toggle('on', k === touring));
+  }
+  function stop() {
+    fillTour();
+    const el = STOPS[touring](), tip = $('tourTip');
+    if (touring < 2) el.scrollIntoView({ block: phone.matches ? 'center' : 'nearest', behavior: 'instant' }); else scrollTo({ top: 0, behavior: 'instant' });
+    aim(); tip.style.animation = 'none'; void tip.offsetWidth; tip.style.animation = '';
+    $('tourTitle').focus({ preventScroll: true });
+  }
+  // The window sits under its part of the page, else over it, else beside it. Everything is measured against the tour's own
+  // full-screen box, so the interface scale on large monitors cancels out.
+  function aim() {
+    if (touring < 0) return;
+    const box = $('tour'), o = box.getBoundingClientRect(), k = o.width / box.offsetWidth, W = box.offsetWidth, H = box.offsetHeight, r = STOPS[touring]().getBoundingClientRect(), tip = $('tourTip'), pad = 8, edge = 12, gap = 14;
+    const left = Math.max(2, (r.left - o.left) / k - pad), top = Math.max(2, (r.top - o.top) / k - pad), right = Math.min(W - 2, (r.right - o.left) / k + pad), bottom = Math.min(H - 2, (r.bottom - o.top) / k + pad), w = tip.offsetWidth, h = tip.offsetHeight;
+    Object.assign($('tourSpot').style, { left: left + 'px', top: top + 'px', width: right - left + 'px', height: bottom - top + 'px' });
+    const mid = (left + right - w) / 2, high = Math.max(top, edge) + 24;
+    const [x, y] = bottom + gap + h + edge <= H ? [mid, bottom + gap] : top - gap - h >= edge ? [mid, top - gap - h] : right + gap + w + edge <= W ? [right + gap, high] : left - gap - w >= edge ? [left - gap - w, high] : [mid, H - h - edge];
+    Object.assign(tip.style, { left: Math.max(edge, Math.min(W - w - edge, x)) + 'px', top: Math.max(edge, Math.min(H - h - edge, y)) + 'px' });
+  }
+  function endTour() { if (touring < 0) return; touring = -1; $('tour').hidden = true; scrollTo({ top: 0, behavior: 'instant' }); settle(); }
+  $('tourNext').onclick = () => { if (touring + 1 < STOPS.length) { touring++; stop(); } else endTour(); };
+  $('tourSkip').onclick = endTour;
+  $('tourAgain').onclick = startTour;
+  $('tour').onkeydown = e => {
+    if (e.key === 'Escape') return endTour();
+    if (e.key !== 'Tab') return;
+    const list = [$('tourNext'), $('tourSkip')].filter(b => !b.hidden), i = list.indexOf(document.activeElement);
+    e.preventDefault(); list[(i + (e.shiftKey ? -1 : 1) + list.length) % list.length].focus();
+  };
+  for (const k of ['scroll', 'resize']) addEventListener(k, aim, { passive: true });
+  // The page is the player's now: the cookie card shows if it was never answered.
+  function settle() {
+    if (!store.get('consent')) setTimeout(() => { if (touring < 0) $('cookie').hidden = false; }, 1200);
+  }
+
   /* light follows the pointer */
   $('arena').addEventListener('pointermove', e => {
     if (!stage || e.pointerType === 'touch') return;
@@ -1213,6 +1337,7 @@
     const was = localStorage.getItem('lvlcs2.analytics.' + document.querySelector('meta[name="google-analytics-id"]')?.content);
     if (!store.get('consent') && (was === 'allow' || was === 'decline')) store.set('consent', was === 'allow' ? 'all' : 'min');
   } catch { /* storage blocked: the banner asks */ }
-  if (!store.get('consent')) setTimeout(() => { $('cookie').hidden = false; }, 1200);
+  // The two questions come first, then the short tour, and the cookie card only once both are out of the way.
+  if (!store.get('welcome') && !shared) openWelcome(); else settle();
   document.fonts.ready.then(() => { if (tab === 'card') renderCard(); });
 })();

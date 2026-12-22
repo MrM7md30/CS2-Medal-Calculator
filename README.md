@@ -12,6 +12,8 @@
 
 Free, in your browser, in **English, Arabic, Spanish, Brazilian Portuguese, Russian, Turkish, German and Polish**. No account, no Steam login.
 
+On your first visit the page asks for your **level and XP**, then shows you around in three short steps. **How it works** at the bottom opens the steps again. The sun and moon button switches between the dark look and an **off-white** one.
+
 ## Plan a medal
 
 In **Player setup**, choose how you want to plan:
@@ -79,7 +81,7 @@ The whole site works on a phone, with the three tabs at the bottom of the screen
 
 ## Your data
 
-Plans, language and logged matches are saved **in this browser only**. Nothing is sent to a server. To move to another device or keep a backup, use **Export (JSON)** under Advanced settings, then **Import (JSON)** on the other device. Import replaces everything saved there. Keep the file private and never attach it to a public issue.
+Plans, language, theme and logged matches are saved **in this browser only**. Nothing is sent to a server. To move to another device or keep a backup, use **Export (JSON)** under Advanced settings, then **Import (JSON)** on the other device. Import replaces everything saved there. Keep the file private and never attach it to a public issue.
 
 Plans saved by the earlier version of the site (2.x) use another format and are not read. Enter your level and medals once. The language you picked there carries over.
 
