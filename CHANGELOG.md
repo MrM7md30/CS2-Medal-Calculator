@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.1.2 · 2026-12-22
+
+- **Weekly mission:** the site can hold next week's mission and changes over at the reset by itself. Next, from 23 December: win rounds in Competitive on Office.
+
 ## 3.1.1 · 2026-12-22
 
 - **Weekly mission:** the text follows the objective (rounds, matches or eliminations) and reads properly without a map. A mode name the site does not know is ignored, and no longer stops logged matches from being saved.
