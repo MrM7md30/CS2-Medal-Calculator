@@ -133,7 +133,7 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 .fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .16em; color: var(--white); font: 400 clamp(52px, min(calc(var(--vw) * 6), calc(var(--vh) * 12)), 104px)/1 var(--fig); }
 .fig span { display: inline-flex; align-items: baseline; gap: .1em; white-space: nowrap; }
 .fig b { font-weight: 400; direction: ltr; }
-.fig i { font: 800 .3em/1 var(--head); color: var(--text); }
+.fig i { font: 800 max(.3em, 14px)/1 var(--head); color: var(--text); }
 .cost.over .fig { color: var(--bad); }
 .unit { margin-top: 8px; color: var(--text); font-size: 15.5px; }
 .cost.over .unit { color: var(--bad); }
