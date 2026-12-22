@@ -228,6 +228,7 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 /* The medal comes down beside these lines, and where it does touch them they stay in front. */
 .hand > div:first-child { position: relative; z-index: 2; width: fit-content; }
 .hand p { max-width: 38ch; }
+:root:not(.live) .try { display: none; }                             /* what only the drawn medal can do */
 .hand .slot { height: min(calc(var(--stage) * .74), calc(var(--vw) * 46)); }
 
 /* ---------- why ---------- */

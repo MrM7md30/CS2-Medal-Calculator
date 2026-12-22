@@ -148,6 +148,24 @@
     const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   }
+  // A machine that cannot keep up draws fewer pixels. If that makes it no faster, the pixels were not the reason
+  // (a phone that saves its battery shows 30 pictures a second, whatever is in them), and the medal gets them back.
+  // Where it still crawls, the pictures take over.
+  const gaps = []; let took = 0, slow = 0, before = null, settled = false;
+  function keepUp(gap) {
+    if (settled || gap > (document.hasFocus() ? 1 : .3)) return;                       // a longer gap is a pause, or a window nobody sees
+    took += gap; if (gaps.push(gap) < 24 && took < 1.5) return;
+    const n = gaps.length, usual = gaps.splice(0).slice(n >> 2).sort((a, b) => a - b).slice(0, Math.ceil(n * .55));      // single hitches do not count
+    const pace = usual.reduce((a, b) => a + b) / usual.length; took = 0;
+    if (before) {
+      if (pace > before.pace * .9) { if (pace > .125) return flat(); quality = before.quality; settled = true; fit(); }
+      before = null; slow = 0;
+    } else if (pace < .021) slow = 0;
+    else if (++slow > 1) {
+      if (quality > .55) { before = { pace, quality }; quality = Math.max(.55, quality * Math.sqrt(.016 / pace)); fit(); }
+      else if (pace > .125) flat();
+    }
+  }
   // On phones, and without motion, the drawing lies in the slot itself and scrolls with it like any picture.
   function choose() {
     let best = null, far = Infinity, any = Infinity;
@@ -170,12 +188,12 @@
     rest = (Math.round(free / TAU) + 1) * TAU; spin = Math.max(spin, 8); swap = { stop: s, to, at: rest - Math.PI }; wake();
   }
 
-  let last = 0, running = false, touched = 0, slow = 0, frames = 0;
+  let last = 0, running = false, touched = 0;
   function wake() { touched = performance.now(); if (!running && medal && !document.hidden) { running = true; last = touched; requestAnimationFrame(frame); } }
 
   function frame(time) {
-    const dt = clamp((time - last) / 1000, 0, .05); last = time;
-    measure();
+    const gap = (time - last) / 1000, dt = clamp(gap, 0, .05); last = time;
+    measure(); keepUp(gap); if (!medal) return void (running = false);
     if (flying) {
       for (const s of stops.slice(1)) { s.goal = clamp((1.08 - place(s.el).y) / .47); const k = lerp(s.k, s.goal, 1 - Math.exp(-dt * 11)); s.k = Math.abs(k - s.goal) < .001 ? s.goal : k; }
     } else choose();
@@ -218,8 +236,6 @@
     }
     /* the light behind it, a little late */
     const target = flying && p ? clamp(p.x, -.2, 1.2) : .5; shaft = calm.matches ? target : lerp(shaft, target, 1 - Math.exp(-dt * 4)); beams();
-    /* a machine that cannot keep up draws fewer pixels */
-    if (frames++ > 20 && dt < .05) { slow = lerp(slow, dt, .04); if (slow > .024 && quality > .55) { quality -= .15; slow = .016; frames = 0; fit(); } }
     const busy = time - touched < 8200 || drag || swap || intro < 1 || landed < 1 || glow || Math.abs(spin) > .004 || Math.abs(shaft - target) > .002 || (flying && stops.some(s => s.k !== s.goal));
     if (busy && !document.hidden) requestAnimationFrame(frame); else running = false;
   }
@@ -463,7 +479,7 @@
   /* ---------- start ---------- */
   let across = 0;
   function settle() {
-    across = innerWidth; flying = wide.matches && !calm.matches; root.classList.toggle('docked', !flying); berth = null;
+    across = innerWidth; flying = live && wide.matches && !calm.matches; root.classList.toggle('docked', !flying); berth = null;
     if (flying && canvas.parentNode !== document.body) document.body.prepend(canvas);
     measure(); if (medal) { if (flying) fit(); else choose(); }
     if (flying) for (const s of stops.slice(1)) s.k = s.goal = clamp((1.08 - place(s.el).y) / .47);
@@ -476,7 +492,7 @@
     g.putImageData(d, 0, 0); root.style.setProperty('--grain', 'url(' + c.toDataURL() + ')');
   })();
   applyLanguage(); settle(); scrolled();
-  function flat() { medal = null; live = false; root.classList.remove('live'); canvas.remove(); hue = 0; applyLanguage(); }
+  function flat() { medal = null; live = flying = false; root.classList.remove('live'); canvas.remove(); $('leads').replaceChildren(); hue = 0; applyLanguage(); }
   const fonts = Promise.all(['400 14px Kufi', '40px LVL', '16px "LVL Text"'].map(f => document.fonts.load(f)));
   Promise.race([fonts, new Promise(r => setTimeout(r, 500))]).catch(() => {}).then(() => {
     root.classList.remove('wait'); if (!live) return flat();
