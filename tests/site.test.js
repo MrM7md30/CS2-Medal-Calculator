@@ -84,13 +84,17 @@ test('the page, its scripts and the changelog carry one version', () => {
   assert.deepEqual([...versions], [top]);
 });
 
-test('mission.json is a mission the page accepts for its own week', () => {
+test('mission.json holds missions the page accepts for their own weeks', () => {
   const data = JSON.parse(read('mission.json'));
   if (!Object.keys(data).length) return;             // {} hides the mission
-  const mission = missionForWeek(data.week, data);
-  assert.ok(mission, 'mission.json is not accepted');
-  assert.equal(mission.goals.length, mission.payouts.length);
-  assert.ok(MODES.some(m => m.type !== 'hourly' && m.name === mission.mode), 'mission.json names an unknown mode: ' + mission.mode);
+  const { next } = data;
+  if (next) assert.equal(Date.parse(next.week) - Date.parse(data.week), 7 * 864e5, 'next is the week after');
+  for (const m of next ? [data, next] : [data]) {
+    const mission = missionForWeek(m.week, m);
+    assert.ok(mission, 'mission.json is not accepted: ' + m.week);
+    assert.equal(mission.goals.length, mission.payouts.length);
+    assert.ok(MODES.some(x => x.type !== 'hourly' && x.name === mission.mode), 'mission.json names an unknown mode: ' + mission.mode);
+  }
 });
 
 test('the first visit, the theme and the support button have their parts on the page', () => {

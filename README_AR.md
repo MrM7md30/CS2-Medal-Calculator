@@ -4,7 +4,7 @@
 
 **كم تحتاج أن تلعب كل يوم لتحصل على ميدالية الخدمة التالية في CS2، ومتى تصلك؟** يجيبك LVL CS2 عن ذلك لموسمَي 2027 و2026، ويقارن بين أطوار اللعب الثمانية، ويتابع خبرتك الأسبوعية.
 
-**[افتح الحاسبة بالعربية ←](https://lvlcs2.com/?lang=ar)** · [English guide](README.md) · [سجلّ التحديثات · v3.1.1](CHANGELOG.md)
+**[افتح الحاسبة بالعربية ←](https://lvlcs2.com/?lang=ar)** · [English guide](README.md) · [سجلّ التحديثات · v3.1.2](CHANGELOG.md)
 
 [العربية](https://lvlcs2.com/?lang=ar) · [English](https://lvlcs2.com/?lang=en) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
 

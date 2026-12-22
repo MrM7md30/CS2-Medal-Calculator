@@ -36,9 +36,12 @@
     2026: [, '#CFD8E6', '#43C93A', '#3B7BFF', '#8B45F0', '#E844D8', '#F0433D'],
     2027: [, '#CFD8E6', '#2FD62B', '#16CFCC', '#7A4BFF', '#E83FD8', '#F0433D']
   };
-  // This week's mission. The copy here shows at once; mission.json, next to the page, replaces it when the site answers,
-  // so a new week only needs that file changed. The engine hides a mission outside its own week.
-  let MISSION = { week: '2026-12-16', mode: 'Competitive', map: 'Cache', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400] };
+  // This week's mission, and the one after it under `next`: the engine hides a mission outside its own week, so the page
+  // changes over at the reset by itself. The copy here shows at once; mission.json, next to the page, replaces it.
+  let MISSION = {
+    week: '2026-12-16', mode: 'Competitive', map: 'Cache', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400],
+    next: { week: '2026-12-23', mode: 'Competitive', map: 'Office', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400] }
+  };
   // Where the figures come from; each page was read again on 20 December 2026.
   const SOURCES = {
     valve: ['Valve', 'https://store.steampowered.com/news/posts/?appids=730&enddate=1707445453&feed=steam_community_announcements'],
@@ -49,7 +52,7 @@
   const STRAIN = 180, HEAVY = 360, LIMIT = 1080;
 
   // The mission only shows when its mode is one the page knows: a mistyped name in mission.json counts as no mission.
-  const missionOf = id => { const m = C.missionForWeek(id, MISSION); return m && MODES.some(x => x.name === m.mode) ? m : null; };
+  const missionOf = id => [MISSION, MISSION.next].map(m => C.missionForWeek(id, m)).find(m => m && MODES.some(x => x.name === m.mode)) || null;
   // What the mission asks for: its sentence, and the word that counts its goals.
   const OBJECTIVES = { roundWins: ['missionRounds', 'goalRounds'], matchWins: ['missionWins', 'matches'], dmPoints: ['missionKills', 'goalKills'] };
 

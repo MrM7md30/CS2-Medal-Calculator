@@ -4,5 +4,13 @@
   "map": "Cache",
   "objective": "roundWins",
   "goals": [5, 11, 18],
-  "payouts": [300, 350, 400]
+  "payouts": [300, 350, 400],
+  "next": {
+    "week": "2026-12-23",
+    "mode": "Competitive",
+    "map": "Office",
+    "objective": "roundWins",
+    "goals": [5, 11, 18],
+    "payouts": [300, 350, 400]
+  }
 }
