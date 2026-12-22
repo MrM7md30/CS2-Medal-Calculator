@@ -1,6 +1,6 @@
 /* The 2027 Service Medal as a real 3D object. Every shape is built here from measurements of the game's artwork, so there is no
    model or texture to download. One unit is 100 pixels of that artwork; the middle of the star is the origin and z points at the viewer.
-   Plain WebGL2, no library. create() returns null where WebGL2 is missing, and the page keeps its ordinary picture. */
+   Plain WebGL2, no library. create() gives null where WebGL2 is missing, and the page keeps its ordinary picture. */
 (function (root) {
   'use strict';
   const { PI, sin, cos, hypot, abs, min, max } = Math, TAU = PI * 2, RAD = PI / 180;
@@ -284,7 +284,7 @@
   const VS = `#version 300 es
   layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec3 aFly; layout(location=3) in vec2 aUV; layout(location=4) in uvec2 aId;
   uniform mat4 uParts[${PARTS}]; uniform mat3 uTurn; uniform float uFly[${PARTS}]; uniform float uShow[${PARTS}];
-  uniform mat4 uView; uniform vec3 uPlace; uniform mat4 uSun; uniform int uPass;      // 0 picture, 1 light's view, 2 height
+  uniform mat4 uView; uniform vec3 uPlace; uniform mat4 uSun; uniform float uFloor; uniform int uPass;      // 0 picture, 1 light's view, 2 height, 3 its image in the floor
   out vec3 vPos, vNrm, vObj; out vec2 vUV; out vec4 vSun; flat out int vMat; flat out int vPart;
   void main(){
     int p = int(aId.y); vMat = int(aId.x); vPart = p; vUV = aUV; vObj = aPos;
@@ -295,14 +295,14 @@
     vSun = uSun * vec4(vPos, 1.);
     if (uPass == 1) gl_Position = vSun;
     else if (uPass == 2) gl_Position = vec4(aPos.xy / 6.2, -aPos.z / 4., 1.);
-    else { gl_Position = uView * vec4(vPos, 1.); gl_Position.xy = gl_Position.xy * uPlace.z + uPlace.xy * gl_Position.w; }
+    else { vec3 q = vPos; if (uPass == 3) q.y = 2. * uFloor - q.y; gl_Position = uView * vec4(q, 1.); gl_Position.xy = gl_Position.xy * uPlace.z + uPlace.xy * gl_Position.w; }
     if (uShow[p] <= 0.001) gl_Position = vec4(2., 2., 2., 1.);
   }`;
   const FS = `#version 300 es
   precision highp float; precision highp int; precision highp sampler2DShadow;
   in vec3 vPos, vNrm, vObj; in vec2 vUV; in vec4 vSun; flat in int vMat; flat in int vPart; out vec4 o;
   uniform int uPass; uniform sampler2D uMotto, uTitle, uBack, uHigh; uniform sampler2DShadow uShade;
-  uniform vec3 uKey, uTier, uEye; uniform mat3 uTurn; uniform float uCavity, uShow[${PARTS}], uHeat[${PARTS}], uGlow;
+  uniform vec3 uKey, uTier, uEye; uniform mat3 uTurn; uniform float uFloor, uCavity, uShow[${PARTS}], uHeat[${PARTS}], uGlow;
 
   float box(vec3 d, vec3 f, vec3 u, float w, float h, float s){          // a soft rectangle of light in direction f
     float k = dot(d, f); if (k <= .05) return 0.;
@@ -345,6 +345,9 @@
   void main(){
     if (uPass == 1) return;
     if (uPass == 2) { o = vec4((vObj.z + 2.) / 4., 0., 0., 1.); return; }
+    // A polished floor shows the lowest third of the medal and loses it with the distance.
+    float seen = 1.;
+    if (uPass == 3) { float far = (vPos.y - uFloor) / 4.7; if (far < 0. || far > 1.) discard; seen = .5 * pow(1. - far, 1.7); }
     // A part that is still arriving is poured: hot metal runs through its shape, and what lies behind the front cools.
     // The ring and the laurel fill around their middle, the stone from its heart, everything else from the bottom up.
     float show = uShow[vPart], heat = uHeat[vPart], hot = max(0., heat - 1.), edge = 0.;
@@ -419,7 +422,7 @@
     }
     hot *= .8 + .2 * grain;
     c = c * mix(vec3(1.), vec3(.55, .22, .06), min(1., hot * 1.3)) + mix(vec3(.34, .03, 0.), vec3(1.5, .5, .08), hot * hot) * hot * (.55 + .6 * nl) + vec3(2.6, 1.5, .6) * edge;
-    c = film(c * 1.16); o = vec4(pow(c, vec3(1. / 2.2)), 1.);
+    c = film(c * 1.16); o = vec4(pow(c, vec3(1. / 2.2)) * seen, uPass == 3 ? seen * .6 : 1.);
   }`;
 
   /* ---------- matrices ---------- */
@@ -428,19 +431,42 @@
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   function look(eye, up) { const z = unit(eye), x = unit(cross(up, z)), y = cross(z, x), d = a => -(a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2]); return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, d(x), d(y), d(z), 1]); }
   const turn3 = (yaw, pitch, roll) => { const a = cos(yaw), b = sin(yaw), c = cos(pitch), d = sin(pitch), e = cos(roll), f = sin(roll); /* pitch after yaw after roll */ const Y = [[a, 0, b], [0, 1, 0], [-b, 0, a]], X = [[1, 0, 0], [0, c, -d], [0, d, c]], Z = [[e, -f, 0], [f, e, 0], [0, 0, 1]], m = (p, q) => p.map((r, i) => q[0].map((_, j) => r[0] * q[0][j] + r[1] * q[1][j] + r[2] * q[2][j])), M = m(X, m(Y, Z)); return new Float32Array([M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]); };
+  const HIGH = 11.5;                                                                    // the whole medal, in units
   const linear = hex => [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 
-  function create(canvas) {
+  /* A machine that cannot keep up draws fewer pixels. If that makes it no faster, the pixels were not the reason (a phone that saves
+     its battery shows 30 pictures a second, whatever is in them), and the drawing gets them back. Where it still crawls, the pictures
+     take over. The function it gives back is told the time since the last picture, in seconds. */
+  function pacer(resize, giveUp) {
+    const gaps = []; let quality = 1, took = 0, slow = 0, before = null, settled = false;
+    return gap => {
+      if (settled || gap > (document.hasFocus() ? 1 : .3)) return;                       // a longer gap is a pause, or a window nobody sees
+      took += gap; if (gaps.push(gap) < 24 && took < 1.5) return;
+      const n = gaps.length, usual = gaps.splice(0).slice(n >> 2).sort((a, b) => a - b).slice(0, Math.ceil(n * .55));      // single hitches do not count
+      const pace = usual.reduce((a, b) => a + b) / usual.length; took = 0;
+      if (before) {
+        if (pace > before.pace * .9) { if (pace > .125) return giveUp(); settled = true; resize(quality = before.quality); }
+        before = null; slow = 0;
+      } else if (pace < .021) slow = 0;
+      else if (++slow > 1) {
+        if (quality > .55) { before = { pace, quality }; resize(quality = max(.55, quality * Math.sqrt(.016 / pace))); }
+        else if (pace > .125) giveUp();
+      }
+    };
+  }
+
+  async function create(canvas) {
     // A machine that would have to draw it without its graphics chip gets the ordinary pictures instead.
     const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
     if (!gl) return null;
-    const compile = (type, text) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-    const prog = gl.createProgram();
-    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    const prog = gl.createProgram(), both = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].map(([type, text]) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); return s; });
+    gl.linkProgram(prog);
+    // The driver needs up to a second for the shaders. Where the browser lets it work beside the page, the page goes on meanwhile.
+    const mesh = build(), beside = gl.getExtension('KHR_parallel_shader_compile');
+    while (beside && !gl.isContextLost() && !gl.getProgramParameter(prog, beside.COMPLETION_STATUS_KHR)) await new Promise(r => setTimeout(r, 20));
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(both.map(s => gl.getShaderInfoLog(s)).join('') || gl.getProgramInfoLog(prog) || 'context lost');
     gl.useProgram(prog);
     const U = {}; for (let i = 0, n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i < n; i++) { const name = gl.getActiveUniform(prog, i).name.replace('[0]', ''); U[name] = gl.getUniformLocation(prog, name); }
-    const mesh = build();
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, mesh.buffer, gl.STATIC_DRAW);
     for (const [i, size, type, norm, off] of [[0, 3, gl.FLOAT, false, 0], [1, 3, gl.BYTE, true, 12], [2, 3, gl.BYTE, true, 16], [3, 2, gl.FLOAT, false, 20]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, type, norm, STRIDE, off); }
     gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4, 2, gl.UNSIGNED_BYTE, STRIDE, 28);
@@ -478,8 +504,8 @@
     gl.clearColor(0, 0, 0, 0);
 
     /* One picture. s: { x, y, size: the medal's middle and height as parts of the canvas (0..1), yaw, pitch, roll, light: [x, y] from -1 to 1,
-       color: the star, glow, cavity; and for each part move: [x, y, z, roll], fly: how far its pieces stand apart, show and heat: 0..1 } */
-    const FAR = 21, f = 1 / Math.tan(.15), HIGH = 11.5, GROW = FAR * 2 / HIGH / f;       // GROW: a size of 1 fills the height of the canvas
+       color: the star, glow, cavity; floor: how high a polished floor lies under it, in units; and for each part move: [x, y, z, roll], fly: how far its pieces stand apart, show and heat: 0..1 } */
+    const FAR = 21, f = 1 / Math.tan(.15), GROW = FAR * 2 / HIGH / f;       // GROW: a size of 1 fills the height of the canvas
     function draw(s) {
       const W = canvas.width, H = canvas.height, turn = turn3(s.yaw, s.pitch, s.roll || 0), key = unit([-.42 + s.light[0] * .75, .62 + s.light[1] * .55, .72]);
       const parts = new Float32Array(still); for (let p = 0; p < PARTS; p++) { const m = s.move[p]; parts[p * 16 + 12] = m[0]; parts[p * 16 + 13] = m[1]; parts[p * 16 + 14] = m[2]; if (m[3]) { const c = cos(m[3]), n = sin(m[3]); parts[p * 16] = c; parts[p * 16 + 1] = n; parts[p * 16 + 4] = -n; parts[p * 16 + 5] = c; } }
@@ -488,12 +514,15 @@
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, sunBox); gl.viewport(0, 0, DARKMAP, DARKMAP); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.uPass, 1); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindTexture(gl.TEXTURE_2D, sunMap);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.uPass, 0);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const near = 4, far = 60, asp = W / H, view = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, -(far + near) / (far - near), -1, 0, 0, -2 * far * near / (far - near), 0]);
       view[12] = 0; const cam = mul(view, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -FAR, 1]));
       gl.uniformMatrix4fv(U.uView, false, cam); gl.uniform3f(U.uPlace, s.x * 2 - 1, 1 - s.y * 2, s.size * GROW);
-      gl.uniform3fv(U.uKey, key); gl.uniform3f(U.uEye, 0, 0, FAR); gl.uniform3fv(U.uTier, s.color); gl.uniform1f(U.uCavity, s.cavity ?? 1); gl.uniform1f(U.uGlow, s.glow || 0);
-      gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      gl.uniform3fv(U.uKey, key); gl.uniform3fv(U.uTier, s.color); gl.uniform1f(U.uCavity, s.cavity ?? 1); gl.uniform1f(U.uGlow, s.glow || 0);
+      const paint = (pass, eye) => { gl.uniform1i(U.uPass, pass); gl.uniform3f(U.uEye, 0, eye, FAR); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); };
+      // The floor shows the medal as it looks to an eye that far below the floor.
+      if (s.floor !== undefined) { gl.uniform1f(U.uFloor, s.floor); gl.frontFace(gl.CW); paint(3, 2 * s.floor); gl.frontFace(gl.CCW); gl.clear(gl.DEPTH_BUFFER_BIT); }
+      paint(0, 0);
     }
     // Where a point of a part lands on the page, in parts of the canvas: for the lines that lead to a name.
     function where(s, part, p) {
@@ -502,5 +531,5 @@
     }
     return { draw, where, count: mesh.count, engrave: lines => letters(2, reverse(lines)), gl };
   }
-  root.LvlMedal = { create, linear, PARTS, part: { PLATE, ARMS, RING, LEAVES, STAR, STONE, BANNER } };
+  root.LvlMedal = { create, pacer, linear, HIGH, PARTS, part: { PLATE, ARMS, RING, LEAVES, STAR, STONE, BANNER } };
 })(globalThis);

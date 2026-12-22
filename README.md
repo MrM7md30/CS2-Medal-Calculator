@@ -1,4 +1,4 @@
-# LVL CS2 · Service Medal Calculator
+# LVL CS2 · Service Medal and Calculator
 
 **[الدليل بالعربية](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
 
@@ -6,42 +6,42 @@
 
 **How much do you need to play each day to reach your next CS2 Service Medal, and when will it arrive?** LVL CS2 answers that for the 2027 and 2026 seasons, compares all eight game modes and keeps track of your weekly XP.
 
-**[Open LVL CS2 →](https://lvlcs2.com/?lang=en)** &nbsp;·&nbsp; [Medals explained](#what-the-medals-are) &nbsp;·&nbsp; [Calculator](#plan-a-medal) &nbsp;·&nbsp; [Mode comparison](#find-the-fastest-mode) &nbsp;·&nbsp; [Weekly tracker](#track-the-week) &nbsp;·&nbsp; [Profile card](#share-a-profile-card) &nbsp;·&nbsp; [Your data](#your-data)
+**[Open LVL CS2 →](https://lvlcs2.com/?lang=en)** &nbsp;·&nbsp; [Service Medal](#what-the-service-medal-is) &nbsp;·&nbsp; [Calculator](#plan-a-medal) &nbsp;·&nbsp; [Mode comparison](#find-the-fastest-mode) &nbsp;·&nbsp; [Weekly tracker](#track-the-week) &nbsp;·&nbsp; [Profile card](#share-a-profile-card) &nbsp;·&nbsp; [Your data](#your-data)
 
-[![LVL CS2: the Blue Service Medal 2027 needs 1 h 36 min of Competitive a day, with eight modes compared on the right](docs/images/overview.jpg)](https://lvlcs2.com/?lang=en)
+[![The calculator: the Blue Service Medal 2027 needs 1 h 14 min of Competitive a day, with the medal in 3D and eight modes compared on the right](docs/images/overview.jpg)](https://lvlcs2.com/calculator/?lang=en)
 
 Free, in your browser, in **English, Arabic, Spanish, Brazilian Portuguese, Russian, Turkish, German and Polish**. No account, no Steam login.
 
-On your first visit the page asks for your **level and XP**, then shows you around in three short steps. **How it works** at the bottom opens the steps again. The sun and moon button switches between the dark look and an **off-white** one.
+The site opens on **Service Medal**, the page that explains the medal. It ends with three questions, your **level**, the **XP in it** and the **rounds you usually win**, and then opens the calculator on your plan with a tour of three short steps. **How it works** at the bottom of the calculator opens the steps again. The sun and moon button switches between the dark look and an **off-white** one.
 
-## What the medals are
+## What the Service Medal is
 
-New to Service Medals? **[The medals page](https://lvlcs2.com/medals/?lang=en)** explains what the medal is, what it adds to your account, what each of its six colours costs, which other medals you will see beside a name, and which way takes the fewest hours. The 2027 medal goes through the page in 3D: scroll to take it apart and to build it level by level, and drag it to turn it.
+New to it? **[Service Medal](https://lvlcs2.com/?lang=en)** explains what the medal is, what it adds to your account, what each of its six colours costs, which other medals you will see beside a name, and which way takes the fewest hours. The 2027 medal goes through the page in 3D: scroll to take it apart and to build it level by level, and drag it to turn it. Or press **Play the page** and watch: it takes about a minute and a half, and a scroll, a tap or a key hands the page back to you.
 
-[![The medals page: 195,000 XP in one piece of metal, with the 2027 Service Medal in 3D](docs/images/medals.jpg)](https://lvlcs2.com/medals/?lang=en)
+[![Service Medal, the first page: 195,000 XP in one Service Medal, with the 2027 medal in 3D](docs/images/medals.jpg)](https://lvlcs2.com/?lang=en)
 
 ## Plan a medal
 
-In **Player setup**, choose how you want to plan:
+Open the **[Calculator](https://lvlcs2.com/calculator/?lang=en)**. In **Player setup**, choose how you want to plan:
 
 - **Goal · I have a date:** pick a target date (or **+30 days**, **+90 days**, **Season end**). The page shows the **daily playtime needed**.
 - **Time · I have set hours:** enter how long you can play a day. The page shows the **expected medal date**.
 
 Then choose the **medal you have**, the **medal you want**, and enter your **level** and the **XP in this level** from your CS2 profile. The result shows the medal, the time a day, the medal date, the mode, the number of matches (and how many a week) and the total playtime.
 
-In the example above, a player at level 14 with no medal yet needs **1 h 36 min of Competitive a day** to reach the **Blue Service Medal 2027** by 31 December 2027: 897 matches, 18 a week.
+In the example above, a player at level 14 with no medal yet needs **1 h 14 min of Competitive a day** to reach the **Blue Service Medal 2027** by 31 December 2027: 897 matches, 18 a week.
 
-Drag the medal along the season line to move the date. **Start this plan** fixes today as the start, **Copy plan** copies a link with the whole plan, and **Create profile card** opens the card.
+The medal stands there in 3D: drag it to turn it, drag it hard and it spins. Drag the small medal along the season line to move the date. **Start this plan** fixes today as the start, **Copy plan** copies a link with the whole plan, and **Create profile card** opens the card.
 
-**Advanced settings** hold the rarer choices: the minutes between matches (queue, loading, warm-up), the weekly mission, planning with the **4× bonus only**, the start date, and export and import of your data.
+**Advanced settings** hold the rarer choices: the weekly mission, planning with the **4× bonus only**, the start date, and export and import of your data.
 
 ## Find the fastest mode
 
 **Mode comparison** ranks all eight modes by the daily time they need for your goal (or by the medal date when you plan by time), with XP a minute and the number of matches. The quickest gets the **Fastest** label.
 
-![The mode comparison with Competitive marked Fastest, your average in Competitive at 8 rounds won and 35-minute matches](docs/images/modes.jpg)
+![The mode comparison with Competitive marked Fastest, your average in Competitive at 8 rounds won and 30-minute matches](docs/images/modes.jpg)
 
-Every mode is compared at **one level of play**: by default **8 rounds won** a match in Premier and Competitive, which is about 50% wins. Change it with the presets (4 to 12) or the − and + buttons, and every other mode follows in proportion. Open a mode to change its match length. Each mode also adds its own estimated time to find a match, plus your minutes between matches.
+Every mode is compared at **one level of play**: by default **8 rounds won** a match in Premier and Competitive, which is about 50% wins. Change it with the presets (4 to 12) or the − and + buttons, and every other mode follows in proportion. A Premier or Competitive match counts as **30 minutes**. Open a mode to change its match length. Only the matches themselves count: time spent waiting for one is never added.
 
 ## Weekly XP
 
@@ -73,7 +73,7 @@ The first visit shows sample matches. **Clear and start** removes them.
 
 The **Profile Card** turns your plan into a small picture: the medal, your level of 40, the medal date, and the daily playtime with its mode.
 
-![A Banner profile card for the Blue Service Medal 2027 with level 14 of 40, the medal date and 1 h 36 min of Competitive a day](docs/images/card.jpg)
+![A Banner profile card for the Blue Service Medal 2027 with level 14 of 40, the medal date and 1 h 14 min of Competitive a day](docs/images/card.jpg)
 
 Choose **Banner** (Discord, X, Steam) or **Badge** (phone, story), add a nickname, then **Copy image**, **Download PNG** or **Copy text**.
 
@@ -83,7 +83,7 @@ The whole site works on a phone, with the four tabs at the bottom of the screen 
 
 | Phone | Arabic |
 | --- | --- |
-| <img src="docs/images/mobile.jpg" alt="LVL CS2 on a phone: the Blue Service Medal and 1 h 36 min a day" width="260"> | <img src="docs/images/arabic.jpg" alt="LVL CS2 in Arabic, laid out right to left" width="520"> |
+| <img src="docs/images/mobile.jpg" alt="LVL CS2 on a phone: the Blue Service Medal and 1 h 14 min a day" width="260"> | <img src="docs/images/arabic.jpg" alt="LVL CS2 in Arabic, laid out right to left" width="520"> |
 
 ## Your data
 
@@ -97,7 +97,7 @@ On lvlcs2.com, [Google Analytics](https://policies.google.com/technologies/partn
 
 For security concerns, follow the [private reporting instructions](SECURITY.md). For a calculation issue, [open an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) with your season, mode and example numbers, without personal details.
 
-**[Open the calculator](https://lvlcs2.com/?lang=en)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/ZDx4PfE) · [YouTube](https://www.youtube.com/@MrM7md30) · [Twitch](https://www.twitch.tv/mrm7md30) · [Support the project](https://buymeacoffee.com/mrm7md30)
+**[Open the calculator](https://lvlcs2.com/calculator/?lang=en)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/ZDx4PfE) · [YouTube](https://www.youtube.com/@MrM7md30) · [Twitch](https://www.twitch.tv/mrm7md30) · [Support the project](https://buymeacoffee.com/mrm7md30)
 
 <details>
 <summary>How the figures are worked out</summary>
@@ -105,7 +105,7 @@ For security concerns, follow the [private reporting instructions](SECURITY.md).
 - A medal needs level 40. Each medal after the first starts again at level 1, so it takes 39 levels of 5,000 XP: 195,000 XP.
 - Base XP a match: Premier and Competitive 30 a round won; Wingman and Rush 15; Casual 4 a point (up to 350); Retakes 2 a point; Deathmatch 1 for every 5 points (up to 75); Arms Race 4 a level (up to 50). The weekly multipliers in the table above apply on top.
 - The weekly mission adds about **876 XP** every Wednesday: the average of 49 missions in 2026. Turn it off under Advanced settings.
-- Match lengths and the time to find a match are estimates. Valve publishes neither. The note next to **Mode comparison** lists the values used.
+- Match lengths are estimates, because Valve publishes none, and waiting for a match is not counted. The note next to **Mode comparison** lists the values used.
 - Sources: the weekly limit from [Valve](https://store.steampowered.com/news/posts/?appids=730&enddate=1707445453&feed=steam_community_announcements), multipliers and mode XP from [csxp.gg](https://csxp.gg/guides/cs2-xp) and [CS2 Central](https://cs2central.gg/blog/cs2-xp-system-guide/). More in [docs/CALCULATIONS.md](docs/CALCULATIONS.md) (Arabic).
 
 Results are estimates and may change after game updates.
@@ -119,11 +119,13 @@ The site is plain HTML, CSS and JavaScript with no build step. GitHub Pages serv
 
 | Path | What it holds |
 | --- | --- |
-| `index.html`, `style.css` | The page |
-| `app.js` | The interface: setup, results, mode comparison, tracker, card, saved data |
+| `index.html`, `medals/` | Service Medal, the first page: its script, its texts and the 3D medal (`medal.js`) |
+| `calculator/index.html`, `app.js` | The calculator: setup, results, mode comparison, tracker, card, saved data |
+| `style.css` | The look both pages share |
 | `engine/calculator.js`, `engine/season.js` | The XP model and the seasons. Every figure comes from here |
+| `engine/typical.js` | The match both pages start from: 8 rounds won, 30 minutes, and the lengths of the other modes |
 | `i18n.js` | All text in eight languages |
-| `stage.js`, `card.js` | The 3D medal and the profile card |
+| `stage.js`, `card.js` | The calculator's stage for the 3D medal, and the profile card |
 | `analytics.js` | Optional Google Analytics, only after consent |
 | `mission.json` | This week's mission ([how to update it](docs/MISSION.md), Arabic) |
 | `tests/`, `tools/` | Tests, the CI page check, the single-file build and the screenshots |
@@ -131,7 +133,7 @@ The site is plain HTML, CSS and JavaScript with no build step. GitHub Pages serv
 ```sh
 python3 -m http.server 8080      # then open http://localhost:8080
 node --test tests/*.test.js      # tests
-node tools/preview.cjs           # LVL-CS2-preview.html: the whole site in one file
+node tools/preview.cjs           # LVL-CS2-preview.html: the calculator in one file
 node tools/screenshots.cjs       # README pictures and the link preview (needs Playwright)
 ```
 

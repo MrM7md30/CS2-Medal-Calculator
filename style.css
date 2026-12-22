@@ -75,9 +75,10 @@ h1, h2 { font-family: var(--head); font-weight: 900; color: var(--white); line-h
 .top::before { content: ""; position: absolute; inset: -1px 0 0; z-index: -1; border-bottom: 1px solid var(--line); background: var(--bar); }      /* one pixel past the edge: Firefox can leave half a pixel open there while scrolling */
 .logo { flex: none; padding: 6px 0; }
 .logo img { width: 148px; height: 28px; }
-.tabs { display: flex; align-self: stretch; margin-inline-start: 18px; }
+/* --bare: what the header needs in its widest language before the tabs get any air. The rest of the window is shared out between them. */
+.tabs { --bare: 1215px; display: flex; align-self: stretch; margin-inline-start: 18px; }
 .tabs [role=tablist] { display: contents; }
-.tabs :is(button, a) { position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; padding: 0 clamp(8px, calc((100vw - 1165px) / 8), 26px); color: var(--muted); font: 800 14.5px/1 var(--head); text-decoration: none; transition: color .2s; white-space: nowrap; }
+.tabs :is(button, a) { position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; padding: 0 clamp(4px, calc((100vw - var(--bare)) / 8), 26px); color: var(--muted); font: 800 14.5px/1 var(--head); text-decoration: none; transition: color .2s; white-space: nowrap; }
 .tabs svg { width: 17px; height: 17px; }
 .tabs :is(button, a)::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .25s;
   background: rgb(var(--sky-c) / .1); border-bottom: 3px solid var(--sky); }
@@ -110,7 +111,7 @@ h1, h2 { font-family: var(--head); font-weight: 900; color: var(--white); line-h
 }
 [data-theme=light] .logo img { content: url(assets/lvl-cs2-ink.svg); }
 .shifting::view-transition-old(root), .shifting::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-/* Between the calculator and the medals page the header stays where it is and the rest fades over, as between two tabs. */
+/* Between the calculator and the Service Medal page the header stays where it is and the rest fades over, as between two tabs. */
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
   html:not(.shifting) .top { view-transition-name: top; }
@@ -326,14 +327,16 @@ select option { background: var(--pop); color: var(--white); }
 .reset-chip .num { color: var(--white); font-size: 14.5px; }
 /* Wide screens carry it in the top bar, where it takes no room from the answer. */
 .top-chip { margin-inline-end: 4px; }
-@media (max-width: 1519px) { .top-chip { display: none; } }
-@media (min-width: 1520px) { .lead .reset-chip { display: none; } }
+@media (max-width: 1659px) { .top-chip { display: none; } }
+@media (min-width: 1660px) { .tabs { --bare: 1510px; } .lead .reset-chip { display: none; } }
 .about { position: relative; z-index: 1; flex: none; color: var(--text); font: 600 14.5px/1.5 var(--body); text-transform: none !important; letter-spacing: 0 !important; }
 .medal { --s: min(70cqh, 50cqw); position: absolute; inset-inline-start: 1cqw; top: calc(45.5% - var(--s) / 2); width: var(--s); height: var(--s); }
 .medal > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: hover 7s ease-in-out infinite; }
-.medal canvas { position: absolute; left: -21%; top: -15%; width: 142%; height: 158%; cursor: grab; touch-action: pan-y; }
-.medal canvas.held { cursor: grabbing; }
-.medal.live > img { visibility: hidden; }
+.stand { position: absolute; left: -21%; top: -15%; width: 142%; height: 158%; cursor: grab; touch-action: pan-y; visibility: hidden; opacity: 0; }
+.stand.held { cursor: grabbing; }
+.stand canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.medal.live .stand { visibility: visible; opacity: 1; transition: opacity .35s; }
+.medal.live > img { visibility: hidden; transition: visibility 0s .35s; }                        /* the drawing fades in over the picture */
 .medal:not(.live) .inspect { display: none; } /* nothing to turn without WebGL */
 @keyframes hover { 50% { transform: translateY(-3%); } }
 .halo, .pool, .beams i { transition: --tier .6s; }
@@ -374,6 +377,7 @@ select option { background: var(--pop); color: var(--white); }
 .strip :nth-child(2) { margin-left: -.231em; } .strip :nth-child(3) { margin-left: -.462em; } .strip :nth-child(4) { margin-left: -.693em; } .strip :nth-child(5) { margin-left: -.924em; } .strip :nth-child(6) { margin-left: -1.155em; } .strip :nth-child(7) { margin-left: -1.386em; } .strip :nth-child(8) { margin-left: -1.617em; } .strip :nth-child(9) { margin-left: -1.848em; } .strip :nth-child(10) { margin-left: -2.079em; } .strip :nth-child(11) { margin-left: -2.310em; }
 .big.weeks i { font-size: .4em; }
 .big.word { display: block; margin-top: 8px; white-space: normal; font: 900 clamp(26px, 5.4cqw, 46px)/1.3 var(--head); color: var(--bad); }
+.big.done { color: var(--white); }
 .big.hot { color: var(--bad); }
 /* What the answer rests on, as a short list of names and values. */
 .facts { display: grid; grid-template-columns: auto minmax(0, 1fr); margin-top: clamp(6px, 2cqh, 16px); font-size: clamp(14px, 2.1cqw, 16.5px); line-height: 1.4; }
@@ -411,8 +415,13 @@ select option { background: var(--pop); color: var(--white); }
   .facts :is(dt, dd) { padding-block: 3px; }
 }
 @container scene (max-width: 520px) { .facts { font-size: 14px; } .facts dt { padding-inline-end: 12px; font-size: 13px; } }
-@container scene (max-height: 460px) { .scene:has(.advice:not([hidden])) .facts > div:nth-child(n + 3) { display: none; } }
+@container scene (max-height: 460px) {
+  .scene:has(.advice:not([hidden])) .facts > div:nth-child(n + 3) { display: none; }
+  .scene:has(.advice:not([hidden])) .medal { --s: min(64cqh, 48cqw); top: calc(42% - var(--s) / 2); }      /* clear of the advice */
+}
+@container scene (max-height: 380px) { .scene:has(.advice:not([hidden])) .medal { --s: min(58cqh, 44cqw); top: calc(39% - var(--s) / 2); } }
 @container scene (max-height: 400px) { .facts :is(dt, dd) { padding-block: 1px; } .scene:has(.advice:not([hidden])) .facts > div:nth-child(n + 2) { display: none; } }
+@media (min-width: 721px) and (max-width: 900px) { .scene:has(.advice:not([hidden])) .facts > div:nth-child(n + 2) { display: none; } }
 .scene:has(.advice:not([hidden])) .inspect { display: none; }
 .help { margin-top: 12px; padding: 12px 16px 14px; border: 1px solid rgb(var(--gold-c) / .34); border-radius: var(--r); background: rgb(var(--gold-c) / .07); }
 .help p { color: var(--text); font-size: 13.5px; margin-bottom: 10px; }
@@ -753,7 +762,7 @@ select option { background: var(--pop); color: var(--white); }
 .cup span, #cupTop { display: none; }
 .asking #cup { visibility: hidden; }
 @media (hover: hover) { .cup:hover::before { background: var(--gold-rim); } }
-@media (min-width: 1680px) { .cup { padding-inline: 18px; } .cup span { display: inline; } }
+@media (min-width: 1840px) { .tabs { --bare: 1665px; } .cup { padding-inline: 18px; } .cup span { display: inline; } }
 .support { width: min(440px, calc(100vw / var(--z) - 28px)); max-height: calc(100dvh / var(--z) - 28px); padding: 0; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--pop); color: var(--text); }
 .support[open] { animation: rise .4s var(--out); }
 .support::backdrop { background: var(--veil); }
@@ -790,9 +799,9 @@ select option { background: var(--pop); color: var(--white); }
 .welcome form > p { margin: 4px 0 22px; color: var(--text); font-size: 15px; }
 .welcome .field + .field { margin-top: 18px; }
 .welcome .cap { font-size: 15.5px; font-weight: 600; }
-.welcome .cap input { width: 128px; height: 58px; border: 1px solid var(--line-2); border-radius: 2px; outline: none; background: var(--well); color: var(--white); text-align: center; direction: ltr; font: 400 32px/1 var(--num); transition: border-color .2s; }
-.welcome .cap input:focus { border-color: var(--sky); }
-.welcome .cap input:disabled { opacity: .4; }
+.entry { width: 128px; height: 58px; border: 1px solid var(--line-2); border-radius: 2px; outline: none; background: var(--well); color: var(--white); text-align: center; direction: ltr; font: 400 32px/1 var(--num); transition: border-color .2s; }
+.entry:focus { border-color: var(--sky); }
+.entry:disabled { opacity: .4; }
 .welcome .row { margin-top: 26px; flex-wrap: nowrap; }
 .what-medal { display: block; width: fit-content; margin: 16px auto 0; padding: 6px 4px; color: var(--sky); font-size: 14.5px; font-weight: 600; text-underline-offset: 4px; }
 .welcome .row .gold { flex: 1; margin-inline-start: 5px; min-height: 52px; font-size: 16px; }
@@ -859,15 +868,14 @@ select option { background: var(--pop); color: var(--white); }
   .quest { grid-row: 1 / -1; border-bottom: 0; border-inline-end: 1px solid var(--line); }
   #feed { flex: none; max-height: 300px; }
 }
-@media (max-width: 1220px) {
-  .tabs { margin-inline-start: 4px; }
-  .tabs :is(button, a) { padding-inline: clamp(10px, calc((100vw - 1045px) / 8), 22px); }
+@media (max-width: 1280px) {
+  .tabs { --bare: 1092px; margin-inline-start: 4px; }
   .tabs svg { display: none; }
 }
 /* Four names need the room of the cup, which then stands beside the weekly reset. */
 @media (max-width: 1140px) { #cup { display: none; } #cupTop { display: flex; } }
-@media (min-width: 941px) and (max-width: 1140px) { .top { gap: 10px; } .tools { gap: 8px; } .tabs :is(button, a) { padding-inline: clamp(6px, calc((100vw - 915px) / 8), 20px); font-size: 13.5px; } }
-@media (min-width: 941px) and (max-width: 1000px) { .logo img { width: 127px; height: 24px; } }
+@media (min-width: 941px) and (max-width: 1140px) { .top { gap: 10px; } .tools { gap: 8px; } .tabs { --bare: 956px; } .tabs :is(button, a) { font-size: 13.5px; } }
+@media (min-width: 941px) and (max-width: 1000px) { .top { gap: 8px; padding-inline: 12px; } .tools { gap: 6px; } .tabs { --bare: 911px; } .logo img { width: 127px; height: 24px; } }
 @media (max-width: 940px) {
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .tabs { position: fixed; z-index: 45; inset: auto 0 0; margin: 0; height: calc(62px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line-2); background: var(--bar); overflow: hidden; }
@@ -1015,6 +1023,7 @@ select option { background: var(--pop); color: var(--white); }
 }
 @media (max-width: 380px) {
   .c-rate { width: 16%; }
+  :root:lang(ar) .c-rate { width: 19%; }
   .c-value { width: 28%; }
   .who { gap: 6px; }
   .who b { font-size: 14px; }

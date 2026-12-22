@@ -1,4 +1,9 @@
-// Holds the page back until app.js has filled it in. The timer is the way out if a script fails.
+// Until version 3.2 the calculator lived at the address of the home page. Old links to a plan, a season or one of its tabs still open it.
+(() => {
+  const query = new URLSearchParams(location.search);
+  if (document.documentElement.dataset.page === 'home' && (query.has('want') || query.has('season') || ['#calculator', '#tracker', '#profile'].includes(location.hash))) location.replace('calculator/' + location.search + location.hash);
+})();
+// Holds the page back until its script has filled it in. The timer is the way out if a script fails.
 document.documentElement.classList.add('wait');
 setTimeout(() => document.documentElement.classList.remove('wait'), 2500);
 // Each language has an address of its own (?lang=ar), and names itself as the canonical page. Any other address, such as

@@ -23,7 +23,7 @@ try {
     ['ar', 2027, 390], ['en', 2026, 1440], ['tr', 2027, 375], ['es', 2026, 360],
     ['ru', 2027, 768], ['pt-BR', 2026, 1280], ['de', 2027, 1024], ['pl', 2026, 412]
   ]) {
-    const dom = render('?lang=' + lang + '&season=' + year, width);
+    const dom = render('calculator/?lang=' + lang + '&season=' + year, width);
     const html = dom.match(/<html[^>]*>/)[0];
     assert.ok(html.includes('lang="' + lang + '"'), lang + ' language');
     assert.ok(html.includes('dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"'), lang + ' direction');
@@ -35,12 +35,12 @@ try {
     assert.ok(dom.includes('assets/medal-' + year + '-'), lang + ' medal art');
     // The page's own scripts and styles are files, so the body holds only what the player reads.
     assert.doesNotMatch(dom.slice(dom.indexOf('<body')), /\{(?:x|n|w|mode|map|text|d|h|m)\}/, lang + ' unfilled text');
-    assert.ok(dom.includes(I18N[lang === 'pt-BR' ? 'pt' : lang].tabMedals + '</span></a>'), lang + ' link to the medals page');
+    assert.ok(dom.includes(I18N[lang === 'pt-BR' ? 'pt' : lang].tabMedal + '</span></a>'), lang + ' link to the Service Medal page');
     console.log('Rendered', lang, year, width);
   }
   // Chrome runs without a graphics card here, so this is also the page of a visitor without WebGL: every place shows its ordinary picture.
   for (const [lang, width] of [['en', 1440], ['ar', 390], ['es', 768], ['pt-BR', 412], ['ru', 1280], ['tr', 360], ['de', 1024], ['pl', 375]]) {
-    const dom = render('medals/?lang=' + lang, width), html = dom.match(/<html[^>]*>/)[0], text = { ...I18N, ...MEDALS }[lang === 'pt-BR' ? 'pt' : lang], body = dom.slice(dom.indexOf('<body'), dom.indexOf('<footer'));
+    const dom = render('?lang=' + lang, width), html = dom.match(/<html[^>]*>/)[0], text = { ...I18N, ...MEDALS }[lang === 'pt-BR' ? 'pt' : lang], body = dom.slice(dom.indexOf('<body'), dom.indexOf('<footer'));
     assert.ok(html.includes('lang="' + lang + '"') && html.includes('dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"'), lang + ' language and direction');
     assert.doesNotMatch(html, /\bwait\b/, lang + ' page still held back');
     assert.equal(dom.match(/<title>([^<]*)<\/title>/)[1], text.title, lang + ' title');
@@ -48,6 +48,6 @@ try {
     for (const key of ['whatPrime', 'claimTitle', 'yearsTitle', 'kindsTitle', 'addsTitle', 'whyTitle', 'easyTitle', 'rulesTitle', 'planGo']) assert.ok(plain.includes('>' + text[key] + '<'), lang + ' ' + key);
     assert.equal((body.match(/data-tier="/g) || []).length, 12, lang + ' six colours, twice');
     assert.doesNotMatch(body, /\{\w+\}|undefined|NaN/, lang + ' unfilled text');
-    console.log('Rendered the medals page', lang, width);
+    console.log('Rendered the Service Medal page', lang, width);
   }
 } finally { rmSync(profile, { recursive: true, force: true }); }

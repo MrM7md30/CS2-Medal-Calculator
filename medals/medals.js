@@ -1,16 +1,15 @@
-/* LVL CS2 · the medals page. One 3D medal goes through the whole page: every .slot is a place with a pose, and scrolling carries the
-   medal from one to the next. Every figure comes from ../engine/calculator.js. Without WebGL2 each slot shows its ordinary picture. */
+/* LVL CS2 · the Service Medal page, the home of the site. One 3D medal goes through the whole page: every .slot is a place with a pose,
+   and scrolling carries the medal from one to the next. Every figure comes from the calculator's engine and its usual match, or from the
+   visitor's own plan. Without WebGL2 each slot shows its ordinary picture. */
 (() => {
   'use strict';
-  const C = globalThis.MedalCalc, I18N = globalThis.LVL_I18N, OWN = globalThis.LVL_MEDALS, Metal = globalThis.LvlMedal;
+  const C = globalThis.MedalCalc, { ROUNDS, matchOf } = globalThis.MedalTypical, I18N = globalThis.LVL_I18N, WORDS = globalThis.LVL_MEDALS, Metal = globalThis.LvlMedal;
   const $ = id => document.getElementById(id);
   const $$ = (q, from = document) => [...from.querySelectorAll(q)];
   const DAY = 864e5, TAU = Math.PI * 2, YEAR = 2027, LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
   const root = document.documentElement, query = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
   const TIERS = ['', '#CFD8E6', '#2FD62B', '#16CFCC', '#7A4BFF', '#E83FD8', '#F0433D'];
-  // The calculator's own starting point: an even Competitive match, with its search and the minute between two matches.
-  const MODE = { ...C.MODES.find(m => m.key === 'competitive'), value: 8, minutes: 39 }, LIGHT = 5;
   const RANKS = [[1, 'Recruit'], [2, 'Private'], [5, 'Corporal'], [9, 'Sergeant'], [13, 'Master Sergeant'], [17, 'Sergeant Major'], [21, 'Lieutenant'], [25, 'Captain'], [29, 'Major'], [33, 'Colonel'], [36, 'Brigadier General'], [37, 'Major General'], [38, 'Lieutenant General'], [39, 'General'], [40, 'Global General']];
   const VALVE = 'https://steamcommunity.com/app/730/discussions/0/530646080862247442/';
   const SOURCES = {
@@ -25,7 +24,7 @@
   const today = () => { const d = new Date(now()); return num([d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-')); };
   const FIRST = num(YEAR + '-01-01'), LAST = num(YEAR + '-12-31');
 
-  /* ---------- what the calculator remembers: its language, name and theme ---------- */
+  /* ---------- what the calculator remembers: its language, name, theme and plan ---------- */
   const read = k => { try { return JSON.parse(localStorage.getItem('lvl.panorama.' + k)); } catch { return null; } };
   const write = (k, v) => { try { localStorage.setItem('lvl.panorama.' + k, JSON.stringify(v)); } catch { /* storage blocked: it lasts for this visit */ } };
   const saved = read('state');
@@ -39,6 +38,13 @@
     return 'en';
   })();
   let nick = typeof saved?.prefs?.nick === 'string' ? saved.prefs.nick.trim().slice(0, 16) : '';
+  // The visitor's plan for the year, or the start everyone has: level 1, the usual match and the first colour.
+  const kept = saved?.plans?.[YEAR] || {}, between = (v, lo, hi, or, parts = 1) => Number.isInteger(v * parts) && v >= lo && v <= hi ? v : or;
+  const mine = {
+    level: between(kept.level, 1, 40, 1), xp: between(kept.xp, 0, C.LEVEL - 1, 0), rounds: between(kept.rounds, 1, 16, ROUNDS, 2), have: between(kept.current, 0, 5, 0),
+    mode: kept.mode, tune: kept.tune || {}, mission: kept.mission !== false, from: num(kept.start), to: kept.lead === 'goal' ? num(kept.end) : NaN
+  };
+  let want = Math.max(mine.have + 1, between(kept.target, 1, 6, 1));
 
   /* ---------- text ---------- */
   let T, NF, PR, DF;
@@ -61,12 +67,24 @@
   const link = ([name, url]) => '<a href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + name + '</a>';
 
   /* ---------- figures ---------- */
-  const plan = (target, level = 1, from = FIRST) => { const cal = C.calendar({ start: iso(from), end: iso(LAST), current: 0, target, level, xp: 0, missions: true, reward: C.AVERAGE, weekXP: 0 }); return C.estimate(cal, MODE).minutes / cal.days; };
-  const COST = TIERS.map((_, tier) => tier && plan(tier));
+  // A plan in the calculator's own terms: what is missing, and the minutes a day it takes.
+  function daily({ target, current = 0, level = 1, xp = 0, from = FIRST, to = LAST, missions = true, weekXP = 0 }, match = MATCH) {
+    const cal = C.calendar({ start: iso(from), end: iso(to), current, target, level, xp, missions, reward: C.AVERAGE, weekXP });
+    return { missing: cal.missing, minutes: C.estimate(cal, match).minutes / cal.days };
+  }
+  // The page counts in Competitive matches, with the visitor's own rounds and minutes where the calculator has them.
+  // COST: minutes a day for each colour, over the whole year. LIGHT: the matches that use up the 4× of a week.
+  let MATCH, COST, LIGHT, matches;
+  function basis() {
+    MATCH = matchOf('competitive', mine); COST = TIERS.map((_, tier) => tier && daily({ target: tier }).minutes);
+    const base = C.baseXP(MATCH), before = LIGHT; LIGHT = clamp(Math.ceil(C.toBase(C.STAGES[0]) / base - 1e-9), 3, 30);
+    if (matches === before) matches = LIGHT;                                           // the slider starts there, and stays until it is moved
+    C.STAGES.forEach((xp, i) => root.style.setProperty('--rate-' + (i + 1), C.toBase(xp) / base));      // the match at which a column changes colour
+  }
   const season = () => { const d = today(); return { d, start: Math.max(FIRST, d), over: d > LAST }; };
   function pace(matches) {
-    const xp = Math.floor(C.fromBase(matches * C.baseXP(MODE)) + 1e-7) + C.AVERAGE, weeks = Math.ceil(C.MEDAL / xp), { start } = season();
-    return { matches, weeks, week: matches * MODE.minutes, total: weeks * matches * MODE.minutes, date: start + weeks * 7 - 1, late: start + weeks * 7 - 1 > LAST, column: Math.floor((start - FIRST) / 7) };
+    const xp = Math.floor(C.fromBase(matches * C.baseXP(MATCH)) + 1e-7) + C.AVERAGE, weeks = Math.ceil(C.MEDAL / xp), { start } = season();
+    return { matches, weeks, week: matches * MATCH.minutes, total: weeks * matches * MATCH.minutes, date: start + weeks * 7 - 1, late: start + weeks * 7 - 1 > LAST, column: Math.floor((start - FIRST) / 7) };
   }
   const left = y => { const { d } = season(), first = num(y + '-01-01'), last = num(y + '-12-31'); return d > last ? T.closed : d < first ? t('opens', { d: date(first, 'day') }) : count('daysLeft', Math.max(1, last - d)); };
 
@@ -77,7 +95,7 @@
   $('weeks').innerHTML = Array.from({ length: 52 }, (_, i) => '<i style="--i:' + i + '"></i>').join('');
   (() => {
     const other = w => '<div class="player"><i></i><i></i><i style="width:' + w + '%"></i>' + '<i></i>'.repeat(4) + '</div>';
-    const me = '<div class="player me"><i class="face" data-face></i><div class="slot" data-pose="board" data-flat><img src="../assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></div><b data-name></b>' + '<i></i>'.repeat(4) + '</div>';
+    const me = '<div class="player me"><i class="face" data-face></i><div class="slot" data-pose="board" data-flat><img src="assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></div><b data-name></b>' + '<i></i>'.repeat(4) + '</div>';
     const team = (side, score, rows) => '<div class="team" style="--side-c:var(' + side + ')"><b>' + score + '</b>' + rows + '</div>';
     $('board').innerHTML = team('--ct', 8, other(58) + me + [44, 71, 52].map(other).join('')) + team('--tt', 4, [63, 39, 76, 48, 55].map(other).join(''));
   })();
@@ -117,7 +135,7 @@
   const FAR = []; for (const [p, ...from] of [[PLATE, 0, 0, -26, -1.2, 0, 0], [ARMS, 0, 0, -3, 0, 7, .1], [RING, 0, 0, 13, 2.6, 0, .2], [LEAVES, 0, 0, 14, -2.2, 0, .32], [STAR, 0, 0, 15, 1.6, 0, .42], [BANNER, 0, -9, 4, .5, 0, .5], [STONE, 0, 0, 16, -3, 0, .6]]) FAR[p] = from;
 
   let W = 1, H = 1, ratio = 1, quality = 1;
-  let level = 1, trades = 0, hue = 1, want = 1, glow = 0, swap = null, intro = 0, landed = 0;
+  let level = 1, trades = 0, hue = 1, glow = 0, swap = null, intro = 0, landed = 0;
   let free = 0, tip = 0, spin = 0, rest = 0, drag = null, aim = [0, 0], look = [0, 0], life = 1, clock = 0, shaft = .7;
   const hot = new Float32Array(P), hotGoal = new Float32Array(P);
   const measure = () => { const b = document.body.getBoundingClientRect(); W = root.clientWidth; H = innerHeight; ratio = W / b.width; };
@@ -148,24 +166,7 @@
     const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   }
-  // A machine that cannot keep up draws fewer pixels. If that makes it no faster, the pixels were not the reason
-  // (a phone that saves its battery shows 30 pictures a second, whatever is in them), and the medal gets them back.
-  // Where it still crawls, the pictures take over.
-  const gaps = []; let took = 0, slow = 0, before = null, settled = false;
-  function keepUp(gap) {
-    if (settled || gap > (document.hasFocus() ? 1 : .3)) return;                       // a longer gap is a pause, or a window nobody sees
-    took += gap; if (gaps.push(gap) < 24 && took < 1.5) return;
-    const n = gaps.length, usual = gaps.splice(0).slice(n >> 2).sort((a, b) => a - b).slice(0, Math.ceil(n * .55));      // single hitches do not count
-    const pace = usual.reduce((a, b) => a + b) / usual.length; took = 0;
-    if (before) {
-      if (pace > before.pace * .9) { if (pace > .125) return flat(); quality = before.quality; settled = true; fit(); }
-      before = null; slow = 0;
-    } else if (pace < .021) slow = 0;
-    else if (++slow > 1) {
-      if (quality > .55) { before = { pace, quality }; quality = Math.max(.55, quality * Math.sqrt(.016 / pace)); fit(); }
-      else if (pace > .125) flat();
-    }
-  }
+  const keepUp = Metal.pacer(q => { quality = q; fit(); }, () => flat());
   // On phones, and without motion, the drawing lies in the slot itself and scrolls with it like any picture.
   function choose() {
     let best = null, far = Infinity, any = Infinity;
@@ -255,6 +256,7 @@
       return '<path d="M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + 'H' + bx.toFixed(1) + 'l' + (dx * k).toFixed(1) + ' ' + (dy * k).toFixed(1) + '"/>' + (k > .95 ? '<path class="dot" d="M' + (x * 1000).toFixed(1) + ' ' + (y * 1000).toFixed(1) + 'h.01"/>' : '');
     }).join('');
   }
+  const point = i => { names.forEach(({ el, part }, j) => { el.classList.toggle('lit', i === j); hotGoal[part] = i === j ? 1.55 : 0; }); wake(); };
   for (const { el, part } of names) { el.addEventListener('pointerenter', () => { hotGoal[part] = 1.55; wake(); }); el.addEventListener('pointerleave', () => { hotGoal[part] = 0; wake(); }); }
 
   /* a hand on the medal: it turns with the drag, and a hard pull throws it */
@@ -304,14 +306,14 @@
     for (const b of $('gems').children) b.setAttribute('aria-pressed', +b.dataset.tier === at);
     if (!live) $('hueFlat').src = art(at);
   }
-  const art = tier => '../assets/medal-2027-' + tier + '.webp';
+  const art = tier => 'assets/medal-2027-' + tier + '.webp';
   function progress() {
     const mid = innerHeight * .45; let at = 0;
     chapters.forEach((el, i) => { if (el.getBoundingClientRect().top < mid) at = i; });
     if (progress.at !== at) { progress.at = at; marks.forEach((a, i) => i === at ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
     $('way').style.transform = 'scaleX(' + (scrollY / Math.max(1, root.scrollHeight - innerHeight)).toFixed(4) + ')';
   }
-  const scrolled = () => { climb(); hues(); progress(); wake(); };
+  const scrolled = () => { climb(); hues(); progress(); dial(); card(); wake(); };
   gems($('gems'), 'aria-pressed="false"', tier => {
     const s = $('colours'), pin = s.querySelector('.hold:last-child'), top = s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(pin).top);
     scrollTo({ top: top + (s.offsetHeight - pin.offsetHeight) * (tier - .5) / 6 * (s.getBoundingClientRect().height / s.offsetHeight), behavior: calm.matches ? 'auto' : 'smooth' });
@@ -336,11 +338,10 @@
     if (trades) await run(1, 40, 900, v => { showLevel(v); wake(); });
     trades++; glow = 1.3; if (trades > 1) recolour(stop.trade, trades); else if (medal && !calm.matches) { rest = (Math.round(free / TAU) + 1) * TAU; spin = 11; wake(); }
     await run(40, 1, 700, showLevel);
-    trading = false; deal(); $('claimBtn').focus({ preventScroll: true });
+    trading = false; deal(); if (!show.on) $('claimBtn').focus({ preventScroll: true });
   };
 
   /* ---------- the easiest way ---------- */
-  let matches = LIGHT;
   function way() {
     const x = pace(matches), light = pace(LIGHT), columns = $('weeks').children, end = Math.min(52, x.column + x.weeks), slack = x.total - light.total;
     for (let i = 0; i < 52; i++) { const v = i >= x.column && i < end ? matches : 0; if (columns[i].n !== v) { columns[i].n = v; columns[i].style.setProperty('--n', v); } }
@@ -366,22 +367,136 @@
   })();
 
   /* ---------- into the calculator ---------- */
-  let mine = 1;
+  // Level, XP and rounds, each as a number and a slider. The answer under them is the one the calculator opens with, so it is worked out
+  // the way the calculator does it: with the visitor's own mode, minutes, dates and the XP already logged this week.
+  const FIELDS = [['myLevel', 'level', 1, 40, 1], ['myXP', 'xp', 0, C.LEVEL - 1, 1], ['myRounds', 'rounds', 1, 13, 2]];
+  let typed = false;
+  function thisWeek() {
+    const { id, next } = C.matchWeek(now()), list = (Array.isArray(saved?.log) ? saved.log : []).filter(e => !e.demo && e.t >= next - 7 * DAY && e.t < next);
+    return { id, xp: C.weekBalance(list.reduce((sum, e) => sum + e.xp, 0)) };
+  }
   function yours() {
-    const { start, over } = season(), xp = want * C.MEDAL - (mine - 1) * C.LEVEL;
-    say($('mineNow'), String(mine)); $('mine').style.setProperty('--p', (mine - 1) / 39 * 100 + '%'); say($('wantNow'), medalName(want));
-    for (const b of $('want').children) { const on = +b.dataset.tier === want; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
-    paint($('planOut'), over ? esc(T.closed) : digits(t('planOut', { x: n(xp), d: date(LAST), t: span(plan(want, mine, start)) })));
-    $('planGo').href = '../?' + new URLSearchParams({ season: YEAR, have: 0, want, lvl: mine, xp: 0, lang: code() }) + '#calculator';
+    const { d, over } = season(), open = clamp(d, FIRST, LAST), from = mine.from > open && mine.from <= LAST ? mine.from : open, to = clamp(mine.to || LAST, from, LAST), top = mine.level === 40, xp = top ? 0 : mine.xp;
+    for (const [id, key, lo, hi] of FIELDS) {
+      const v = key === 'xp' ? xp : mine[key], bar = $(id + 'Bar');
+      if (document.activeElement !== $(id)) $(id).value = v;                           // never rewritten while it is being typed in
+      bar.value = v; bar.style.setProperty('--p', (v - lo) / (hi - lo) * 100 + '%'); $(id).disabled = bar.disabled = key === 'xp' && top;
+    }
+    say($('wantNow'), medalName(want));
+    for (const b of $('want').children) { const tier = +b.dataset.tier, on = tier === want; b.disabled = tier <= mine.have; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; }
+    if (over) paint($('planOut'), esc(T.closed));
+    else {
+      const week = thisWeek(), x = daily({ target: want, current: mine.have, level: mine.level, xp, from, to, missions: mine.mission, weekXP: d < FIRST ? 0 : C.planWeekXP(iso(from), week.xp, week.id, iso(d)) }, matchOf(mine.mode, mine));
+      paint($('planOut'), digits(x.missing ? t('planOut', { x: n(x.missing), d: date(to), t: span(x.minutes) }) : T.readyAsk + '. ' + (d < FIRST ? t('readyFrom', { d: date(FIRST, 'day'), y: YEAR - 1 }) : T.ready + '.')));
+    }
+    const link = new URLSearchParams({ season: YEAR, lang: code(), lead: 'goal', have: mine.have, want, lvl: mine.level, xp, rounds: mine.rounds, end: iso(to), q: 0 });
+    if (from > open) link.set('from', iso(from));
+    $('planGo').href = 'calculator/?' + link + '#calculator';
+    // A first visitor's numbers go along by every other way into the calculator too, so nobody is asked twice.
+    for (const a of $$('[data-calc]')) a.href = 'calculator/' + (typed && !saved?.plans ? '?' + link : saved ? '' : '?lang=' + code()) + '#' + a.dataset.calc;
     if (!live) $('planFlat').src = art(want);
   }
-  const setWant = tier => { want = tier; recolour(stop.yours, tier); yours(); };
+  document.addEventListener('click', e => { if (e.target.closest('a[href*="want="]') && read('welcome') !== 1) write('welcome', 2); });       // the calculator then opens with the plan and its short tour
+  const setWant = tier => { want = tier; typed = true; recolour(stop.yours, tier); yours(); };
   gems($('want'), 'role="radio"', setWant);
   $('want').onkeydown = e => {
-    const flip = T.dir === 'rtl' ? -1 : 1, by = { ArrowRight: flip, ArrowLeft: -flip, ArrowUp: 1, ArrowDown: -1 }[e.key];
-    if (by) { e.preventDefault(); setWant((want - 1 + by + 6) % 6 + 1); $('want').children[want - 1].focus(); }
+    const flip = T.dir === 'rtl' ? -1 : 1, by = { ArrowRight: flip, ArrowLeft: -flip, ArrowUp: 1, ArrowDown: -1 }[e.key], free = 6 - mine.have;
+    if (by) { e.preventDefault(); setWant(mine.have + (want - mine.have - 1 + by + free) % free + 1); $('want').children[want - 1].focus(); }
   };
-  $('mine').oninput = e => { mine = +e.target.value; yours(); };
+  for (const [id, key, lo, hi, parts] of FIELDS) {
+    const field = $(id), set = el => {
+      const v = Math.trunc(el.valueAsNumber * parts) / parts; if (!Number.isFinite(v)) return;
+      mine[key] = clamp(v, lo, hi); typed = true; if (v > hi) el.value = hi;
+      if (key === 'rounds') { basis(); figures(); } yours();
+    };
+    field.oninput = $(id + 'Bar').oninput = e => set(e.target);
+    field.onfocus = () => field.select(); field.onblur = () => yours();
+    field.onkeydown = e => { if (e.key === 'Enter') $('planGo').click(); };
+  }
+
+  /* ---------- the page plays itself ---------- */
+  // Scene by scene down the page: it stays as long as a scene takes to read, and shows what can be done there. A hand on the wheel, the
+  // screen or a key takes the page back at once, and the button then goes on from wherever the visitor is.
+  const show = { on: false, begun: false, total: 0 }, play = $('play'), foot = () => W <= 940 ? $$('.tabs')[0].getBoundingClientRect().height : 0;
+  const glide = (k, s) => { const v = 1 / (1 - s); return k < s ? v * k * k / (2 * s) : k > 1 - s ? 1 - v * (1 - k) ** 2 / (2 * s) : v * (k - s / 2); };      // starts and stops softly for the share s of the way
+  // What happens in a scene: called with the seconds spent in it, and once more, over, when it ends or is broken off.
+  const ACTS = {
+    toss: () => { let thrown = calm.matches; return s => { if (thrown || s < .2 || !medal) return; thrown = true; spin = 20; wake(); }; },
+    names: () => (s, over) => point(over ? -1 : Math.floor((s - .9) / .95)),
+    trade: () => { let made = 0; return (s, over) => { if (over || trading || trades !== made || s < [.9, 3.9, 99][made]) return; made++; $('claimBtn').click(); }; },
+    sweep: () => { let from; return (s, over) => { from ??= matches; setPace(over ? from : lerp(from, 30, ease(clamp((s - 2) / 2.3)) - ease(clamp((s - 5.4) / 1.4)))); }; }
+  };
+  // On a phone the button lies over the page, so a scene ends above it.
+  function plot() {
+    const head = $$('.top')[0].getBoundingClientRect().height, stage = innerHeight - head - foot() - (W <= 940 ? 54 : 0), end = root.scrollHeight - innerHeight, air = stage * .03, list = [];
+    const add = (y, hold, act, o) => {
+      const from = list.at(-1)?.y ?? 0, to = clamp(y, from, Math.max(from, end));
+      list.push({ y: to, move: to - from < 2 || calm.matches ? 0 : clamp(.9 + (to - from) / stage * .55, 1.1, 2.4), soft: .5, hold: calm.matches ? Math.max(2.4, hold) : hold, act, ...o });
+    };
+    const span = els => { const r = els.map(q => $$(q)[0]).map(el => el.getBoundingClientRect()); return [Math.min(...r.map(x => x.top)) + scrollY, Math.max(...r.map(x => x.bottom)) + scrollY]; };
+    // A scene stands in the middle of the window. One that is taller is passed from its first line down to its last.
+    const see = (els, act, time = 0) => {
+      const [a, b] = span(els), tall = b - a - stage + 2 * air, read = clamp(1.2 + els.reduce((sum, q) => sum + $$(q)[0].textContent.trim().length, 0) / 62, 1.9, 6);
+      if (tall <= 2 * air) return add((a + b) / 2 - head - stage / 2, Math.max(read, time), act);
+      add(a - head - air, Math.min(1.5, read * .4)); add(b - head - stage + air, Math.max(read * .5, time), act, calm.matches ? {} : { move: Math.max(1, tall / 210), soft: .3 });
+    };
+    const through = (id, time, steps) => {
+      const r = $(id).getBoundingClientRect(), y = r.top + scrollY - head, way = r.height - $(id).querySelector('.hold:last-child').getBoundingClientRect().height;
+      if (calm.matches) for (let i = 0; i < steps; i++) add(y + way * (i + .5) / steps, time / steps);
+      else { add(y + way * .01, .5); add(y + way * .985, .5, null, { move: time, soft: .04 }); }
+    };
+    add(0, 2.5, ACTS.toss); see(['.what .copy', '.parts'], ACTS.names, 5); through('climb', 6.6, 8); see(['.claim .copy', '.claim .slot'], ACTS.trade, trades ? 0 : 7);
+    through('colours', 9.4, 6); see(['#years']); see(['#kinds']);
+    see([...(W <= 940 ? ['.account .copy'] : []), '.places article:nth-child(1)']); see(['.places article:nth-child(2)']); see(['.hand > div', '.hand .slot'], ACTS.toss, 3);
+    see(['.why .copy', '.why .slot']); see(['.easy header', '.answer'], ACTS.sweep, 7.8); see(['.rules-title', '.rules']);
+    const [a, b] = span(['.plan .copy']); add(Math.min((a + b) / 2 - head - stage / 2, a - head - air), .3);
+    let at = 0; for (const x of list) { x.at = at; at += x.move + x.hold; }
+    show.total = at; return list;
+  }
+  function start() {
+    const list = show.list = plot(), y = scrollY, i = y < 12 ? 0 : list.findIndex(x => x.y > y + 12); if (i < 0) return;
+    const x = list[i], from = list[i - 1]?.y ?? 0;
+    Object.assign(show, { on: true, begun: true, i, t: 0, y, from: y, move: x.move && Math.max(.6, x.move * Math.min(1, (x.y - y) / (x.y - from))), act: x.act?.(), last: performance.now() });
+    dial(); card(); requestAnimationFrame(step);
+  }
+  function halt() { if (show.on) { show.on = false; show.act?.(0, true); dial(); card(); } }
+  function step(time) {
+    if (!show.on) return;
+    if (Math.abs(scrollY - show.y) > 4) return halt();                                 // the scroll bar, a search in the page: someone else moved it
+    const x = show.list[show.i]; show.t += clamp((time - show.last) / 1000, 0, .05); show.last = time;
+    const k = show.move ? Math.min(1, show.t / show.move) : 1, s = show.t - show.move;
+    scrollTo({ top: lerp(show.from, x.y, glide(k, x.soft)), behavior: 'instant' }); show.y = scrollY;
+    if (s >= 0) show.act?.(s);
+    play.style.setProperty('--played', ((x.at + x.move - show.move * (1 - k) + clamp(s, 0, x.hold)) / show.total).toFixed(4));
+    if (s >= x.hold) {
+      show.act?.(s, true); const next = show.list[++show.i];
+      if (!next) { show.on = show.begun = false; dial(); card(); if (wide.matches) $('myLevel').focus({ preventScroll: true }); return; }      // the last scene asks a question
+      Object.assign(show, { t: 0, from: x.y, move: next.move, act: next.act?.() });
+    }
+    requestAnimationFrame(step);
+  }
+  const near = () => $('plan').getBoundingClientRect().top < innerHeight * .8;       // the questions are in view: nothing may lie over them
+  // Where the button stands, and what it says.
+  function dial() {
+    if (root.classList.contains('wait')) return;
+    const icon = play.firstElementChild, copy = $$('.hero .copy')[0].getBoundingClientRect(), broad = W > 940 && !show.on && scrollY < 24 && copy.bottom < innerHeight - 100 && ($('cookie').hidden || W > 1100);
+    play.classList.toggle('gone', near() || W <= 940 && !show.on && $('playHere').getBoundingClientRect().bottom > 60);
+    icon.firstElementChild.setAttribute('href', show.on ? '#i-pause' : '#i-play'); say($('playSays'), show.on ? T.pause : show.begun ? T.resume : T.play);
+    if (broad && !show.total) plot();
+    if (broad) { const s = Math.round(show.total); say($('playTime'), Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); play.style.setProperty('--played', 0); }
+    if (play.classList.contains('wide') === broad) return;
+    const a = icon.getBoundingClientRect(); play.classList.toggle('wide', broad); const b = icon.getBoundingClientRect(), z = ratio / (parseFloat(getComputedStyle(root).getPropertyValue('--z')) || 1);
+    if (!calm.matches && show.shown) play.animate([{ transform: 'translate(' + (a.left - b.left) * z + 'px, ' + (a.top - b.top) * z + 'px)' }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.4, 0, .1, 1)' });
+    show.shown = true;
+  }
+  play.onclick = () => show.on ? halt() : start();
+  $('playHere').onclick = start;
+  for (const type of ['wheel', 'touchstart', 'pointerdown']) addEventListener(type, e => { if (!play.contains(e.target)) halt(); }, { passive: true, capture: true });
+  addEventListener('keydown', e => {
+    if (!show.on || ['Shift', 'Control', 'Alt', 'Meta'].includes(e.key) || (e.target === play && [' ', 'Enter'].includes(e.key))) return;
+    if (e.key === ' ' && e.target === document.body) e.preventDefault();
+    halt();
+  }, true);
 
   /* ---------- the visitor's name ---------- */
   let engraved = 0;
@@ -404,32 +519,36 @@
     const mode = C.MODES.find(q => q.name === x.mode), asked = t(task, { mode: mode && T.modes[mode.key] || x.mode });
     $('mission').hidden = false; paint($('mission'), digits(t('rule2Now', { m: x.map ? t('missionMap', { text: asked, map: x.map }) : asked, x: n(x.total) })));
   }
-  fetch('../mission.json', { cache: 'no-store', credentials: 'omit' }).then(r => r.ok ? r.json() : null).then(data => { MISSION = data; week(); }).catch(() => { /* the rule stands without this week's example */ });
+  fetch('mission.json', { cache: 'no-store', credentials: 'omit' }).then(r => r.ok ? r.json() : null).then(data => { MISSION = data; week(); }).catch(() => { /* the rule stands without this week's example */ });
   setInterval(() => { if (!document.hidden) week(); }, 30000);
 
   /* ---------- language ---------- */
+  // Every sentence with a figure in it, and what is drawn from the same match.
+  function figures() {
+    const l = n(C.LEVEL), r = count('wonRounds', MATCH.value), m = words(MATCH.minutes, 'minute');
+    const VARS = { whatText: { l }, climbText: { l }, huesTitle: { a: words(Math.round(COST[1]), 'minute'), b: words(Math.round(COST[6] / 60), 'hour') }, huesText: { c: n(C.WEEK_CAP) }, huesNote: { r, m }, easyText: { a: n(C.STAGES[0]) }, easyKey: { r, m }, why2Text: { y: YEAR, d: date(LAST, 'day') }, planHint: { n: n(ROUNDS) } };
+    for (const el of $$('[data-n]')) el.innerHTML = digits(t(el.dataset.n, VARS[el.dataset.n]));
+    way(); week(); hues.lang = ''; hues();
+  }
   function applyLanguage() {
-    T = { ...I18N[lang], ...OWN.en, ...OWN[lang] };
+    T = { ...I18N[lang], ...WORDS.en, ...WORDS[lang] };
     NF = new Intl.NumberFormat(T.locale, { useGrouping: 'always', maximumFractionDigits: 1 }); PR = new Intl.PluralRules(T.locale);
     const f = o => new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', ...o });
     DF = { full: f({ day: 'numeric', month: 'long', year: 'numeric' }), day: f({ day: 'numeric', month: 'long' }), mon: f({ month: 'short' }) };
     root.lang = code(); root.dir = T.dir; document.title = T.title;
-    const l = n(C.LEVEL), r = n(MODE.value), m = n(MODE.minutes);
-    const VARS = { whatText: { l }, climbText: { l }, huesTitle: { a: words(Math.round(COST[1]), 'minute'), b: words(Math.round(COST[6] / 60), 'hour') }, huesText: { c: n(C.WEEK_CAP) }, huesNote: { r, m }, easyText: { a: n(C.STAGES[0]) }, easyKey: { r, m }, why2Text: { y: YEAR, d: date(LAST, 'day') } };
     for (const el of $$('[data-t]')) el.innerHTML = digits(T[el.dataset.t]);
-    for (const el of $$('[data-n]')) el.innerHTML = digits(t(el.dataset.n, VARS[el.dataset.n]));
     for (const el of $$('[data-l]')) el.setAttribute('aria-label', T[el.dataset.l]);
     $('heroSum').textContent = n(C.MEDAL); $('name').placeholder = T.you;
+    $('myLevelOf').innerHTML = digits(t('of', { n: 40 })); $('myXPOf').innerHTML = digits(t('of', { n: n(C.LEVEL) }));
     for (const id of ['gems', 'want']) for (const b of $(id).children) { b.setAttribute('aria-label', medalName(+b.dataset.tier)); b.title = medalName(+b.dataset.tier); }
     $('months').innerHTML = Array.from({ length: 12 }, (_, i) => '<span>' + esc(DF.mon.format(Date.UTC(YEAR, i, 15))) + '</span>').join('');
     $('keys').innerHTML = '<li class="says">' + esc(T.pays) + '</li>' + C.RATES.map((rate, i) => '<li style="--c:var(' + ['--sky', '--s2', '--s3', '--bad-2'][i] + ')"><span class="num">' + times(rate) + '</span></li>').join('');
     $('src2').innerHTML = digits(T.src2).replace('{valve}', link(['Valve', VALVE]));
     $('src3').innerHTML = digits(T.source.replace('{w}', count('weeks', C.MISSION_HISTORY.length))).replace(/\{(\w+)\}/g, (_, k) => link(SOURCES[k]));
-    for (const a of $$('[data-home]')) a.href = '../' + (saved ? '' : '?lang=' + code()) + '#' + a.dataset.home;
     $('langNow').textContent = T.code;
     $('langList').innerHTML = LANGS.map(k => '<li role="option" id="lang-' + k + '" data-lang="' + k + '" aria-selected="' + (k === lang) + '"><b dir="ltr">' + I18N[k].code + '</b><span lang="' + k + '" dir="' + I18N[k].dir + '">' + I18N[k].name + '</span></li>').join('');
     for (const [id, y] of [['left2026', 2026], ['left2027', YEAR], ['whyLeft', YEAR]]) paint($(id), digits(left(y)));
-    nameTheme(); named(); deal(); way(); yours(); week(); climb(); hues(); progress(); wake();
+    nameTheme(); named(); deal(); climb(); figures(); yours(); progress(); show.total = 0; dial(); wake();
   }
   let at = 0;
   function openLang(on) {
@@ -472,9 +591,20 @@
     move.ready.then(() => root.animate({ clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + far + 'px at ' + x + 'px ' + y + 'px)'] }, { duration: 650, easing: 'cubic-bezier(.5, 0, .15, 1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
     move.finished.catch(() => {}).then(() => { shifting = false; root.classList.remove('shifting'); });
   };
-  function consent(v) { write('consent', v); globalThis.LVL_ANALYTICS?.(v); const c = $('cookie'); c.classList.add('bye'); setTimeout(() => { c.hidden = true; c.classList.remove('bye'); }, 300); }
+  // The card waits until the first screen has been seen, and never lies over the show or the questions at the end. Until it is answered, nothing is measured.
+  let answered = !!read('consent'), asked = false, due = false, soon = 0;
+  function card() {
+    if (answered && !asked) return;
+    if (!due && !soon && !show.on && scrollY > innerHeight * .6) soon = setTimeout(() => { due = true; card(); }, 1200);
+    const c = $('cookie'), open = asked || due && !show.on && !near(); if (c.hidden !== open) return;
+    c.hidden = !open; root.style.setProperty('--card', open ? c.offsetHeight + 18 + 'px' : '0px');
+  }
+  function consent(v) {
+    write('consent', v); globalThis.LVL_ANALYTICS?.(v); answered = true; asked = due = false; root.style.setProperty('--card', '0px');
+    const c = $('cookie'); c.classList.add('bye'); setTimeout(() => { c.hidden = true; c.classList.remove('bye'); }, 300);
+  }
   for (const b of $$('[data-consent]')) b.onclick = () => consent(b.dataset.consent);
-  $('cookieAgain').onclick = () => { $('cookie').hidden = false; $('cookie').querySelector('button').focus(); };
+  $('cookieAgain').onclick = () => { asked = true; card(); $('cookie').querySelector('button').focus(); };
 
   /* ---------- start ---------- */
   let across = 0;
@@ -491,15 +621,16 @@
     for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 26; }
     g.putImageData(d, 0, 0); root.style.setProperty('--grain', 'url(' + c.toDataURL() + ')');
   })();
-  applyLanguage(); settle(); scrolled();
+  stop.yours.tier = want;
+  basis(); applyLanguage(); settle(); scrolled();
   function flat() { medal = null; live = flying = false; root.classList.remove('live'); canvas.remove(); $('leads').replaceChildren(); hue = 0; applyLanguage(); }
   const fonts = Promise.all(['400 14px Kufi', '40px LVL', '16px "LVL Text"'].map(f => document.fonts.load(f)));
   Promise.race([fonts, new Promise(r => setTimeout(r, 500))]).catch(() => {}).then(() => {
-    root.classList.remove('wait'); if (!live) return flat();
+    root.classList.remove('wait'); dial(); fonts.catch(() => {}).then(() => { show.total = 0; dial(); }); if (!live) return flat();
     // The page is painted first; the medal is built in the frame after it.
     requestAnimationFrame(() => setTimeout(async () => {
       await fonts.catch(() => {});                                    // its motto, year and back are lettered in the site's own faces
-      try { medal = Metal.create(canvas); } catch (e) { console.error(e); medal = null; }
+      try { medal = await Metal.create(canvas); } catch (e) { console.error(e); medal = null; }
       if (!medal) return flat();
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); flat(); });
       if (scrollY > innerHeight * .5) intro = 1;
@@ -508,9 +639,9 @@
   });
   addEventListener('scroll', scrolled, { passive: true });
   // The address bar of a phone comes and goes with the scroll. Only a new width, or a window with the flying medal, needs a new place.
-  addEventListener('resize', () => { if (flying || innerWidth !== across) settle(); if (medal) fit(); scrolled(); });
+  addEventListener('resize', () => { if (flying || innerWidth !== across) settle(); if (medal) fit(); if (show.on) show.list = plot(); show.total = 0; scrolled(); });
   for (const q of [wide, calm]) q.addEventListener('change', settle);
   document.addEventListener('visibilitychange', wake);
-  addEventListener('pageshow', e => { if (e.persisted && ((read('state')?.prefs?.lang || lang) !== lang || (read('theme') || 'dark') !== root.dataset.theme)) location.reload(); });      // back from the calculator, where they may have changed
-  if (!read('consent')) $('cookie').hidden = false;
+  // Back from the calculator, where the language, the theme or the plan may have changed.
+  addEventListener('pageshow', e => { if (e.persisted && (JSON.stringify(read('state')) !== JSON.stringify(saved) || (read('theme') || 'dark') !== root.dataset.theme)) location.reload(); });
 })();

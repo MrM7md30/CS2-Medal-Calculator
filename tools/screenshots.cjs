@@ -21,15 +21,15 @@ const server = http.createServer((req, res) => {
 
 const SHOTS = [
   // file, language, hash, width, height, scale, what to keep (a selector, or the whole view), the page's folder
-  ['docs/images/overview.jpg', 'en', '', 1440, 900, 2],
-  ['docs/images/arabic.jpg', 'ar', '', 1440, 900, 2],
-  ['docs/images/modes.jpg', 'en', '', 1440, 900, 2, '.dock.modes'],
-  ['docs/images/weekly.jpg', 'en', '#tracker', 1440, 900, 2],
-  ['docs/images/card.jpg', 'en', '#profile', 1440, 900, 2],
-  ['docs/images/mobile.jpg', 'en', '', 390, 844, 3],
-  ['docs/images/medals.jpg', 'en', '', 1440, 900, 2, '', 'medals/'],
-  ['assets/share.jpg', 'en', '', 1200, 630, 1],
-  ['medals/share.jpg', 'en', '', 1200, 630, 1, '', 'medals/']
+  ['docs/images/medals.jpg', 'en', '', 1440, 900, 2],
+  ['medals/share.jpg', 'en', '', 1200, 630, 1],
+  ['docs/images/overview.jpg', 'en', '', 1440, 900, 2, '', 'calculator/'],
+  ['docs/images/arabic.jpg', 'ar', '', 1440, 900, 2, '', 'calculator/'],
+  ['docs/images/modes.jpg', 'en', '', 1440, 900, 2, '.dock.modes', 'calculator/'],
+  ['docs/images/weekly.jpg', 'en', '#tracker', 1440, 900, 2, '', 'calculator/'],
+  ['docs/images/card.jpg', 'en', '#profile', 1440, 900, 2, '', 'calculator/'],
+  ['docs/images/mobile.jpg', 'en', '', 390, 844, 3, '', 'calculator/'],
+  ['assets/share.jpg', 'en', '', 1200, 630, 1, '', 'calculator/']
 ];
 
 (async () => {
@@ -42,7 +42,7 @@ const SHOTS = [
       // No questions or cookie card in the pictures: the visitor has already answered both.
       await context.addInitScript(() => { localStorage.setItem('lvl.panorama.consent', '"min"'); localStorage.setItem('lvl.panorama.welcome', '1'); });
       const page = await context.newPage();
-      await page.goto(base + folder + '?lang=' + lang + '&season=2027&now=' + NOW + hash, { waitUntil: 'networkidle' });
+      await page.goto(base + folder + '?lang=' + lang + '&now=' + NOW + hash, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(1500);
       const target = only ? page.locator(only).first() : page;

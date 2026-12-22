@@ -1,7 +1,7 @@
-/* The inspect stage: the flat medal art becomes a struck piece of metal with thickness,
-   an engraved back and relief that reacts to light. Two fixed lights come from the wordmark:
-   sky from the top left, gold from the bottom right. Plain WebGL2, no library.
-   If anything here fails the page keeps showing the ordinary <img>. */
+/* The inspect stage: the medal stands on a polished floor, turns with the hand, and a hard pull throws it.
+   Two painters draw it. The 2027 medal is the model of medals/medal.js. The 2026 one is struck from the game's flat art: it gets thickness,
+   an engraved back and relief that reacts to light. Its two fixed lights come from the wordmark: sky from the top left, gold from the bottom right.
+   Plain WebGL2, no library. If anything here fails the page keeps showing the ordinary <img>. */
 (function (root) {
   'use strict';
   const TAU = Math.PI * 2;
@@ -179,9 +179,11 @@
     return c;
   }
 
-  /* ---------- stage ---------- */
-  function create(canvas, { still = false, sharp = false } = {}) {
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: 'high-performance' });
+  /* ---------- the painters ---------- */
+  // Struck from the game's flat art: the 2026 medal, and the 2027 one where the model cannot run.
+  function relief(canvas) {
+    // A machine that would have to draw it without its graphics chip shows the ordinary picture instead.
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
     if (!gl) throw new Error('WebGL2 is not available');
     const program = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
@@ -212,30 +214,18 @@
       return t;
     };
     const cache = new Map();
-    function strike(img, { key, tier, year }) {
+    async function strike({ key, tier, year, color }, art) {
       if (!cache.has(key)) {
-        const front = squareArt(img, year === 2026 ? 58 : 64, year === 2026), back = reverse(front, year);
+        const img = await art(), front = squareArt(img, year === 2026 ? 58 : 64, year === 2026), back = reverse(front, year);
         cache.set(key, {
+          tint: color.match(/\w\w/g).map(h => parseInt(h, 16) / 255),
           front: texture(front), frontMap: texture(null, reliefMap(front, starTest(tier), 1, front.width > 768 ? 2 : 1)),
           back: texture(back), backMap: texture(null, reliefMap(back, null, 1.5))
         });
       }
       return cache.get(key);
     }
-
-    let now = null, next = null, tint = [1, 1, 1], nextTint = null;
-    let yaw = 0, spin = 0, rest = 0, pitch = 0, tip = 0, swapAt = null, fling = null;
-    let hover = [0, 0], aim = [0, 0], drag = null, clock = 0, sweep = -1, sweepWait = 1.4, raf = 0, last = 0, on = false;
-
-    // Large screens draw at no less than two pixels per page pixel. A machine that cannot keep up falls back to the screen's own.
-    let extra = sharp, late = 0;
-    function size() {
-      const r = canvas.getBoundingClientRect(), own = root.devicePixelRatio || 1, d = extra ? Math.min(3, Math.max(2, own)) : Math.min(2, own);
-      const w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      gl.viewport(0, 0, w, h);
-    }
-    function pass(R, lift, mirror) {
+    function pass(piece, R, lift, mirror) {
       const M = new Float32Array(R); M[13] = lift;
       if (mirror) { for (const i of [1, 5, 9]) M[i] = -M[i]; M[13] = 2 * VIEW.floor - lift; }
       gl.uniformMatrix4fv(U.uModel, false, M);
@@ -243,29 +233,84 @@
       const facing = R[10] > 0;
       const bind = (a, b) => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, a); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, b); };
       // Parallel layers, so painting far to near is exact at every angle.
-      bind(now.front, now.frontMap); gl.uniform1i(U.uPart, 0);
+      bind(piece.front, piece.frontMap); gl.uniform1i(U.uPart, 0);
       for (let i = 0; i < LAYERS; i++) {
         gl.uniform1f(U.uZ, (facing ? 1 : -1) * THICK * (i / LAYERS - .5)); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       }
-      if (facing) gl.uniform1i(U.uPart, 1); else { bind(now.back, now.backMap); gl.uniform1i(U.uPart, 2); }
+      if (facing) gl.uniform1i(U.uPart, 1); else { bind(piece.back, piece.backMap); gl.uniform1i(U.uPart, 2); }
       gl.uniform1f(U.uZ, (facing ? 1 : -1) * THICK / 2); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    return {
+      strike, most: 3,
+      paint(piece, { yaw, pitch, roll, lift, hover, sweep, pulse, glow }) {
+        gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        const R = rotation(yaw, pitch, roll), key = unit([hover[0] * .9 - .18, hover[1] * .8 + .5, .95]);
+        gl.uniform3fv(U.uKey, local(R, key));
+        gl.uniform3fv(U.uSky, local(R, unit([-.86, .62, .34])));
+        gl.uniform3fv(U.uGold, local(R, unit([.88, -.56, .3])));
+        gl.uniform3fv(U.uEye, local(R, [0, 0, 1])); gl.uniform3fv(U.uTier, piece.tint);
+        gl.uniform1f(U.uSweep, sweep); gl.uniform1f(U.uPulse, pulse + glow * 3);
+        pass(piece, R, lift, .34); pass(piece, R, lift, 0);
+      }
+    };
+  }
+  // The 2027 medal is the model of the Service Medal page, here on the same floor.
+  async function model(canvas) {
+    const Metal = root.LvlMedal, medal = await Metal.create(canvas);
+    if (!medal) throw new Error('no graphics chip');
+    const P = Metal.PARTS, TALL = VIEW.t - VIEW.b, pieces = new Map(); let engraved = '';
+    const whole = { move: Array.from({ length: P }, () => [0, 0, 0, 0]), fly: new Float32Array(P), show: new Float32Array(P).fill(1), heat: new Float32Array(P) };
+    return {
+      strike({ key, color, lines }) {
+        if (engraved !== lines.join('\n')) { engraved = lines.join('\n'); medal.engrave(lines); }
+        if (!pieces.has(key)) pieces.set(key, { color: Metal.linear(color) });
+        return pieces.get(key);
+      },
+      most: 2,
+      paint(piece, { yaw, pitch, roll, lift, hover, sweep, pulse, glow }) {
+        // Now and then the light swings past, as the band of light does on a struck medal.
+        const swing = Math.sin(TAU * Math.max(0, Math.min(1, (sweep + .4) / 1.75)));
+        medal.draw({ ...whole, x: -VIEW.l / (VIEW.r - VIEW.l), y: (VIEW.t - lift) / TALL, size: 2 / TALL, floor: (VIEW.floor - lift) * Metal.HIGH / 2, yaw, pitch, roll, light: [hover[0] + swing * .7, hover[1]], color: piece.color, glow: glow + pulse * .06 });
+      }
+    };
+  }
+
+  /* ---------- the stage ---------- */
+  // `lost` is told when nothing can be drawn any more, so the page can go back to its picture.
+  function create(host, { still = false, sharp = false, lost = () => {} } = {}) {
+    // Each painter has a canvas of its own, made when the first medal needs it.
+    const kinds = { model, relief }, made = {};
+    const painter = kind => made[kind] ||= (async () => {
+      const canvas = document.createElement('canvas'); canvas.hidden = true; host.append(canvas);
+      try {
+        const p = { canvas, quality: 1, ...await kinds[kind](canvas) };
+        p.keepUp = root.LvlMedal ? root.LvlMedal.pacer(q => { p.quality = q; }, lost) : () => {};
+        canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost(); });
+        return p;
+      } catch (e) { canvas.remove(); throw e; }
+    })();
+
+    let now = null, next = null, asked = 0;                               // a piece and the painter that draws it
+    let yaw = 0, spin = 0, rest = 0, pitch = 0, tip = 0, swapAt = null, fling = null;
+    let hover = [0, 0], aim = [0, 0], drag = null, clock = 0, sweep = -.4, sweepWait = 1.4, glow = 0, raf = 0, last = 0, busy = false, on = false;
+
+    // Large screens draw at no less than two pixels per page pixel.
+    function size({ canvas, quality, most }) {
+      const r = host.getBoundingClientRect(), own = root.devicePixelRatio || 1, d = Math.min(sharp ? most : 2, Math.max(sharp ? 2 : 1, own)) * quality;
+      const w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     }
     function draw() {
       if (!now) return;
-      size(); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       const idle = still ? 0 : 1;
-      const R = rotation(yaw + hover[0] * .3 + Math.sin(clock * .55) * .13 * idle, pitch + hover[1] * -.2 + Math.sin(clock * .8) * .025 * idle, Math.sin(clock * .42) * .008 * idle);
-      const lift = Math.sin(clock * 1.15) * .03 * idle;
-      const key = unit([hover[0] * .9 - .18, hover[1] * .8 + .5, .95]);
-      gl.uniform3fv(U.uKey, local(R, key));
-      gl.uniform3fv(U.uSky, local(R, unit([-.86, .62, .34])));
-      gl.uniform3fv(U.uGold, local(R, unit([.88, -.56, .3])));
-      gl.uniform3fv(U.uEye, local(R, [0, 0, 1])); gl.uniform3fv(U.uTier, tint);
-      gl.uniform1f(U.uSweep, sweep); gl.uniform1f(U.uPulse, .5 + .5 * Math.sin(clock * 1.7) * idle);
-      pass(R, lift, .34); pass(R, lift, 0);
+      size(now.by);
+      now.by.paint(now.piece, {
+        yaw: yaw + hover[0] * .3 + Math.sin(clock * .55) * .13 * idle, pitch: pitch + hover[1] * -.2 + Math.sin(clock * .8) * .025 * idle, roll: Math.sin(clock * .42) * .008 * idle,
+        lift: Math.sin(clock * 1.15) * .03 * idle, hover, sweep, pulse: .5 + .5 * Math.sin(clock * 1.7) * idle, glow
+      });
     }
     function step(dt) {
-      clock += dt;
+      clock += dt; glow = glow < .004 ? 0 : glow * Math.exp(-dt * 2.3);
       hover[0] += (aim[0] - hover[0]) * Math.min(1, dt * 6); hover[1] += (aim[1] - hover[1]) * Math.min(1, dt * 6);
       if (!drag) {
         // Substeps keep the spring stable after a dropped frame.
@@ -280,17 +325,20 @@
           if (fling.t === fling.time) { fling = null; spin = 0; if (next) { rest += TAU; swapAt = rest - Math.PI; } }
         }
       }
-      // A new medal takes the old one's place while its back is turned.
-      if (next && (fling ? Math.cos(yaw) < -.75 : yaw >= swapAt)) swap();
+      // A new medal takes the old one's place while its back is turned, and its star lights up.
+      if (next && (fling ? Math.cos(yaw) < -.75 : yaw >= swapAt)) { put(next); glow = .5; }
       sweepWait -= dt;
       if (sweepWait < 0) { sweep += dt * .62; if (sweep > 1.35) { sweep = -.4; sweepWait = 5.5; } }
     }
-    const swap = () => { now = next; tint = nextTint; next = null; };
+    function put(item) { now = item; next = null; for (const c of host.children) c.hidden = c !== item.by.canvas; }
     function loop(ts) {
       raf = on ? requestAnimationFrame(loop) : 0;
-      const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts;
-      if (extra && (late = Math.max(0, late + (dt > .024 ? 1 : -1))) > 45) extra = false;
-      step(dt); draw();
+      const was = busy; busy = !!(drag || fling || next || glow || sweep > -.4 || Math.abs(spin) > .2 || Math.abs(aim[0] - hover[0]) + Math.abs(aim[1] - hover[1]) > .02);
+      // At rest it moves so slowly that thirty pictures a second show all of it, and the machine stays cool.
+      if (last && !busy && ts - last < 28) return;
+      const gap = (ts - (last || ts)) / 1000; last = ts;
+      if (now && gap && busy && was) now.by.keepUp(gap);
+      step(Math.min(.05, gap)); draw();
     }
     function run(state) {
       on = state && !still && !document.hidden;
@@ -311,15 +359,14 @@
       const far = rest + way * PAST - yaw;
       fling = { from: yaw, way: far, t: 0, time: 3 * far / v };     // the cubic leaves at exactly the speed of the hand
     }
-    const point = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2]; };
-    canvas.addEventListener('pointerdown', e => {
+    host.addEventListener('pointerdown', e => {
       if (e.button) return;
       drag = { x: e.clientX, y: e.clientY, trail: [[e.timeStamp, yaw]] }; spin = 0; tip = 0; fling = null; aim = [0, 0];
-      canvas.setPointerCapture(e.pointerId); canvas.classList.add('held');
+      host.setPointerCapture(e.pointerId); host.classList.add('held');
     });
-    canvas.addEventListener('pointermove', e => {
+    host.addEventListener('pointermove', e => {
       if (!drag) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, k = TAU / canvas.clientWidth * .62;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, k = TAU / host.clientWidth * .62;
       yaw += dx * k; pitch = Math.max(-.7, Math.min(.7, pitch + dy * k * .5));
       drag.x = e.clientX; drag.y = e.clientY; drag.trail.push([e.timeStamp, yaw]);
       while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][0] > 90) drag.trail.shift();
@@ -330,30 +377,32 @@
       // The speed of the last moment only: a hand that stopped before letting go throws nothing.
       const [t0, a0] = drag.trail[0], [t1, a1] = drag.trail.at(-1);
       const v = e.type === 'pointerup' && e.timeStamp - t1 < 110 && t1 > t0 ? (a1 - a0) / Math.max(.012, (t1 - t0) / 1000) : 0;
-      drag = null; canvas.classList.remove('held');
-      if (next) { swap(); }
+      drag = null; host.classList.remove('held');
+      if (next) put(next);
       if (!still && on && Math.abs(v) >= THROW) return toss(v);
       spin = v; rest = Math.round((yaw + spin * .16) / TAU) * TAU;
       if (still) { yaw = rest; pitch = 0; spin = tip = 0; draw(); }
     };
-    canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
+    host.addEventListener('pointerup', release); host.addEventListener('pointercancel', release);
 
     return {
-      show(img, info) {
-        const piece = strike(img, info), rgb = info.color.match(/\w\w/g).map(h => parseInt(h, 16) / 255);
-        if (!now || still || !on) { now = piece; tint = rgb; next = null; draw(); return; }
-        if (piece === now && !next) return;
-        next = piece; nextTint = rgb;
+      // `info`: key, tier, year, color, solid (there is a model of it) and the lines on its back. `art` fetches its picture, which only the relief needs.
+      async show(info, art) {
+        const turn = ++asked;
+        const by = info.solid && await painter('model').catch(e => { console.info('No 3D model here:', e.message); }) || await painter('relief');
+        const piece = await by.strike(info, art);
+        if (turn !== asked) return;
+        if (!now || still || !on) { put({ by, piece }); return draw(); }
+        if (piece === now.piece && !next) return;
+        next = { by, piece };
         if (!fling) { rest = (Math.round(yaw / TAU) + 1) * TAU; swapAt = rest - Math.PI; spin = Math.max(spin, 5); }
         sweepWait = 1; sweep = -.4;
       },
       turn() { if (fling) return; rest += TAU; spin = Math.max(spin, 4); if (still) { yaw = Math.abs(yaw % TAU) > 1 ? 0 : Math.PI; rest = 0; } if (!on) draw(); },
       light(x, y) { if (!drag) aim = [x, y]; },
       run(state) { wanted = state; run(state); },
-      pose(y, p = 0, time = 0) { yaw = rest = y; pitch = p; clock = time; spin = 0; fling = null; draw(); },
-      get state() { return { yaw, rest, spinning: !!fling }; },
-      draw, view: VIEW
+      draw
     };
   }
-  root.LvlStage = { create, VIEW };
+  root.LvlStage = { create };
 })(globalThis);

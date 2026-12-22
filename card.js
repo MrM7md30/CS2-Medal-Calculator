@@ -66,7 +66,7 @@
     const facts = [
       [d.level[0], [[String(d.level[1]), figure(big), WHITE, 7], ['/ 40', number(big * .56), MUTED]]],
       [d.date[0], d.date[1] ? [[d.date[1].day, figure(big), WHITE, 11], [d.date[1].month, words(800, big * .62), WHITE, 11], [d.date[1].year, figure(big * .6), MUTED]] : [[d.date[2], words(800, big * .56), BAD]]],
-      [d.daily[0], d.daily[1].flatMap(([f, u]) => [[f, figure(big), WHITE, 9], [u, small, TEXT, 14]])]
+      d.ready ? ['', [[d.ready, words(800, big * .56), GOLD]]] : [d.daily[0], d.daily[1].flatMap(([f, u]) => [[f, figure(big), WHITE, 9], [u, small, TEXT, 14]])]
     ];
     if (wide) {
       // Three columns take the room their own text needs, and share what is left.
