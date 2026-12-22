@@ -37,8 +37,8 @@ const SHOTS = [
   try {
     for (const [file, lang, hash, width, height, scale, only] of SHOTS) {
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, locale: 'en-US', reducedMotion: 'reduce' });
-      // No cookie card in the pictures: the visitor has already chosen.
-      await context.addInitScript(() => localStorage.setItem('lvl.panorama.consent', '"min"'));
+      // No questions or cookie card in the pictures: the visitor has already answered both.
+      await context.addInitScript(() => { localStorage.setItem('lvl.panorama.consent', '"min"'); localStorage.setItem('lvl.panorama.welcome', '1'); });
       const page = await context.newPage();
       await page.goto(base + '?lang=' + lang + '&season=2027&now=' + NOW + hash, { waitUntil: 'networkidle' });
       await page.evaluate(() => document.fonts.ready);

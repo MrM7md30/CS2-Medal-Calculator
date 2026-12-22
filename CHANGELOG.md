@@ -1,5 +1,13 @@
 # LVL CS2 release notes
 
+## 3.1.0 · 2026-12-21
+
+- **Two questions first:** the first visit asks for your level and XP, so the plan fits you from the start. Language, season and theme can be changed while it is open, and it can be skipped.
+- **Three-step guide:** a short tour of the medals, the answer and the tracker. It shows once, and **How it works** in the footer opens it again.
+- **Light theme:** an off-white look with its own button. It opens from the button as a growing circle, and a light theme picked on the old site carries over.
+- **Support the project:** the coffee button is back, with links to star the project, Steam guides and sharing.
+- **Phones:** the settings sit right under the answer, buttons and sliders are larger, the mode table no longer runs its figures together, month names no longer overlap, and iPhones no longer zoom in when you pick a date.
+
 ## 3.0.0 · 2026-12-21
 
 A new design for the whole site. The previous version stays in the `archive/classic-v2.4.3` branch.
