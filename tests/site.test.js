@@ -89,7 +89,8 @@ test('every file the pages ask for is in the site', () => {
 
 test('the security policy holds: no inline script but the structured data', () => {
   const policy = page => page.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)[1];
-  assert.match(policy(calculator), /^default-src 'self'; script-src 'self' https:\/\/www\.googletagmanager\.com\/gtag\/js;/);
+  assert.ok(policy(calculator).includes("default-src 'self'; script-src 'self' https://www.googletagmanager.com/gtag/js https://static.cloudflareinsights.com/beacon.min.js;"));
+  assert.ok(policy(calculator).includes("connect-src 'self' https://www.google.com/g/collect"));
   assert.equal(policy(home), policy(calculator));
   for (const [, page] of PAGES) {
     for (const m of page.matchAll(/<script\b([^>]*)>([^]*?)<\/script[^>]*>/gi)) {
