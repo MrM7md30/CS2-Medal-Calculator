@@ -16,20 +16,23 @@ let html = text('calculator/index.html').replace(/\?v=[\d.]+(?=")/g, '')
   .replace(/"\.\.\/(?=\w)/g, '"')
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
   .replace(/<!-- Scripts come [^>]*-->\n/, '')
-  .replace('<script src="analytics.js"></script>\n', '');
+  .replace(/<link rel="preload"[^>]*>\n/g, '')
+  .replace(/<source type="image\/avif"[^>]*>/g, '')                          // the copy carries the WebP pictures only
+  .replace('<script defer src="analytics.js"></script>\n', '');
 html = html.replace('<link rel="stylesheet" href="style.css">', () => '<style>\n' + banner('CSS · style.css') + css + '</style>');
-html = html.replace('<script src="engine/season.js"></script>', m => '<script>\n' + banner('MEDAL ART · assets/*.webp, inlined') + 'globalThis.LVL_ASSETS = ' + JSON.stringify(Object.fromEntries(medals.map(p => [p, uri(p)]))) + ';</script>\n' + m);
-// Each page script sits on a line of its own as <script src="…"></script>; that line takes the file itself.
-const open = '<script src="', shut = '"></script>';
-html = html.split('\n').map(line => {
-  const tag = line.trim();
-  if (!tag.startsWith(open) || !tag.endsWith(shut)) return line;
-  const p = tag.slice(open.length, -shut.length), js = text(p);
+// Each page script sits on a line of its own; that line takes the file itself. A script inside the page cannot wait
+// for the page as the deferred files do, so those go to its end, in their order.
+const art = '<script>\n' + banner('MEDAL ART · assets/*.webp, inlined') + 'globalThis.LVL_ASSETS = ' + JSON.stringify(Object.fromEntries(medals.map(p => [p, uri(p)]))) + ';</script>';
+const inline = p => {
+  const js = text(p);
   if (/<\/script/i.test(js)) throw new Error(p + ' contains a closing script tag');
   return '<script>\n' + banner('JS · ' + p) + js + '</script>';
-}).join('\n');
+};
+const late = [art];
+html = html.replace(/^<script( defer)?[^>]* src="([^"]+)"><\/script>\n/gm, (_, defer, p) => { if (!defer) return inline(p) + '\n'; late.push(inline(p)); return ''; });
+html = html.replace(/<\/body>(?![^]*<\/body>)/, () => late.join('\n') + '\n</body>');
 html = html.replace(/(src|href)="(assets\/[^"]+)"/g, (_, a, p) => a + '="' + uri(p) + '"');
-const left = html.match(/(?:src|href)="(?:assets|engine|medals|\.\.)\/[^"]*"|(?:src|href)="[\w-]+\.(?:js|css)"|url\(assets[^)]*\)|Content-Security-Policy|analytics\.js/g);
+const left = html.match(/(?:src|href)="(?:assets|engine|medals|\.\.)\/[^"]*"|(?:src|href)="[\w-]+\.(?:js|css)"|url\(assets[^)]*\)|Content-Security-Policy/g);
 if (left) throw new Error('Not inlined: ' + left.join(', '));
 const out = at('LVL-CS2-preview.html');
 fs.writeFileSync(out, html);

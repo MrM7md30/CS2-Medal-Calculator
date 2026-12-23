@@ -19,7 +19,8 @@
   const LOGO_W = 201;
 
   async function draw(canvas, d) {
-    await Promise.all(['40px LVL', '40px "LVL Text"', '900 40px Kufi', '600 40px Kufi'].map(f => document.fonts.load(f, 'ب A1'))).catch(() => {});
+    const says = 'lvlcs2.com / 40 ' + JSON.stringify([d.name, d.medal, d.medal.toLocaleUpperCase(d.lang), d.level, d.date, d.ready, d.daily]);        // only the letters it needs
+    await Promise.all(['40px LVL', '40px "LVL Text"', ...(d.head.includes('Kufi') ? ['900 40px Kufi', '600 40px Kufi'] : [])].map(f => document.fonts.load(f, says))).catch(() => {});
     const [W, H] = SIZES[d.format], L = PLANS[d.format], S = d.scale || 1, g = canvas.getContext('2d'), wide = d.format === 'banner';
     canvas.width = Math.round(W * S); canvas.height = Math.round(H * S); canvas.lang = d.lang;
     g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.textBaseline = 'alphabetic';

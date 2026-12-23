@@ -295,8 +295,11 @@
     let hover = [0, 0], aim = [0, 0], drag = null, clock = 0, sweep = -.4, sweepWait = 1.4, glow = 0, raf = 0, last = 0, busy = false, on = false;
 
     // Large screens draw at no less than two pixels per page pixel.
+    // The room it has is read once and again when it changes, not in every picture.
+    let room = null;
+    new ResizeObserver(() => { room = null; draw(); }).observe(host);
     function size({ canvas, quality, most }) {
-      const r = host.getBoundingClientRect(), own = root.devicePixelRatio || 1, d = Math.min(sharp ? most : 2, Math.max(sharp ? 2 : 1, own)) * quality;
+      const r = room ||= host.getBoundingClientRect(), own = root.devicePixelRatio || 1, d = Math.min(sharp ? most : 2, Math.max(sharp ? 2 : 1, own)) * quality;
       const w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d));
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     }

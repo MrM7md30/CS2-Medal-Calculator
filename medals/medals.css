@@ -30,13 +30,13 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 /* ---------- the medal and its light ---------- */
 .forge { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: calc(100vh / var(--z)); pointer-events: none; }
 .slot { position: relative; touch-action: pan-y; }
-.slot > img { width: 100%; height: 100%; object-fit: contain; }
-.slot[data-flat] > img { object-fit: cover; }                       /* the picture is wider than its medal */
-.wait .slot > img, .live .slot > img { display: none; }             /* the drawn medal takes this place, so the picture is never fetched */
+.slot img { width: 100%; height: 100%; object-fit: contain; }
+.slot[data-flat] img { object-fit: cover; }                       /* the picture is wider than its medal */
+.wait .slot img, .live .slot img { display: none; }             /* the drawn medal takes this place, so the picture is never fetched */
 .live .slot { cursor: grab; }
 .live .slot.held { cursor: grabbing; }
-.docked .slot > .forge { position: absolute; left: -20%; top: -14%; width: 140%; height: 128%; }
-.live.docked .slot[data-flat] > img { display: block; }
+.docked .slot > :is(.forge, .still) { position: absolute; z-index: 1; pointer-events: none; }      /* medals.js gives it its size and place */
+.live.docked .slot[data-flat] img { display: block; }
 .live.docked .slot[data-flat] { cursor: auto; }
 .leads { position: fixed; z-index: 2; left: 0; top: 0; width: 100%; height: calc(100vh / var(--z)); overflow: visible; pointer-events: none; }
 .leads path { fill: none; stroke: rgb(var(--lift) / .5); stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -51,6 +51,7 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 /* ---------- the way through the page ---------- */
 .way { position: absolute; inset-inline: 0; bottom: -1px; height: 2px; background: var(--sky); transform: scaleX(0); transform-origin: left; }
 [dir=rtl] .way { transform-origin: right; }
+@supports (animation-timeline: scroll()) { .way { animation: way 1ms linear both; animation-timeline: scroll(root); } @keyframes way { to { transform: none; } } }
 .index { position: fixed; z-index: 30; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); display: grid; gap: 2px; }
 .index a { position: relative; display: flex; align-items: center; justify-content: flex-end; height: 30px; padding-inline: 34px 4px; color: var(--white); font: 700 13px/1 var(--body); text-decoration: none; }
 .index a::after { content: ""; position: absolute; inset-inline-end: 4px; width: 7px; height: 20px; border-radius: 1px; background: rgb(var(--lift) / .22); transform: skewX(var(--lean)); transition: background .25s, height .3s var(--out); }
@@ -181,8 +182,8 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 /* ---------- a design a year ---------- */
 .years { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; gap: calc(var(--vw) * 3); min-height: calc(var(--stage) * .96); padding-block: 90px; }
 .years figure { margin: 0; text-align: center; }
-.years :is(figure > img, .slot) { width: 100%; height: min(calc(var(--vh) * 46), calc(var(--vw) * 27)); object-fit: cover; }
-.years figure > img { transform: scale(.97); }
+.years :is(figure > picture img, .slot) { width: 100%; height: min(calc(var(--vh) * 46), calc(var(--vw) * 27)); object-fit: cover; }
+.years figure > picture img { transform: scale(.97); }
 .years figcaption { display: grid; gap: 6px; margin-top: 20px; }
 .years figcaption b { font: 400 clamp(50px, calc(var(--vw) * 6), 96px)/1 var(--fig); color: var(--white); }
 .years figcaption span { color: var(--gold); font-size: 15.5px; font-weight: 700; }
@@ -357,7 +358,7 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 @media (max-width: 940px) {
   .tale { --bar-h: 62px; --base: min(calc(var(--vw) * 100), 620px); --h2: clamp(26px, calc(var(--vw) * 7.6), 42px); }
   .index { display: none; }
-  .play { inset-inline-end: 10px; bottom: calc(var(--bar-h) + 9px + var(--card, 0px) + env(safe-area-inset-bottom)); width: 44px; height: 44px; }
+  .play { z-index: 41; inset: calc((var(--top) - 42px) / 2) auto auto; inset-inline-start: 182px; width: 42px; height: 42px; }      /* in the header, beside the name of the site */
   .hero [href="#what"] { display: none; }
   #playHere { display: inline-flex; }
   .tale .hero { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0; min-height: 0; padding-block: 18px 30px; }
@@ -385,7 +386,7 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
   .climb .lvl span { display: none; }
   .climb .grade { align-self: end; align-content: end; justify-content: flex-end; text-align: end; margin: 0 0 12px; gap: 0 12px; }
   .grade b { flex-basis: 100%; }                                      /* always two lines, so a longer rank moves nothing */
-  .steps40 { height: 24px; margin-inline-end: 54px; }                  /* the play button stands at the end of this row, and of the day below */
+  .steps40 { height: 24px; }
   .claim { min-height: 0; padding-block: 50px 60px; }
   .claim .slot { order: -1; height: calc(var(--base) * .84); }
   .deal { gap: 12px 26px; margin-top: 24px; }
@@ -396,19 +397,18 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
   .hues .copy { grid-template-columns: minmax(0, 1fr); }
   .hues .copy p, .hues .hold > .quiet { display: none; }
   .hues .slot { max-height: none; min-height: 0; }
-  .times { top: 40%; font-size: min(calc(var(--vw) * 74), calc(var(--vh) * 46)); }
-  .cost { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; justify-self: stretch; gap: 0 14px; text-align: start; }
+  .times { display: none; }                                           /* the medal would cover all but its corners */
+  .cost { display: grid; grid-template-columns: minmax(138px, 1fr) auto; align-items: end; justify-self: stretch; gap: 0 14px; text-align: start; }
   .which { margin: 0; grid-row: 1 / 3; align-self: center; }
   .cost .fig { justify-self: end; flex-wrap: nowrap; font-size: 42px; }
-  .unit { justify-self: end; text-align: end; margin-top: 2px; font-size: 13.5px; line-height: 1.4; }
+  .unit { justify-self: end; text-align: end; text-wrap: balance; margin-top: 2px; font-size: 13.5px; line-height: 1.4; }
   .hues .gems { margin-block: 10px; gap: 2px; justify-content: space-between; }
-  .clock { padding-inline-end: calc(6% + 50px); }
   .gems button { flex: 1; width: auto; }
   .gems svg { width: 28px; height: 27px; }
   .years { min-height: 0; padding-block: 60px; grid-template-columns: 1fr 1fr; gap: 46px 10px; }
   .years .copy { order: -1; grid-column: 1 / -1; text-align: start; }
   .years .copy p { margin-inline: 0; }
-  .years :is(figure > img, .slot) { height: calc(var(--base) * .4); }
+  .years :is(figure > picture img, .slot) { height: calc(var(--base) * .4); }
   .years figcaption { margin-top: calc(14px + var(--base) * .05); }
   .years figcaption b { font-size: 46px; }
   .kinds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px 26px; padding-block: 10px 40px; }
@@ -438,6 +438,7 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
   .plan .slot { height: calc(var(--base) * .86); }
   .tale .legal { padding-bottom: 24px; }
 }
+@media (max-width: 720px) { .play { inset-inline-start: 130px; } }
 @media (max-width: 760px) {
   .kinds { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .kinds article { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: 16px; padding-top: 20px; }
@@ -468,6 +469,13 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
   .rules li > * { grid-column: 2; }
   .plan .field { width: 100%; }
   .plan .btn { width: calc(100% - 12px); }
+}
+@media (max-width: 420px) {                                              /* two columns less on the board and a smaller card leave the name its room */
+  .player { grid-template-columns: 26px 34px minmax(0, 1fr) repeat(2, 24px); }
+  .player > i:nth-last-child(2) { display: none; }
+  .pcard { grid-template-columns: 62px minmax(0, 1fr) 84px; gap: 12px; }
+  .pcard .face { width: 62px; height: 62px; font-size: 28px; }
+  .pcard .slot { height: 90px; }
 }
 /* a phone on its side: the pinned scenes stand beside the medal instead of under it */
 @media (max-width: 940px) and (max-height: 560px) {

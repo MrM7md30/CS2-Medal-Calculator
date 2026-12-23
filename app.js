@@ -17,8 +17,8 @@
   // This week's mission, and the one after it under `next`: the engine hides a mission outside its own week, so the page
   // changes over at the reset by itself. The copy here shows at once; mission.json, next to the page, replaces it.
   let MISSION = {
-    week: '2026-12-16', mode: 'Competitive', map: 'Cache', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400],
-    next: { week: '2026-12-23', mode: 'Competitive', map: 'Office', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400] }
+    week: '2026-12-23', mode: 'Competitive', map: 'Office', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400],
+    next: { week: '2026-12-30', mode: 'Deathmatch', objective: 'dmPoints', goals: [20, 30, 40], payouts: [250, 150, 150] }
   };
   // Where the figures come from; each page was read again on 20 December 2026.
   const SOURCES = {
@@ -35,8 +35,8 @@
   // What the mission asks for: its sentence, and the word that counts its goals.
   const OBJECTIVES = { roundWins: ['missionRounds', 'goalRounds'], matchWins: ['missionWins', 'matches'], dmPoints: ['missionKills', 'goalKills'] };
 
-  /* ---------- time (?now=2027-03-01T20:00 previews another moment) ---------- */
-  const shift = Date.parse(query.get('now') || '') - Date.now() || 0;
+  /* ---------- time (?now=2027-03-01T20:00 previews another moment, but not on the live site, where a link could show a visitor a wrong day) ---------- */
+  const shift = location.hostname === 'lvlcs2.com' ? 0 : Date.parse(query.get('now') || '') - Date.now() || 0;
   const now = () => Date.now() + shift;
   const num = iso => Date.parse(iso + 'T00:00:00Z') / DAY;
   const iso = d => new Date(d * DAY).toISOString().slice(0, 10);
@@ -96,21 +96,11 @@
     }
     return out;
   }
-  // A first visit takes the language chosen on the earlier site, then the browser's language, and English otherwise.
-  function firstLang() {
-    let before = null;
-    try { before = localStorage.getItem('medal.2026.lang'); } catch { /* storage blocked */ }
-    for (const tag of [before || '', ...(navigator.languages || [navigator.language || ''])]) {
-      const k = String(tag).toLowerCase().split('-')[0];
-      if (LANGS.includes(k)) return k;
-    }
-    return 'en';
-  }
   // Addresses write Brazilian Portuguese as pt-BR, as the search engines know it.
   const langOf = v => v === 'pt-BR' || v === 'pt-br' ? 'pt' : v;
   function cleanPrefs(raw) {
     const r = isObject(raw) ? raw : {};
-    return { lang: LANGS.find(k => k === r.lang) || firstLang(), season: Seasons.years.find(y => y === r.season) || 2027, nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false) };
+    return { lang: LANGS.find(k => k === r.lang) || globalThis.LVL_LANG, season: Seasons.years.find(y => y === r.season) || 2027, nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false) };
   }
   const cleanState = raw => ({ prefs: cleanPrefs(raw.prefs), plans: Object.fromEntries(Seasons.years.map(y => [y, cleanPlan(isObject(raw.plans) ? raw.plans[y] : null, y)])), log: cleanLog(raw.log) });
   // Before version 3 the page kept separate keys. They are read once and left as they are: the older pages still use them.
@@ -127,18 +117,24 @@
   }
   const saved = store.get('state'), before = isObject(saved) && saved.schemaVersion ? saved : legacy();
   let { prefs, plans, log } = cleanState(before);
+  const known = Object.keys(before.plans || {}).length > 0 || Array.isArray(before.log), lastSeason = prefs.season;         // known: the visitor has a plan here already
   // The address may only pick from the known languages and seasons, so what is kept is always one of ours.
   const askedLang = LANGS.find(k => k === langOf(query.get('lang'))), askedYear = Seasons.years.find(y => y === +query.get('season'));
   if (askedLang) prefs.lang = askedLang;
   if (askedYear) prefs.season = askedYear;
-  // A shared link carries one plan in its address. It is read once and saved, then taken out of the address,
-  // so a reload keeps whatever the player changes afterwards.
+  // A shared link carries one plan in its address. It is read once, then taken out of the address.
+  // For someone who has a plan here it is a visit: their own plan stays saved, and is back with a reload, another tab or one press,
+  // until they change something in the shared one. The Service Medal page leaves a note when the plan it sends along is the visitor's own.
   // Links made before version 3.2 may still carry btw, the minutes between matches. It is taken out unread.
   const LINK = ['lead', 'have', 'want', 'lvl', 'xp', 'end', 'daily', 'mode', 'avg', 'len', 'q', 'mis', 'btw', 'from', 'rounds'];
   const shared = query.has('want');
+  let guest = null;
+  const inputs = p => JSON.stringify([p.lead, p.quad, p.mode, p.mission, p.rounds, p.tune, p.start, p.end, p.current, p.target, p.level, p.xp, p.minutes]);
+  const visiting = () => !!guest && inputs(plans[guest.year]) === guest.inputs;
+  function goHome() { plans[guest.year] = guest.mine; prefs.season = lastSeason; guest = null; }
   (function fromLink() {
     if (!query.has('want')) return;
-    const p = plans[prefs.season], given = (k, lo, hi) => { const v = Number(query.get(k)); return query.get(k) !== null && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined; };
+    const p = plans[prefs.season], mine = known && store.get('own') !== location.search && clone(p), given = (k, lo, hi) => { const v = Number(query.get(k)); return query.get(k) !== null && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined; };
     const set = (k, v) => { if (v !== undefined) p[k] = v; }, on = k => query.has(k) ? query.get(k) === '1' : undefined;
     set('lead', ['goal', 'time'].find(v => v === query.get('lead'))); set('current', given('have', 0, 5)); set('target', given('want', 1, 6));
     set('level', given('lvl', 1, 40)); set('xp', given('xp', 0, 4999)); set('minutes', given('daily', 10, 1080));
@@ -153,6 +149,8 @@
       p.mode = m.key; p.tune = { ...p.tune }; if (Object.keys(own).length) p.tune[m.key] = own; else delete p.tune[m.key];
     }
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
+    if (mine && inputs(mine) !== inputs(p)) guest = { year: prefs.season, mine, inputs: inputs(p) };
+    store.set('own', 0);
     for (const k of LINK) query.delete(k);
     history.replaceState(null, '', location.pathname + (query.toString() ? '?' + query : '') + location.hash);
   })();
@@ -163,9 +161,8 @@
   let tab = named();
   let solved = [];
   let touring = -1;                                   // the stop the first-visit tour is at, -1 when it is closed
-  const known = Object.keys(before.plans || {}).length > 0 || Array.isArray(before.log);         // the visitor has a plan here already
   const P = () => plans[prefs.season];
-  const record = () => ({ schemaVersion: SCHEMA, prefs, plans, log });
+  const record = () => ({ schemaVersion: SCHEMA, prefs, plans: visiting() ? { ...plans, [guest.year]: guest.mine } : plans, log });
   // Until the first questions are answered or skipped the page shows an example, and an example is not kept as the visitor's plan.
   const save = () => store.set('state', known || shared || store.get('welcome') ? record() : { schemaVersion: SCHEMA, prefs });
 
@@ -214,11 +211,14 @@
   const raw = p => ASSETS[p] || '../' + p;
   const asset = p => !ASSETS[p] ? '../' + p : urls[p] ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(ASSETS[p].split(',')[1]), c => c.charCodeAt(0))], { type: 'image/webp' }));
   const medalPath = (tier, y, big) => 'assets/medal-' + y + '-' + tier + (big ? '-hd' : '') + '.webp';
-  const medalSrc = (tier, y = prefs.season) => asset(medalPath(tier, y));
+  // Every picture has a lighter copy in AVIF (tools/pack-art.cjs). A browser that knows the format takes that one, the others the WebP.
+  const lighter = p => '../' + p.replace('.webp', '.avif');
+  const pic = (p, src = asset(p), more = '') => '<picture>' + (ASSETS[p] ? '' : '<source type="image/avif" srcset="' + lighter(p) + '">') + '<img src="' + src + '" alt=""' + more + '></picture>';
+  const medalPic = (tier, more) => { const p = medalPath(tier, prefs.season); return pic(p, asset(p), more); };
   const pictures = new Map();
   function picture(tier, y = prefs.season, big = false) {
     const key = medalPath(tier, y, big);
-    if (!pictures.has(key)) pictures.set(key, new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = raw(key); }));
+    if (!pictures.has(key)) pictures.set(key, new Promise((ok, no) => { const box = document.createElement('div'); box.innerHTML = pic(key, raw(key)); const i = box.querySelector('img'); i.onload = () => ok(i); i.onerror = no; }));
     return pictures.get(key);
   }
   // Large screens show the medal at more than twice the size of the game's art, so the stage takes the redrawn sets there.
@@ -344,9 +344,9 @@
     const p = P(), x = chosen(), { start, last } = season(), end = p.quad ? x.arrive ?? last : planEnd();
     for (const b of $$('[data-lead]')) b.setAttribute('aria-checked', !p.quad && b.dataset.lead === p.lead);
     const y = prefs.season;
-    paint($('slots'), [0, 1, 2, 3, 4, 5].map(i => '<button type="button" role="radio" data-current="' + i + '" aria-label="' + esc(i ? medalName(i) : T.medals[0]) + '" title="' + esc(i ? medalName(i) : T.medals[0]) + '">' + (i ? '<img src="' + medalSrc(i) + '" alt="" width="44" height="40"><i>' + i + '</i>' : '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3c1.600 0 3 .500 4.200 1.400l-9.800 9.800A7 7 0 0 1 12 5zm0 14c-1.600 0-3-.500-4.200-1.400l9.800-9.800A7 7 0 0 1 12 19z"/></svg>') + '</button>').join(''));
+    paint($('slots'), [0, 1, 2, 3, 4, 5].map(i => '<button type="button" role="radio" data-current="' + i + '" aria-label="' + esc(i ? medalName(i) : T.medals[0]) + '" title="' + esc(i ? medalName(i) : T.medals[0]) + '">' + (i ? medalPic(i, ' width="44" height="40"') + '<i>' + i + '</i>' : '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3c1.600 0 3 .500 4.200 1.400l-9.800 9.800A7 7 0 0 1 12 5zm0 14c-1.600 0-3-.500-4.200-1.400l9.800-9.800A7 7 0 0 1 12 19z"/></svg>') + '</button>').join(''));
     for (const b of $('slots').children) { const i = +b.dataset.current; b.setAttribute('aria-checked', i === p.current); b.classList.toggle('have', i > 0 && i <= p.current); }
-    paint($('rack'), [1, 2, 3, 4, 5, 6].map(i => '<button type="button" role="radio" data-target="' + i + '" style="--c:' + TIERS[y][i] + '" aria-label="' + esc(medalName(i)) + '" title="' + esc(medalName(i)) + '"><img src="' + medalSrc(i) + '" alt=""><i>' + i + '</i>' + icon('i-check') + '</button>').join(''));
+    paint($('rack'), [1, 2, 3, 4, 5, 6].map(i => '<button type="button" role="radio" data-target="' + i + '" style="--c:' + TIERS[y][i] + '" aria-label="' + esc(medalName(i)) + '" title="' + esc(medalName(i)) + '">' + medalPic(i) + '<i>' + i + '</i>' + icon('i-check') + '</button>').join(''));
     for (const b of $('rack').children) { const i = +b.dataset.target; b.setAttribute('aria-checked', i === p.target); b.disabled = i <= p.current; }
     nameMedals();
     put($('level'), p.level); put($('levelBar'), p.level); track($('levelBar'));
@@ -610,7 +610,7 @@
     $('run').style.insetInlineStart = at(start) + '%'; $('run').style.width = at(aim) - at(start) + '%';
     const stones = x.stones.filter(s => s.tier < p.target);
     const pins = $('pins'), want = [...stones.map(s => ({ tier: s.tier, d: num(s.date) })), { tier: p.target, d: aim, aim: true }];
-    paint(pins, want.map(w => '<span class="pin' + (w.aim ? ' aim' : '') + '"><img src="' + medalSrc(w.tier) + '" alt="" width="50" height="50"></span>').join(''));
+    paint(pins, want.map(w => '<span class="pin' + (w.aim ? ' aim' : '') + '">' + medalPic(w.tier, ' width="50" height="50"') + '</span>').join(''));
     want.forEach((w, i) => { pins.children[i].style.insetInlineStart = at(w.d) + '%'; pins.children[i].title = medalName(w.tier) + ' · ' + date(w.d); });
     bar.min = d0; bar.max = last; bar.value = aim; bar.disabled = !goal();
     bar.setAttribute('aria-valuetext', date(aim));
@@ -688,17 +688,17 @@
     $('medalImg').alt = medalName(tier) + ' ' + year;
     host.setAttribute('aria-label', medalName(tier) + ' ' + year);
     if (key === stageKey) return;
-    stageKey = key; if ($('medalImg').getAttribute('src') !== medalSrc(tier)) $('medalImg').src = medalSrc(tier);
+    stageKey = key;
+    const path = medalPath(tier, year), img = $('medalImg'); if (img.getAttribute('src') !== asset(path)) { if (img.previousElementSibling) img.previousElementSibling.srcset = lighter(path); img.src = asset(path); }
     if (stage === false) return;
     const solid = year === 2027, art = () => stageArt(tier);              // the 2027 medal is a model; its picture is only fetched if that cannot run
     if (!solid) art().catch(() => {});
     try {
-      await Promise.all([...['40px LVL', '800 40px Kufi', '40px "LVL Text"'].map(f => document.fonts.load(f)), seen]);
+      await Promise.all([...['40px LVL', '800 40px Kufi', '40px "LVL Text"'].map(f => document.fonts.load(f, lines.join(' '))), seen]);
       if (stageKey !== key || stage === false) return;
       if (!stage) {
         host.hidden = false;
         stage = globalThis.LvlStage.create(host, { still: calm.matches, sharp: wide.matches, lost: () => flatMedal('it cannot keep up, or the graphics driver stopped') });
-        new ResizeObserver(() => { if (stage) stage.draw(); }).observe(host);
         new IntersectionObserver(([e]) => { if (stage) stage.run(e.isIntersecting && tab === 'calc'); }).observe(host);
       }
       await stage.show({ key: year + '-' + tier, tier, year, color: TIERS[year][tier], solid, lines }, art);
@@ -870,7 +870,7 @@
   function renderMini() {
     const el = $('mini'), x = chosen();
     el.hidden = !(away && tab === 'calc');
-    if (!el.hidden) paint(el, '<img src="' + medalSrc(P().target) + '" alt="">' + (x.ready ? '<b>' + esc(T.ready) + '</b><em>' + esc(date(x.arrive, 'short')) + '</em>' : x.quad ? '<b>' + digits(count('weeks', x.weeks)) + '</b><em>' + (x.ok ? digits(date(x.arrive, 'short')) : T.noSeason) + '</em>' : x.ok ? small(x.daily) + '<span>' + esc(T.colDaily) + '</span><em>' + esc(date(x.arrive, 'short')) + '</em>' : '<b>' + T.noSeason + '</b>'));
+    if (!el.hidden) paint(el, medalPic(P().target) + (x.ready ? '<b>' + esc(T.ready) + '</b><em>' + esc(date(x.arrive, 'short')) + '</em>' : x.quad ? '<b>' + digits(count('weeks', x.weeks)) + '</b><em>' + (x.ok ? digits(date(x.arrive, 'short')) : T.noSeason) + '</em>' : x.ok ? small(x.daily) + '<span>' + esc(T.colDaily) + '</span><em>' + esc(date(x.arrive, 'short')) + '</em>' : '<b>' + T.noSeason + '</b>'));
   }
 
   /* ---------- render ---------- */
@@ -905,6 +905,7 @@
     queued ||= requestAnimationFrame(() => { queued = 0; render(); });
   }
   function show(next) {
+    if (next !== 'calc' && visiting()) goHome();                                       // the week and the card are the visitor's own
     tab = next; ranked = false;
     for (const k of ['calc', 'week', 'card']) { $('view-' + k).hidden = k !== tab; const b = $('tab-' + k); b.setAttribute('aria-selected', k === tab); b.tabIndex = k === tab ? 0 : -1; }
     if (stage) stage.run(tab === 'calc');
@@ -917,13 +918,13 @@
 
   /* ---------- feedback ---------- */
   let toastTimer;
-  function toast(text, label, act) {
+  function toast(text, label, act, time = label ? 6000 : 2600) {
     const el = $('toast'), b = el.querySelector('button');
     clearTimeout(toastTimer);
     el.hidden = true; void el.offsetWidth; el.hidden = false;
     el.firstChild.textContent = text; b.hidden = !label; b.textContent = label || '';
     b.onclick = () => { el.hidden = true; act(); };
-    toastTimer = setTimeout(() => { el.hidden = true; }, label ? 6000 : 2600);
+    toastTimer = setTimeout(() => { el.hidden = true; }, time);
   }
 
   /* ---------- events ---------- */
@@ -1130,7 +1131,7 @@
   $('importNo').onclick = () => { asking(false); $('importData').focus(); };
   $('importYes').onclick = () => {
     const copy = s => ({ prefs: { ...s.prefs }, plans: clone(s.plans), log: clone(s.log) });   // each part on its own, so nothing typed in one part can reach another
-    const old = copy({ prefs, plans, log }), use = s => { ({ prefs, plans, log } = copy(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); applyLanguage(); refreshStairs(); render(); };
+    const old = copy(record()), use = s => { guest = null; ({ prefs, plans, log } = copy(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); applyLanguage(); refreshStairs(); render(); };
     const next = incoming; asking(false); if (!next) return;
     next.prefs.more = true; use(next); toast(T.imported, T.undo, () => use(old));
   };
@@ -1302,7 +1303,8 @@
   if (!Array.isArray(log)) log = sampleLog();
   buildRows(); applyLanguage(); show(tab);
   // The page was held back until now. It waits a moment more for its own fonts, so no line moves once it is seen.
-  Promise.race([Promise.all(['400 14px Kufi', '40px LVL', '16px "LVL Text"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 400))]).catch(() => {}).then(() => {
+  const letters = prefs.lang === 'ar' ? 'Aa0ب' : 'Aa0', faces = ['40px LVL', '16px "LVL Text"', ...(prefs.lang === 'ru' ? [] : ['400 14px Kufi'])];      // Russian is set in the fonts of the device
+  Promise.race([Promise.all(faces.map(f => document.fonts.load(f, letters))), new Promise(r => setTimeout(r, 400))]).catch(() => {}).then(() => {
     document.documentElement.classList.remove('wait'); requestAnimationFrame(() => setTimeout(reveal));
   });
   addEventListener('hashchange', () => { if (named() !== tab) show(named()); });
@@ -1340,5 +1342,6 @@
   // The two questions come first, then the short tour, and the cookie card only once both are out of the way.
   // Someone who answered at the end of the Service Medal page (it leaves a 2 here) goes straight to the tour.
   if (shared && store.get('welcome') === 2) begin(P()); else if (store.get('welcome') !== 1 && !shared) openWelcome(); else settle();
+  if (guest) toast(T.guestPlan, T.guestBack, () => { if (guest) goHome(); applyLanguage(); render(); }, 15000);
   document.fonts.ready.then(() => { aim(); if (tab === 'card') renderCard(); });
 })();

@@ -3,6 +3,7 @@
    Plain WebGL2, no library. create() gives null where WebGL2 is missing, and the page keeps its ordinary picture. */
 (function (root) {
   'use strict';
+  const HERE = typeof document === 'undefined' ? '' : document.currentScript?.src;
   const { PI, sin, cos, hypot, abs, min, max } = Math, TAU = PI * 2, RAD = PI / 180;
   const GOLD = 0, SATIN = 1, PANEL = 2, DISC = 3, BAND = 4, GEM = 5, DARK = 6, TITLE = 7, CASE = 8, BACK = 9;      // materials
   const PLATE = 0, ARMS = 1, RING = 2, LEAVES = 3, STAR = 4, STONE = 5, BANNER = 6, PARTS = 7;                     // parts that move on their own
@@ -244,6 +245,8 @@
   // Joins the parts into one buffer. A corner is smooth where its faces meet at less than the part's crease angle, and sharp elsewhere.
   const STRIDE = 32;
   function finish(list) {
+    // From the front to the back, so the graphics chip can skip what lies behind.
+    const DEEP = [STONE, STAR, BANNER, LEAVES, RING, ARMS, PLATE]; list = list.map((p, i) => [DEEP.indexOf(p.id), i, p]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
     const total = list.reduce((a, p) => a + p.s.M.length, 0), buffer = new ArrayBuffer(total * STRIDE), view = new DataView(buffer);
     let o = 0;
     for (const { id, crease, s } of list) {
@@ -264,8 +267,32 @@
         view.setUint8(o + 28, M[j]); view.setUint8(o + 29, id); o += STRIDE;
       }
     }
-    return { buffer, count: total };
+    return once(new Uint32Array(buffer), total);
   }
+  // Two corners in three are the same as an earlier one. Each is kept once and the triangles name it by number, a third of the work for the graphics chip.
+  function once(from, total) {
+    const W = STRIDE / 4, seen = new Int32Array(1 << 18).fill(-1), index = new Uint32Array(total); let n = 0;
+    for (let i = 0; i < total; i++) {
+      const o = i * W; let h = 0; for (let k = 0; k < W; k++) h = Math.imul(h ^ from[o + k], 0x9E3779B1) ^ h >>> 15;
+      for (let at = h >>> 14; ; at = at + 1 & 0x3FFFF) {
+        const j = seen[at]; if (j < 0) { seen[at] = index[i] = n; from.copyWithin(n * W, o, o + W); n++; break; }
+        let k = 0; while (k < W && from[j * W + k] === from[o + k]) k++;
+        if (k === W) { index[i] = j; break; }
+      }
+    }
+    return { corners: from.slice(0, n * W), index: n < 65536 ? new Uint16Array(index) : index };
+  }
+
+  // This file also runs as a worker: it works the shapes out beside the page, which goes on answering meanwhile, and sends them over.
+  if (root.WorkerGlobalScope) { const mesh = build(); return root.postMessage(mesh, [mesh.corners.buffer, mesh.index.buffer]); }
+  let mesh = null;
+  const shapes = () => mesh ||= new Promise(done => {
+    let helper = null; const here = () => { helper?.terminate(); done(build()); };                      // no worker to be had: the page does it itself
+    if (!HERE || !root.Worker) return here();
+    try { helper = new Worker(HERE); } catch { return here(); }
+    helper.onmessage = e => { helper.terminate(); done(e.data); }; helper.onerror = e => { e.preventDefault(); here(); };
+  });
+  if (HERE && root.WebGL2RenderingContext) shapes();
 
   /* ---------- lettering ---------- */
   // White on black; the shader raises or cuts it into the metal.
@@ -283,7 +310,7 @@
   /* ---------- shaders ---------- */
   const VS = `#version 300 es
   layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec3 aFly; layout(location=3) in vec2 aUV; layout(location=4) in uvec2 aId;
-  uniform mat4 uParts[${PARTS}]; uniform mat3 uTurn; uniform float uFly[${PARTS}]; uniform float uShow[${PARTS}];
+  uniform mat4 uParts[${PARTS}]; uniform mat3 uTurn, uSunTurn; uniform float uFly[${PARTS}]; uniform float uShow[${PARTS}];
   uniform mat4 uView; uniform vec3 uPlace; uniform mat4 uSun; uniform float uFloor; uniform int uPass;      // 0 picture, 1 light's view, 2 height, 3 its image in the floor
   out vec3 vPos, vNrm, vObj; out vec2 vUV; out vec4 vSun; flat out int vMat; flat out int vPart;
   void main(){
@@ -292,7 +319,7 @@
     vec4 w = uParts[p] * vec4(m, 1.);
     vec3 n = mat3(uParts[p]) * aNrm;
     vPos = uTurn * w.xyz; vNrm = uTurn * n;
-    vSun = uSun * vec4(vPos, 1.);
+    vSun = uSun * vec4(uSunTurn * w.xyz, 1.);
     if (uPass == 1) gl_Position = vSun;
     else if (uPass == 2) gl_Position = vec4(aPos.xy / 6.2, -aPos.z / 4., 1.);
     else { vec3 q = vPos; if (uPass == 3) q.y = 2. * uFloor - q.y; gl_Position = uView * vec4(q, 1.); gl_Position.xy = gl_Position.xy * uPlace.z + uPlace.xy * gl_Position.w; }
@@ -462,12 +489,14 @@
     const prog = gl.createProgram(), both = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].map(([type, text]) => { const s = gl.createShader(type); gl.shaderSource(s, text); gl.compileShader(s); gl.attachShader(prog, s); return s; });
     gl.linkProgram(prog);
     // The driver needs up to a second for the shaders. Where the browser lets it work beside the page, the page goes on meanwhile.
-    const mesh = build(), beside = gl.getExtension('KHR_parallel_shader_compile');
+    const beside = gl.getExtension('KHR_parallel_shader_compile'), { corners, index } = await shapes(), COUNT = index.length, KIND = index.BYTES_PER_ELEMENT === 2 ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
     while (beside && !gl.isContextLost() && !gl.getProgramParameter(prog, beside.COMPLETION_STATUS_KHR)) await new Promise(r => setTimeout(r, 20));
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(both.map(s => gl.getShaderInfoLog(s)).join('') || gl.getProgramInfoLog(prog) || 'context lost');
     gl.useProgram(prog);
     const U = {}; for (let i = 0, n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i < n; i++) { const name = gl.getActiveUniform(prog, i).name.replace('[0]', ''); U[name] = gl.getUniformLocation(prog, name); }
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, mesh.buffer, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW);
+    const triangles = () => gl.drawElements(gl.TRIANGLES, COUNT, KIND, 0);
     for (const [i, size, type, norm, off] of [[0, 3, gl.FLOAT, false, 0], [1, 3, gl.BYTE, true, 12], [2, 3, gl.BYTE, true, 16], [3, 2, gl.FLOAT, false, 20]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, type, norm, STRIDE, off); }
     gl.enableVertexAttribArray(4); gl.vertexAttribIPointer(4, 2, gl.UNSIGNED_BYTE, STRIDE, 28);
 
@@ -481,8 +510,10 @@
     }
     letters(0, motto()); letters(1, title()); letters(2, reverse(['', '']));
 
-    const DARKMAP = 2048, sunMap = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, sunMap);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, DARKMAP, DARKMAP, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
+    // The picture of the light's view. It has as much detail as the canvas can show: a phone's needs a quarter of a large window's.
+    const sunMap = gl.createTexture(); let detail = 0; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, sunMap);
+    function sunSize() { const d = canvas.width * canvas.height > 1.3e6 ? 2048 : 1024; if (d === detail) return false; detail = d; gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, d, d, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); return true; }
+    sunSize();
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     const sunBox = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, sunBox); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, sunMap, 0); gl.drawBuffers([gl.NONE]);
     for (const [k, v] of [['uMotto', 0], ['uTitle', 1], ['uBack', 2], ['uShade', 3], ['uHigh', 4]]) gl.uniform1i(U[k], v);
@@ -498,28 +529,33 @@
       gl.viewport(0, 0, S, S); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // Its own texture must not be bound for reading while it is drawn.
       gl.bindTexture(gl.TEXTURE_2D, null); gl.uniform1i(U.uPass, 2); gl.uniformMatrix4fv(U.uParts, false, still); gl.uniform1fv(U.uShow, new Float32Array(PARTS).fill(1)); gl.uniform1fv(U.uFly, new Float32Array(PARTS));
-      gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      triangles();
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteRenderbuffer(d); gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D);
     })();
     gl.clearColor(0, 0, 0, 0);
 
     /* One picture. s: { x, y, size: the medal's middle and height as parts of the canvas (0..1), yaw, pitch, roll, light: [x, y] from -1 to 1,
        color: the star, glow, cavity; floor: how high a polished floor lies under it, in units; and for each part move: [x, y, z, roll], fly: how far its pieces stand apart, show and heat: 0..1 } */
+    let sunlit = null;                                                                  // what the light's view was last drawn for
     const FAR = 21, f = 1 / Math.tan(.15), GROW = FAR * 2 / HIGH / f;       // GROW: a size of 1 fills the height of the canvas
     function draw(s) {
       const W = canvas.width, H = canvas.height, turn = turn3(s.yaw, s.pitch, s.roll || 0), key = unit([-.42 + s.light[0] * .75, .62 + s.light[1] * .55, .72]);
       const parts = new Float32Array(still); for (let p = 0; p < PARTS; p++) { const m = s.move[p]; parts[p * 16 + 12] = m[0]; parts[p * 16 + 13] = m[1]; parts[p * 16 + 14] = m[2]; if (m[3]) { const c = cos(m[3]), n = sin(m[3]); parts[p * 16] = c; parts[p * 16 + 1] = n; parts[p * 16 + 4] = -n; parts[p * 16 + 5] = c; } }
       const reach = s.reach || 7.2, sunView = look(key.map(v => v * 30), abs(key[1]) > .95 ? [1, 0, 0] : [0, 1, 0]), sunBoxM = new Float32Array([1 / reach, 0, 0, 0, 0, 1 / reach, 0, 0, 0, 0, -1 / 24, 0, 0, 0, -30 / 24, 1]), sun = mul(sunBoxM, sunView);
-      gl.uniformMatrix4fv(U.uParts, false, parts); gl.uniformMatrix3fv(U.uTurn, false, turn); gl.uniform1fv(U.uFly, s.fly); gl.uniform1fv(U.uShow, s.show); gl.uniform1fv(U.uHeat, s.heat); gl.uniformMatrix4fv(U.uSun, false, sun);
-      gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, null);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, sunBox); gl.viewport(0, 0, DARKMAP, DARKMAP); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.uPass, 1); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); gl.disable(gl.POLYGON_OFFSET_FILL);
-      gl.bindTexture(gl.TEXTURE_2D, sunMap);
+      gl.uniformMatrix4fv(U.uParts, false, parts); gl.uniformMatrix3fv(U.uTurn, false, turn); gl.uniform1fv(U.uFly, s.fly); gl.uniform1fv(U.uShow, s.show); gl.uniform1fv(U.uHeat, s.heat);
+      // The light's view is drawn again once the medal, one of its parts or the light has moved by a hair. It keeps the turn it was drawn with, so a shadow never leaves its place on the metal.
+      const lit = [...turn, ...key, ...parts, ...s.fly, ...s.show, reach]; gl.activeTexture(gl.TEXTURE3);
+      if (sunSize() || !sunlit || lit.some((v, i) => abs(v - sunlit[i]) > .002)) {
+        sunlit = lit; gl.uniformMatrix4fv(U.uSun, false, sun); gl.uniformMatrix3fv(U.uSunTurn, false, turn); gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, sunBox); gl.viewport(0, 0, detail, detail); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1i(U.uPass, 1); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); triangles(); gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.bindTexture(gl.TEXTURE_2D, sunMap);
+      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       const near = 4, far = 60, asp = W / H, view = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, -(far + near) / (far - near), -1, 0, 0, -2 * far * near / (far - near), 0]);
       view[12] = 0; const cam = mul(view, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -FAR, 1]));
       gl.uniformMatrix4fv(U.uView, false, cam); gl.uniform3f(U.uPlace, s.x * 2 - 1, 1 - s.y * 2, s.size * GROW);
       gl.uniform3fv(U.uKey, key); gl.uniform3fv(U.uTier, s.color); gl.uniform1f(U.uCavity, s.cavity ?? 1); gl.uniform1f(U.uGlow, s.glow || 0);
-      const paint = (pass, eye) => { gl.uniform1i(U.uPass, pass); gl.uniform3f(U.uEye, 0, eye, FAR); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); };
+      const paint = (pass, eye) => { gl.uniform1i(U.uPass, pass); gl.uniform3f(U.uEye, 0, eye, FAR); triangles(); };
       // The floor shows the medal as it looks to an eye that far below the floor.
       if (s.floor !== undefined) { gl.uniform1f(U.uFloor, s.floor); gl.frontFace(gl.CW); paint(3, 2 * s.floor); gl.frontFace(gl.CCW); gl.clear(gl.DEPTH_BUFFER_BIT); }
       paint(0, 0);
@@ -529,7 +565,7 @@
       const R = turn3(s.yaw, s.pitch, s.roll || 0), m = s.move[part], x = p[0] + m[0], y = p[1] + m[1], z = p[2] + m[2], k = f / (FAR - (R[2] * x + R[5] * y + R[8] * z)) * s.size * GROW / 2;
       return [s.x + (R[0] * x + R[3] * y + R[6] * z) * k * canvas.height / canvas.width, s.y - (R[1] * x + R[4] * y + R[7] * z) * k];
     }
-    return { draw, where, count: mesh.count, engrave: lines => letters(2, reverse(lines)), gl };
+    return { draw, where, engrave: lines => letters(2, reverse(lines)), gl };
   }
   root.LvlMedal = { create, pacer, linear, HIGH, PARTS, part: { PLATE, ARMS, RING, LEAVES, STAR, STONE, BANNER } };
 })(globalThis);

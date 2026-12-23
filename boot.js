@@ -1,23 +1,39 @@
-// Until version 3.2 the calculator lived at the address of the home page. Old links to a plan, a season or one of its tabs still open it.
+// The first thing both pages run, before anything is drawn: the right address, language, fonts and theme, and a page that shows once, filled in.
 (() => {
-  const query = new URLSearchParams(location.search);
-  if (document.documentElement.dataset.page === 'home' && (query.has('want') || query.has('season') || ['#calculator', '#tracker', '#profile'].includes(location.hash))) location.replace('calculator/' + location.search + location.hash);
-})();
-// Holds the page back until its script has filled it in. The timer is the way out if a script fails.
-document.documentElement.classList.add('wait');
-setTimeout(() => document.documentElement.classList.remove('wait'), 2500);
-// Each language has an address of its own (?lang=ar), and names itself as the canonical page. Any other address, such as
-// a shared plan without a language, counts as the plain one.
-(() => {
-  const lang = new URLSearchParams(location.search).get('lang'), link = document.createElement('link');
-  link.rel = 'canonical';
-  link.href = [...document.querySelectorAll('link[hreflang]')].find(l => l.hreflang === lang)?.href || document.querySelector('link[hreflang=x-default]')?.href || 'https://lvlcs2.com/';
-  document.head.append(link);
-})();
-// The theme is set before anything is drawn. A choice made on the earlier site counts; without one the page is dark.
-(() => {
-  let light = false;
-  try { light = (JSON.parse(localStorage.getItem('lvl.panorama.theme')) || localStorage.getItem('medal.2026.theme')) === 'light'; } catch { /* storage blocked */ }
-  document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  if (light) document.querySelector('meta[name="theme-color"]').content = '#F9F6EF';
+  const root = document.documentElement, query = new URLSearchParams(location.search);
+  const kept = key => { try { return localStorage.getItem(key); } catch { return null; } };                       // storage may be blocked
+  const keptJSON = key => { try { return JSON.parse(kept(key)); } catch { return null; } };
+
+  // Until version 3.2 the calculator lived at the address of the home page. Old links to a plan, a season or one of its tabs still open it.
+  if (root.dataset.page === 'home' && (query.has('want') || query.has('season') || ['#calculator', '#tracker', '#profile'].includes(location.hash))) location.replace('calculator/' + location.search + location.hash);
+
+  // The language of the address, of the visitor's plans, of the earlier site, then of the browser. Both pages take it from here.
+  const LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
+  const asked = [query.get('lang'), (keptJSON('lvl.panorama.state')?.prefs || keptJSON('lvl.panorama.prefs'))?.lang, kept('medal.2026.lang'), ...(navigator.languages || [navigator.language])];
+  const lang = asked.map(v => String(v || '').toLowerCase().split('-')[0]).find(v => LANGS.includes(v)) || 'en';
+  const speak = l => { root.lang = l === 'pt' ? 'pt-BR' : l; root.dir = l === 'ar' ? 'rtl' : 'ltr'; };
+  globalThis.LVL_LANG = lang; speak(lang);
+
+  // Holds the page back until its script has filled it in. Meanwhile the header stands there with a line that runs (style.css). If one of the
+  // site's own files does not arrive or fails, the page opens as it was written, in English (an ad blocker may well stop analytics.js, and nothing
+  // waits for that one). The timer is the last way out.
+  root.classList.add('wait');
+  const open = () => { if (root.classList.contains('wait')) { speak('en'); root.classList.remove('wait'); } };
+  addEventListener('error', e => { const file = e.target?.localName === 'script' ? e.target.src : e.error ? e.filename : ''; if (file && file.startsWith(location.origin) && !file.includes('/analytics.js')) open(); }, true);
+  setTimeout(open, 20000);
+
+  // The letters this language needs are asked for now, not when the first text is set. Russian uses the fonts of the device.
+  const here = document.currentScript?.src;
+  if (here) for (const font of ['LVL-Black.ttf', 'LVL-Medium.ttf', ...(lang === 'ru' ? [] : ['Kufi-latin.woff2']), ...(lang === 'ar' ? ['Kufi-arabic.woff2'] : [])]) {
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/' + font.split('.')[1], crossOrigin: '', href: new URL('assets/' + font, here).href }));
+  }
+
+  // Each language has an address of its own (?lang=ar), and names itself as the canonical page. Any other address, such as
+  // a shared plan without a language, counts as the plain one.
+  document.head.append(Object.assign(document.createElement('link'), { rel: 'canonical', href: [...document.querySelectorAll('link[hreflang]')].find(l => l.hreflang === query.get('lang'))?.href || document.querySelector('link[hreflang=x-default]')?.href || 'https://lvlcs2.com/' }));
+
+  // A theme chosen on the earlier site counts; without a choice the page is dark.
+  const light = (keptJSON('lvl.panorama.theme') || kept('medal.2026.theme')) === 'light';
+  root.dataset.theme = light ? 'light' : 'dark';
+  if (light) { document.querySelector('meta[name="theme-color"]').content = '#F9F6EF'; document.querySelector('meta[name="color-scheme"]').content = 'light'; }
 })();

@@ -17,8 +17,8 @@
     csxp: ['csxp.gg', 'https://csxp.gg/guides/cs2-xp'], central: ['CS2 Central', 'https://cs2central.gg/blog/cs2-xp-system-guide/']
   };
 
-  /* ---------- time (?now=2027-03-01T20:00 previews another moment) ---------- */
-  const shift = Date.parse(query.get('now') || '') - Date.now() || 0;
+  /* ---------- time (?now=2027-03-01T20:00 previews another moment, but not on the live site) ---------- */
+  const shift = location.hostname === 'lvlcs2.com' ? 0 : Date.parse(query.get('now') || '') - Date.now() || 0;
   const now = () => Date.now() + shift;
   const num = iso => Date.parse(iso + 'T00:00:00Z') / DAY, iso = d => new Date(d * DAY).toISOString().slice(0, 10);
   const today = () => { const d = new Date(now()); return num([d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-')); };
@@ -28,15 +28,7 @@
   const read = k => { try { return JSON.parse(localStorage.getItem('lvl.panorama.' + k)); } catch { return null; } };
   const write = (k, v) => { try { localStorage.setItem('lvl.panorama.' + k, JSON.stringify(v)); } catch { /* storage blocked: it lasts for this visit */ } };
   const saved = read('state');
-  let lang = (() => {
-    let before = '';
-    try { before = localStorage.getItem('medal.2026.lang') || ''; } catch { /* storage blocked */ }
-    for (const tag of [query.get('lang'), saved?.prefs?.lang, before, ...(navigator.languages || [navigator.language])]) {
-      const k = String(tag || '').toLowerCase().split('-')[0];
-      if (LANGS.includes(k)) return k;
-    }
-    return 'en';
-  })();
+  let lang = globalThis.LVL_LANG;                                                      // boot.js found it before the page was drawn
   let nick = typeof saved?.prefs?.nick === 'string' ? saved.prefs.nick.trim().slice(0, 16) : '';
   // The visitor's plan for the year, or the start everyone has: level 1, the usual match and the first colour.
   const kept = saved?.plans?.[YEAR] || {}, between = (v, lo, hi, or, parts = 1) => Number.isInteger(v * parts) && v >= lo && v <= hi ? v : or;
@@ -95,7 +87,7 @@
   $('weeks').innerHTML = Array.from({ length: 52 }, (_, i) => '<i style="--i:' + i + '"></i>').join('');
   (() => {
     const other = w => '<div class="player"><i></i><i></i><i style="width:' + w + '%"></i>' + '<i></i>'.repeat(4) + '</div>';
-    const me = '<div class="player me"><i class="face" data-face></i><div class="slot" data-pose="board" data-flat><img src="assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></div><b data-name></b>' + '<i></i>'.repeat(4) + '</div>';
+    const me = '<div class="player me"><i class="face" data-face></i><div class="slot" data-pose="board" data-flat><picture><source type="image/avif" srcset="assets/medal-2027-3.avif"><img src="assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></picture></div><b data-name></b>' + '<i></i>'.repeat(4) + '</div>';
     const team = (side, score, rows) => '<div class="team" style="--side-c:var(' + side + ')"><b>' + score + '</b>' + rows + '</div>';
     $('board').innerHTML = team('--ct', 8, other(58) + me + [44, 71, 52].map(other).join('')) + team('--tt', 4, [63, 39, 76, 48, 55].map(other).join(''));
   })();
@@ -107,7 +99,7 @@
     apart: { size: .66, small: .84, yaw: -.95, pitch: .18, tier: 3, apart: 1, turns: 1 },
     build: { size: .98, yaw: -.5, pitch: .1, tier: 1, turns: 1 },
     trade: { size: .98, yaw: .38, pitch: .1, tier: 1 },
-    hue: { size: 1, yaw: 0, pitch: .06, tier: 1, turns: 1 },
+    hue: { size: 1, small: .93, yaw: 0, pitch: .06, tier: 1, turns: 1 },
     year: { size: .96, yaw: 0, pitch: .02, tier: 3, turns: 1 },
     board: { size: 1, yaw: 0, pitch: 0, tier: 3, turns: 2 },
     card: { size: 1, yaw: -.22, pitch: .04, tier: 3, turns: 1 },
@@ -118,7 +110,7 @@
   };
   const mirrored = () => T.dir === 'rtl' ? -1 : 1;
   let turns = 0;
-  const stops = $$('.slot[data-pose]').map(el => { const def = POSES[el.dataset.pose]; turns += def.turns || 0; return { el, name: el.dataset.pose, def, turns: turns * TAU, tier: def.tier, flat: 'flat' in el.dataset, k: 0, goal: 0 }; });
+  const stops = $$('.slot[data-pose]').map(el => { const def = POSES[el.dataset.pose]; turns += def.turns || 0; return { el, name: el.dataset.pose, def, hold: el.closest('.hold')?.parentNode.id, turns: turns * TAU, tier: def.tier, flat: 'flat' in el.dataset, k: 0, goal: 0 }; });
   const stop = Object.fromEntries(stops.map(s => [s.name, s]));
   stop.whole.k = stop.whole.goal = 1;
 
@@ -134,16 +126,33 @@
   // Where the parts wait before the first look at the medal: [x, y, z, turn, how far its pieces stand apart, when it leaves]
   const FAR = []; for (const [p, ...from] of [[PLATE, 0, 0, -26, -1.2, 0, 0], [ARMS, 0, 0, -3, 0, 7, .1], [RING, 0, 0, 13, 2.6, 0, .2], [LEAVES, 0, 0, 14, -2.2, 0, .32], [STAR, 0, 0, 15, 1.6, 0, .42], [BANNER, 0, -9, 4, .5, 0, .5], [STONE, 0, 0, 16, -3, 0, .6]]) FAR[p] = from;
 
-  let W = 1, H = 1, ratio = 1, quality = 1;
-  let level = 1, trades = 0, hue = 1, glow = 0, swap = null, intro = 0, landed = 0;
+  let level = 1, trades = 0, hue = 1, glow = 0, swap = null, intro = 0, greeted = true;
   let free = 0, tip = 0, spin = 0, rest = 0, drag = null, aim = [0, 0], look = [0, 0], life = 1, clock = 0, shaft = .7;
   const hot = new Float32Array(P), hotGoal = new Float32Array(P);
-  const measure = () => { const b = document.body.getBoundingClientRect(); W = root.clientWidth; H = innerHeight; ratio = W / b.width; };
-  // Everything on the page is given in parts of the window, so the page's own zoom and the pixel density do not matter.
-  const place = el => { const r = el.getBoundingClientRect(); return { x: (r.left + r.width / 2) * ratio / W, y: (r.top + r.height / 2) * ratio / H, h: r.height * ratio / H }; };
+
+  /* ---------- where everything stands ---------- */
+  // Read once, and again when the page's own measures change. While it scrolls only Y moves: asking for places in every picture would make
+  // the browser lay the page out in every picture. All of it in pixels of the window, so the page's own zoom does not matter.
+  let W = 1, H = 1, Y = 0, ratio = 1, quality = 1;
+  const map = {}, header = $$('.top')[0], PINS = ['climb', 'colours'], pinned = id => $(id).querySelector('.hold:last-child');
+  const box = el => { const r = el.getBoundingClientRect(); return { left: r.left * ratio, right: r.right * ratio, top: r.top * ratio + Y, w: r.width * ratio, h: r.height * ratio }; };
+  const passed = pin => clamp(Y - pin.from, 0, pin.way);                               // how far a pinned scene has moved along inside its section
+  const through = id => map[id] ? passed(map[id]) / map[id].way : 0;
+  const stand = s => { s.box = box(s.el); if (s.hold) s.box.top -= passed(map[s.hold]); };
+  const place = s => ({ x: (s.box.left + s.box.w / 2) / W, y: (s.box.top + s.box.h / 2 + (s.hold ? passed(map[s.hold]) : 0) - Y) / H, h: s.box.h / H });
+  function survey() {
+    W = root.clientWidth; H = innerHeight; Y = scrollY; ratio = W / document.body.getBoundingClientRect().width;
+    const head = header.getBoundingClientRect().height * ratio;
+    for (const id of PINS) { const a = box($(id)); map[id] = { from: a.top - head, way: a.h - box(pinned(id)).h || 1 }; }
+    stops.forEach(stand); for (const x of names) x.box = box(x.el);
+    map.z = parseFloat(getComputedStyle(root).getPropertyValue('--z')) || 1; map.end = Math.max(1, root.scrollHeight - H);
+    map.chapters = chapters.map(el => box(el).top); map.plan = box($('plan')).top; map.copy = box($$('.hero .copy')[0]); map.here = box($('playHere'));
+    // The sheet the medal is drawn on: the window, or one that is large enough for each of the places it lies in.
+    map.sheet = flying ? { w: W, h: H } : { w: Math.min(W, 1.4 * Math.max(...docks.map(s => s.box.w))), h: 1.28 * Math.max(...docks.map(s => s.box.h)) };
+  }
 
   function pose(s) {
-    const d = s.def, at = flying ? place(s.el) : { x: .5, y: .5, h: berthSize }, color = LINEAR[s.tier];
+    const d = s.def, at = flying ? place(s) : { x: .5, y: .5, h: Math.min(s.box.w, s.box.h) / map.sheet.h }, color = LINEAR[s.tier];
     const p = { x: at.x, y: at.y, h: at.h * (d.small && W <= 940 ? d.small : d.size), yaw: d.yaw * mirrored() + s.turns, pitch: d.pitch, roll: 0, apart: d.apart || 0, cavity: 1 - .6 * (d.apart || 0), color: [...color], show: new Float32Array(P).fill(1), heat: new Float32Array(P), fly: new Float32Array(P), move: new Float32Array(P * 4) };
     if (s === stop.build) {
       p.yaw += (level - 1) / 39 * .88 * mirrored(); p.cavity = lerp(.12, 1, clamp((level - 15) / 21));      // a plate without its ring has no hollow
@@ -160,46 +169,70 @@
   }
   const LINEAR = TIERS.map(c => c && Metal.linear(c));
 
-  let berthSize = .8;
+  const state = p => ({ x: p.x, y: p.y, size: p.h, yaw: p.yaw, pitch: p.pitch, roll: p.roll, light: look, reach: 7.2 + 6 * p.apart, move: Array.from({ length: P }, (_, i) => p.move.subarray(i * 4, i * 4 + 4)), fly: p.fly, show: p.show, heat: p.heat, color: p.color, glow, cavity: p.cavity });
+
   function fit() {
-    const r = canvas.getBoundingClientRect(), w = r.width * ratio, h = r.height * ratio, scale = Math.min(clamp(devicePixelRatio || 1, 1.5, 2), Math.sqrt(4.8e6 / (w * h || 1))) * quality;
+    const { w, h } = map.sheet, scale = Math.min(clamp(devicePixelRatio || 1, 1.5, 2), Math.sqrt(4.8e6 / (w * h || 1))) * quality;
     const cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
   }
   const keepUp = Metal.pacer(q => { quality = q; fit(); }, () => flat());
-  // On phones, and without motion, the drawing lies in the slot itself and scrolls with it like any picture.
+  // On phones, and without motion, the drawing lies in the place in view and scrolls with it like any picture. The places before and after it
+  // hold a still of the medal in their own pose, so none is empty when it comes into view.
+  const docks = stops.filter(s => !s.flat), spare = []; let stocked = true, behind = null;
+  function lay(c, s) {
+    const { w, h } = map.sheet, at = v => (Math.round(v) / map.z).toFixed(2) + 'px';
+    Object.assign(c.style, { width: at(w), height: at(h), left: at((s.box.w - w) / 2), top: at((s.box.h - h) / 2) }); if (c.parentNode !== s.el) s.el.append(c);
+  }
+  function drop(s) { if (s.still) { s.still.remove(); spare.push(s.still); s.still = null; } }
+  const restock = () => { for (const s of docks) s.dated = true; stocked = false; };
+  function stock() {                                                                   // one still a picture, first the one of the place just left
+    const i = docks.indexOf(berth), near = [docks[i - 1], docks[i + 1]].filter(Boolean).sort((a, b) => (b === behind) - (a === behind));
+    for (const s of docks) if (!near.includes(s)) drop(s);
+    const s = near.find(s => !s.still) || near.find(s => s.dated); if (!s) return void (stocked = true);
+    const c = s.still ||= spare.pop() || Object.assign(document.createElement('canvas'), { className: 'still' });
+    medal.draw({ ...state(pose(s)), glow: 0 }); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); lay(c, s); s.dated = false;
+  }
+  function hop(s) {
+    if (swap) { swap.stop.tier = swap.to; swap = null; }
+    greeted = !berth || calm.matches || s === stop.build; behind = berth; berth = s; lay(canvas, s); drop(s); stocked = false; free = tip = spin = rest = 0;
+  }
   function choose() {
+    if (berth && drag) return;
     let best = null, far = Infinity, any = Infinity;
     for (const s of stops) {
-      const c = place(s.el), d = Math.abs(c.y - .5) - c.h * .2;
+      const c = place(s), d = Math.abs(c.y - .5) - c.h * .2;
       if (d < any) { any = d; nearest = s; }
       if (!s.flat && c.y + c.h / 2 > .02 && c.y - c.h / 2 < .98 && d - (s === berth ? .06 : 0) < far) { far = d - (s === berth ? .06 : 0); best = s; }
     }
-    if (!best || best === berth) return;
-    berth = best; berth.el.append(canvas);
-    const a = berth.el.getBoundingClientRect(); berthSize = Math.min(a.height, a.width) / canvas.getBoundingClientRect().height;
-    fit(); free = tip = spin = rest = 0; swap = null; landed = calm.matches ? 1 : 0;
+    if (best && best !== berth) hop(best);
   }
 
   const here = s => flying ? s.k === 1 && !(stops[stops.indexOf(s) + 1]?.k > 0) : s === berth;
   // A new colour: the medal turns once, and the star changes while it looks away.
   function recolour(s, to) {
     if (s.tier === to && swap?.stop !== s) return;
-    if (!medal || calm.matches || drag || !here(s)) { s.tier = to; if (swap?.stop === s) swap = null; return wake(); }
+    if (!medal || calm.matches || drag || !here(s)) { s.tier = to; if (swap?.stop === s) swap = null; s.dated = true; stocked = false; return wake(); }
     rest = (Math.round(free / TAU) + 1) * TAU; spin = Math.max(spin, 8); swap = { stop: s, to, at: rest - Math.PI }; wake();
   }
 
-  let last = 0, running = false, touched = 0;
-  function wake() { touched = performance.now(); if (!running && medal && !document.hidden) { running = true; last = touched; requestAnimationFrame(frame); } }
+  let last = 0, running = false, touched = 0, lively = true, before = false, moving = 0, tint = 0;
+  function wake() { touched = performance.now(); lively = true; if (!running && medal && !document.hidden) { running = true; before = false; last = touched; requestAnimationFrame(frame); } }
 
   function frame(time) {
+    // At rest it sways so slowly that thirty pictures a second show all of it, and the device stays cool.
+    if (!lively && time - last < 28) return void requestAnimationFrame(frame);
     const gap = (time - last) / 1000, dt = clamp(gap, 0, .05); last = time;
-    measure(); keepUp(gap); if (!medal) return void (running = false);
+    if (lively && before) keepUp(gap); before = lively; if (!medal) return void (running = false);
+    if (time < moving) stand(stop.flag);                                               // the pace of the year was changed: its flag is on its way
     if (flying) {
-      for (const s of stops.slice(1)) { s.goal = clamp((1.08 - place(s.el).y) / .47); const k = lerp(s.k, s.goal, 1 - Math.exp(-dt * 11)); s.k = Math.abs(k - s.goal) < .001 ? s.goal : k; }
-    } else choose();
+      for (const s of stops.slice(1)) { s.goal = clamp((1.08 - place(s).y) / .47); const k = lerp(s.k, s.goal, 1 - Math.exp(-dt * 11)); s.k = Math.abs(k - s.goal) < .001 ? s.goal : k; }
+    } else {
+      choose(); if (berth && !stocked) stock();
+      if (berth && !greeted && !drag && intro === 1 && Math.abs(place(berth).y - .5) < .27) { greeted = true; spin = 11; }      // it turns once for whoever comes to see it
+    }
     /* its own movement */
-    clock += dt; intro = Math.min(1, calm.matches ? 1 : intro + dt / 2.1); landed = Math.min(1, landed + dt / .75);
+    clock += dt; intro = Math.min(1, calm.matches ? 1 : intro + dt / 2.1);
     life = lerp(life, time - touched < 5200 && !calm.matches ? 1 : 0, 1 - Math.exp(-dt * 1.6));
     if (!drag) {
       if (Math.abs(spin) > 6) { spin *= Math.exp(-dt * 1.15); free += spin * dt; if (!swap) rest = Math.round((free + spin * .16) / TAU) * TAU; }
@@ -221,7 +254,7 @@
         const k = ease(s.k), up = Math.sin(Math.PI * k), q = pose(s), way = Math.sign(q.x - p.x) || 1;
         mix(p, q, k); p.h *= 1 + up * .07; p.roll += up * .2 * way; if (k > .5) focus = s;
       }
-    } else if (berth) { p = pose(berth); focus = nearest; if (landed < 1) { const k = ease(landed); p.yaw -= (1 - k) * 1.5; p.h *= .86 + .14 * k; for (let i = 0; i < P; i++) p.show[i] *= clamp(landed * 1.5); } }
+    } else if (berth) { p = pose(berth); focus = nearest; }
     if (p) {
       if (intro < 1) for (let i = 0; i < P; i++) {
         const [x, y, z, turn, fly, wait] = FAR[i], k = clamp((intro - wait * .62) / .5), far = (1 - k) ** 3;
@@ -230,18 +263,20 @@
       if (intro < 1) p.yaw -= (1 - ease(intro)) * 1.1;
       for (let i = 0; i < P; i++) p.heat[i] = Math.max(p.heat[i], hot[i]);
       p.yaw += free + Math.sin(clock * .8) * .07 * life + look[0] * .16; p.pitch += tip + Math.sin(clock * .57) * .03 * life - look[1] * .1;
-      if (p.y + p.h > -.1 && p.y - p.h < 1.1) medal.draw({ x: p.x, y: p.y, size: p.h, yaw: p.yaw, pitch: p.pitch, roll: p.roll, light: look, reach: 7.2 + 6 * p.apart, move: Array.from({ length: P }, (_, i) => p.move.subarray(i * 4, i * 4 + 4)), fly: p.fly, show: p.show, heat: p.heat, color: p.color, glow, cavity: p.cavity });
-      else { medal.gl.clear(medal.gl.COLOR_BUFFER_BIT); }
+      if (p.y + p.h > -.1 && p.y - p.h < 1.1) medal.draw(state(p)); else { medal.gl.clear(medal.gl.COLOR_BUFFER_BIT); }
       leads(p);
-      if (focus && root.tier !== focus.tier) { root.tier = focus.tier; root.style.setProperty('--tier', TIERS[focus.tier]); }
+      if (focus && tint !== focus.tier) { tint = focus.tier; for (const el of LIGHTS) el.style.setProperty('--tier', TIERS[tint]); }
     }
     /* the light behind it, a little late */
     const target = flying && p ? clamp(p.x, -.2, 1.2) : .5; shaft = calm.matches ? target : lerp(shaft, target, 1 - Math.exp(-dt * 4)); beams();
-    const busy = time - touched < 8200 || drag || swap || intro < 1 || landed < 1 || glow || Math.abs(spin) > .004 || Math.abs(shaft - target) > .002 || (flying && stops.some(s => s.k !== s.goal));
-    if (busy && !document.hidden) requestAnimationFrame(frame); else running = false;
+    lively = !!(drag || swap || intro < 1 || glow || Math.abs(spin) > .02 || Math.abs(tip) > .002 || Math.abs(shaft - target) > .002 || look.some((v, i) => Math.abs(v - aim[i]) > .004) || hot.some((v, i) => Math.abs(v - hotGoal[i]) > .01) || time < moving || (flying ? stops.some(s => s.k !== s.goal) : !stocked));
+    if ((lively || time - touched < 8200) && !document.hidden) requestAnimationFrame(frame); else running = false;
   }
-  const shafts = $$('#shafts i');
-  function beams() { const vw = W / 100 / ratio; [[-8.5, 1], [11, .92], [17.4, .86]].forEach(([off, lag], i) => { shafts[i].style.transform = 'translateX(' + ((lerp(.5, shaft, lag) * 100 + off - look[0] * (i + 1) * .5) * vw).toFixed(1) + 'px) skewX(-12deg)'; }); }
+  const shafts = $$('#shafts i'), LIGHTS = [$$('.lights')[0], $('shafts')];              // what takes the colour of the star: only these, so the rest of the page is not styled again
+  function beams() {
+    const vw = W / 100 / ratio;
+    [[-8.5, 1], [11, .92], [17.4, .86]].forEach(([off, lag], i) => { const at = 'translateX(' + ((lerp(.5, shaft, lag) * 100 + off - look[0] * (i + 1) * .5) * vw).toFixed(1) + 'px) skewX(-12deg)'; if (shafts[i].at !== at) shafts[i].style.transform = shafts[i].at = at; });
+  }
 
   /* names of the parts, and the lines that lead to them */
   const NAMES = { stone: [STONE, [-.6, -1.2, 1]], motto: [RING, [-1.6, 3, .6]], laurel: [LEAVES, [1.3, -1.9, .5]], arms: [ARMS, [4.5, 2.6, .2]] };
@@ -249,10 +284,10 @@
   function leads(p) {
     const s = stop.apart, next = stops[stops.indexOf(s) + 1], k = flying ? clamp((s.k - .72) * 3.6) * (1 - clamp(next.k * 7)) : berth === s && W > 940 ? 1 : 0, svg = $('leads');
     if (!k) { if (svg.firstChild) svg.replaceChildren(); return; }
-    const sheet = canvas.getBoundingClientRect(), state = { ...p, size: p.h, move: Array.from({ length: P }, (_, i) => p.move.subarray(i * 4, i * 4 + 4)) };
-    svg.innerHTML = names.map(({ el, part, at }) => {
-      const r = el.getBoundingClientRect(), q = medal.where(state, part, [at[0] * mirrored(), at[1], at[2]]), x = (sheet.left + q[0] * sheet.width) * ratio / W, y = (sheet.top + q[1] * sheet.height) * ratio / H, px = v => v * ratio / W * 1000, py = v => v * ratio / H * 1000, mid = (r.left + r.width / 2) * ratio / W;
-      const side = mid < x ? 1 : -1, ax = px(side > 0 ? r.right : r.left), ay = py(r.top + r.height / 2), bx = ax + side * 14, dx = x * 1000 - bx, dy = y * 1000 - ay;
+    const { w, h } = map.sheet, x0 = flying ? 0 : s.box.left + (s.box.w - w) / 2, y0 = flying ? 0 : s.box.top - Y + (s.box.h - h) / 2, now = state(p);
+    svg.innerHTML = names.map(({ box: r, part, at }) => {
+      const q = medal.where(now, part, [at[0] * mirrored(), at[1], at[2]]), x = (x0 + q[0] * w) / W, y = (y0 + q[1] * h) / H, px = v => v / W * 1000, py = v => v / H * 1000;
+      const side = (r.left + r.w / 2) / W < x ? 1 : -1, ax = px(side > 0 ? r.right : r.left), ay = py(r.top - Y + r.h / 2), bx = ax + side * 14, dx = x * 1000 - bx, dy = y * 1000 - ay;
       return '<path d="M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + 'H' + bx.toFixed(1) + 'l' + (dx * k).toFixed(1) + ' ' + (dy * k).toFixed(1) + '"/>' + (k > .95 ? '<path class="dot" d="M' + (x * 1000).toFixed(1) + ' ' + (y * 1000).toFixed(1) + 'h.01"/>' : '');
     }).join('');
   }
@@ -264,6 +299,7 @@
     if (s === stop.flag) continue;
     s.el.addEventListener('pointerdown', e => {
       if (!medal || (s.flat && !flying) || (e.pointerType === 'mouse' && e.button) || e.target.closest('a, button, input')) return;
+      if (!flying && s !== berth) hop(s);
       s.el.setPointerCapture(e.pointerId); s.el.classList.add('held'); if (swap) { swap.stop.tier = swap.to; swap = null; }
       drag = { x: e.clientX, y: e.clientY, free, tip, trail: [[e.timeStamp, free]] }; spin = 0; wake();
     });
@@ -284,19 +320,18 @@
   addEventListener('pointermove', e => { if (e.pointerType === 'touch' || calm.matches) return; aim = [clamp(e.clientX / W * 2 - 1, -1, 1), clamp(1 - e.clientY / H * 2, -1, 1)]; wake(); }, { passive: true });
 
   /* ---------- what scrolling changes ---------- */
-  const through = section => { const pin = section.querySelector('.hold:last-child'), a = section.getBoundingClientRect(), b = pin.getBoundingClientRect(); return clamp((b.top - a.top) / (a.height - b.height || 1)); };
   const steps = $$('#climbSteps i'), chapters = $$('[data-chapter]'), marks = $$('#rail a');
   function climb() {
-    const q = clamp((through($('climb')) - .03) / .87), at = Math.min(40, 1 + Math.floor(q * 39 + 1e-6)), before = level;
+    const q = clamp((through('climb') - .03) / .87), at = Math.min(40, 1 + Math.floor(q * 39 + 1e-6)), before = level;
     level = 1 + q * 39;
     if (climb.at === at && climb.lang === lang) return;
     if (before < 40 && level >= 40 && climb.at) glow = 1;
     climb.at = at; climb.lang = lang; say($('climbLevel'), String(at)); say($('climbRank'), RANKS.findLast(([from]) => at >= from)[1]);
     paint($('climbXP'), digits(t('climbXP', { x: n((at - 1) * C.LEVEL), y: n(C.MEDAL) })));
-    steps.forEach((el, i) => { el.className = i < at - 1 ? 'on' : i === at - 1 ? 'at' : ''; });
+    steps.forEach((el, i) => { const as = i < at - 1 ? 'on' : i === at - 1 ? 'at' : ''; if (el.as !== as) el.className = el.as = as; });
   }
   function hues() {
-    const at = 1 + Math.min(5, Math.floor(through($('colours')) * 6)); if (hue === at && hues.lang === lang) return;
+    const at = 1 + Math.min(5, Math.floor(through('colours') * 6)); if (hue === at && hues.lang === lang) return;
     hue = at; hues.lang = lang; recolour(stop.hue, at);
     const min = COST[at], over = min > 1440;
     say($('hueTimes'), '×' + at); say($('hueName'), medalName(at)); paint($('hueXP'), digits(n(at * C.MEDAL) + ' XP')); paint($('hueTime'), figure(min)); say($('hueUnit'), over ? T.huesOver : T.huesDay);
@@ -307,13 +342,13 @@
     if (!live) $('hueFlat').src = art(at);
   }
   const art = tier => 'assets/medal-2027-' + tier + '.webp';
+  const drawnWay = !CSS.supports('animation-timeline: scroll()');                       // elsewhere the style sheet ties the line to the scroll by itself
   function progress() {
-    const mid = innerHeight * .45; let at = 0;
-    chapters.forEach((el, i) => { if (el.getBoundingClientRect().top < mid) at = i; });
+    const at = Math.max(0, map.chapters.findLastIndex(top => top - Y < H * .45));
     if (progress.at !== at) { progress.at = at; marks.forEach((a, i) => i === at ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); }
-    $('way').style.transform = 'scaleX(' + (scrollY / Math.max(1, root.scrollHeight - innerHeight)).toFixed(4) + ')';
+    if (drawnWay) $('way').style.transform = 'scaleX(' + (Y / map.end).toFixed(4) + ')';
   }
-  const scrolled = () => { climb(); hues(); progress(); dial(); card(); wake(); };
+  const scrolled = () => { Y = scrollY; climb(); hues(); progress(); dial(); card(); wake(); };
   gems($('gems'), 'aria-pressed="false"', tier => {
     const s = $('colours'), pin = s.querySelector('.hold:last-child'), top = s.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(pin).top);
     scrollTo({ top: top + (s.offsetHeight - pin.offsetHeight) * (tier - .5) / 6 * (s.getBoundingClientRect().height / s.offsetHeight), behavior: calm.matches ? 'auto' : 'smooth' });
@@ -345,7 +380,7 @@
   function way() {
     const x = pace(matches), light = pace(LIGHT), columns = $('weeks').children, end = Math.min(52, x.column + x.weeks), slack = x.total - light.total;
     for (let i = 0; i < 52; i++) { const v = i >= x.column && i < end ? matches : 0; if (columns[i].n !== v) { columns[i].n = v; columns[i].style.setProperty('--n', v); } }
-    root.style.setProperty('--flag-x', (end - .5) / 52); root.style.setProperty('--flag-y', matches);
+    const flag = [(end - .5) / 52, matches].join(); if (way.flag !== flag) { way.flag = flag; $('year52').style.setProperty('--flag-x', (end - .5) / 52); $('year52').style.setProperty('--flag-y', matches); moving = performance.now() + 700; }
     $('pace').value = matches; $('pace').style.setProperty('--p', (matches - 3) / 27 * 100 + '%'); $('pace').setAttribute('aria-valuetext', count('matches', matches)); say($('paceNow'), n(matches));
     paint($('total'), figure(x.total)); paint($('sums'), '<div><dt>' + esc(T.easyWeek) + '</dt><dd class="fig">' + figure(x.week) + '</dd></div><div><dt>' + esc(T.easyWhen) + '</dt><dd>' + (x.late ? esc(t('easyLate', { y: YEAR })) : digits(t('easyIn', { w: count('weeks', x.weeks), d: date(x.date) }))) + '</dd></div>'
       + '<div class="more-than' + (slack > 1200 ? ' bad' : '') + '"><dd>' + digits(slack > 300 ? t('easyMore', { t: words(Math.round(slack / 60), 'hour'), n: count('matches', LIGHT) }) : T.easyLight) + '</dd></div>');
@@ -396,7 +431,8 @@
     for (const a of $$('[data-calc]')) a.href = 'calculator/' + (typed && !saved?.plans ? '?' + link : saved ? '' : '?lang=' + code()) + '#' + a.dataset.calc;
     if (!live) $('planFlat').src = art(want);
   }
-  document.addEventListener('click', e => { if (e.target.closest('a[href*="want="]') && read('welcome') !== 1) write('welcome', 2); });       // the calculator then opens with the plan and its short tour
+  // The calculator is told that this plan is the visitor's own (app.js, fromLink), and opens it with its short tour the first time.
+  document.addEventListener('click', e => { const a = e.target.closest('a[href*="want="]'); if (!a) return; write('own', a.search); if (read('welcome') !== 1) write('welcome', 2); });
   const setWant = tier => { want = tier; typed = true; recolour(stop.yours, tier); yours(); };
   gems($('want'), 'role="radio"', setWant);
   $('want').onkeydown = e => {
@@ -426,9 +462,8 @@
     trade: () => { let made = 0; return (s, over) => { if (over || trading || trades !== made || s < [.9, 3.9, 99][made]) return; made++; $('claimBtn').click(); }; },
     sweep: () => { let from; return (s, over) => { from ??= matches; setPace(over ? from : lerp(from, 30, ease(clamp((s - 2) / 2.3)) - ease(clamp((s - 5.4) / 1.4)))); }; }
   };
-  // On a phone the button lies over the page, so a scene ends above it.
   function plot() {
-    const head = $$('.top')[0].getBoundingClientRect().height, stage = innerHeight - head - foot() - (W <= 940 ? 54 : 0), end = root.scrollHeight - innerHeight, air = stage * .03, list = [];
+    const head = header.getBoundingClientRect().height, stage = innerHeight - head - foot(), end = root.scrollHeight - innerHeight, air = stage * .03, list = [];
     const add = (y, hold, act, o) => {
       const from = list.at(-1)?.y ?? 0, to = clamp(y, from, Math.max(from, end));
       list.push({ y: to, move: to - from < 2 || calm.matches ? 0 : clamp(.9 + (to - from) / stage * .55, 1.1, 2.4), soft: .5, hold: calm.matches ? Math.max(2.4, hold) : hold, act, ...o });
@@ -465,7 +500,7 @@
     if (Math.abs(scrollY - show.y) > 4) return halt();                                 // the scroll bar, a search in the page: someone else moved it
     const x = show.list[show.i]; show.t += clamp((time - show.last) / 1000, 0, .05); show.last = time;
     const k = show.move ? Math.min(1, show.t / show.move) : 1, s = show.t - show.move;
-    scrollTo({ top: lerp(show.from, x.y, glide(k, x.soft)), behavior: 'instant' }); show.y = scrollY;
+    scrollTo({ top: lerp(show.from, x.y, glide(k, x.soft)), behavior: 'instant' }); Y = show.y = scrollY;
     if (s >= 0) show.act?.(s);
     play.style.setProperty('--played', ((x.at + x.move - show.move * (1 - k) + clamp(s, 0, x.hold)) / show.total).toFixed(4));
     if (s >= x.hold) {
@@ -475,13 +510,13 @@
     }
     requestAnimationFrame(step);
   }
-  const near = () => $('plan').getBoundingClientRect().top < innerHeight * .8;       // the questions are in view: nothing may lie over them
+  const near = () => map.plan - Y < H * .8;       // the questions are in view: nothing may lie over them
   // Where the button stands, and what it says.
   function dial() {
     if (root.classList.contains('wait')) return;
-    const icon = play.firstElementChild, copy = $$('.hero .copy')[0].getBoundingClientRect(), broad = W > 940 && !show.on && scrollY < 24 && copy.bottom < innerHeight - 100 && ($('cookie').hidden || W > 1100);
-    play.classList.toggle('gone', near() || W <= 940 && !show.on && $('playHere').getBoundingClientRect().bottom > 60);
-    icon.firstElementChild.setAttribute('href', show.on ? '#i-pause' : '#i-play'); say($('playSays'), show.on ? T.pause : show.begun ? T.resume : T.play);
+    const icon = play.firstElementChild, sign = show.on ? '#i-pause' : '#i-play', broad = W > 940 && !show.on && Y < 24 && map.copy.top + map.copy.h - Y < H - 100 && ($('cookie').hidden || W > 1100);
+    play.classList.toggle('gone', near() || W <= 940 && !show.on && map.here.top + map.here.h - Y > 60);
+    if (icon.sign !== sign) icon.firstElementChild.setAttribute('href', icon.sign = sign); say($('playSays'), show.on ? T.pause : show.begun ? T.resume : T.play);
     if (broad && !show.total) plot();
     if (broad) { const s = Math.round(show.total); say($('playTime'), Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); play.style.setProperty('--played', 0); }
     if (play.classList.contains('wide') === broad) return;
@@ -504,7 +539,11 @@
     const name = nick || T.you;
     for (const el of $$('[data-name]')) say(el, name);
     for (const el of $$('[data-face]')) say(el, [...name][0]);
-    clearTimeout(engraved); engraved = setTimeout(() => { if (medal) { medal.engrave([name, n(C.MEDAL) + ' XP']); wake(); } }, 90);
+    clearTimeout(engraved); engraved = setTimeout(async () => {
+      if (!medal) return;
+      const lines = [name, n(C.MEDAL) + ' XP'], turn = named.turn = (named.turn || 0) + 1; await document.fonts.load('800 40px Kufi', lines.join(' ')).catch(() => {});      // the letters of the name, which the page may not have used yet
+      if (medal && turn === named.turn) { medal.engrave(lines); restock(); wake(); }
+    }, 90);
   }
   $('name').value = nick;
   $('name').oninput = e => { nick = e.target.value.trim().slice(0, 16); named(); };
@@ -548,7 +587,7 @@
     $('langNow').textContent = T.code;
     $('langList').innerHTML = LANGS.map(k => '<li role="option" id="lang-' + k + '" data-lang="' + k + '" aria-selected="' + (k === lang) + '"><b dir="ltr">' + I18N[k].code + '</b><span lang="' + k + '" dir="' + I18N[k].dir + '">' + I18N[k].name + '</span></li>').join('');
     for (const [id, y] of [['left2026', 2026], ['left2027', YEAR], ['whyLeft', YEAR]]) paint($(id), digits(left(y)));
-    nameTheme(); named(); deal(); climb(); figures(); yours(); progress(); show.total = 0; dial(); wake();
+    nameTheme(); named(); deal(); figures(); yours(); show.total = 0; if (map.sheet) remeasure();
   }
   let at = 0;
   function openLang(on) {
@@ -595,7 +634,7 @@
   let answered = !!read('consent'), asked = false, due = false, soon = 0;
   function card() {
     if (answered && !asked) return;
-    if (!due && !soon && !show.on && scrollY > innerHeight * .6) soon = setTimeout(() => { due = true; card(); }, 1200);
+    if (!due && !soon && !show.on && Y > H * .6) soon = setTimeout(() => { due = true; card(); }, 1200);
     const c = $('cookie'), open = asked || due && !show.on && !near(); if (c.hidden !== open) return;
     c.hidden = !open; root.style.setProperty('--card', open ? c.offsetHeight + 18 + 'px' : '0px');
   }
@@ -609,11 +648,17 @@
   /* ---------- start ---------- */
   let across = 0;
   function settle() {
-    across = innerWidth; flying = live && wide.matches && !calm.matches; root.classList.toggle('docked', !flying); berth = null;
-    if (flying && canvas.parentNode !== document.body) document.body.prepend(canvas);
-    measure(); if (medal) { if (flying) fit(); else choose(); }
-    if (flying) for (const s of stops.slice(1)) s.k = s.goal = clamp((1.08 - place(s.el).y) / .47);
+    across = innerWidth; flying = live && wide.matches && !calm.matches; root.classList.toggle('docked', !flying); berth = null; docks.forEach(drop);
+    if (flying && canvas.parentNode !== document.body) { canvas.style.cssText = ''; document.body.prepend(canvas); }
+    survey(); if (medal) { fit(); if (!flying) choose(); }
+    if (flying) for (const s of stops.slice(1)) s.k = s.goal = clamp((1.08 - place(s).y) / .47);
     beams(); wake();
+  }
+  // The page grew or shrank, by another language or an opened line: everything may stand somewhere else.
+  function remeasure() {
+    survey();
+    if (!flying && berth) { fit(); lay(canvas, berth); for (const s of docks) if (s.still) lay(s.still, s); restock(); }
+    scrolled();
   }
   (() => {                                                            // a faint grain keeps the long dark gradients from banding
     const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -623,8 +668,8 @@
   })();
   stop.yours.tier = want;
   basis(); applyLanguage(); settle(); scrolled();
-  function flat() { medal = null; live = flying = false; root.classList.remove('live'); canvas.remove(); $('leads').replaceChildren(); hue = 0; applyLanguage(); }
-  const fonts = Promise.all(['400 14px Kufi', '40px LVL', '16px "LVL Text"'].map(f => document.fonts.load(f)));
+  function flat() { medal = berth = null; live = flying = false; root.classList.remove('live'); canvas.remove(); docks.forEach(drop); $('leads').replaceChildren(); hue = 0; applyLanguage(); }
+  const fonts = Promise.all([lang === 'ru' ? '40px LVL' : '400 14px Kufi', '40px LVL', '16px "LVL Text"'].map(f => document.fonts.load(f, lang === 'ar' ? 'Aa0ب' : 'Aa0')));
   Promise.race([fonts, new Promise(r => setTimeout(r, 500))]).catch(() => {}).then(() => {
     root.classList.remove('wait'); dial(); fonts.catch(() => {}).then(() => { show.total = 0; dial(); }); if (!live) return flat();
     // The page is painted first; the medal is built in the frame after it.
@@ -639,7 +684,8 @@
   });
   addEventListener('scroll', scrolled, { passive: true });
   // The address bar of a phone comes and goes with the scroll. Only a new width, or a window with the flying medal, needs a new place.
-  addEventListener('resize', () => { if (flying || innerWidth !== across) settle(); if (medal) fit(); if (show.on) show.list = plot(); show.total = 0; scrolled(); });
+  addEventListener('resize', () => { if (flying || innerWidth !== across) settle(); else survey(); if (show.on) show.list = plot(); show.total = 0; scrolled(); });
+  new ResizeObserver(() => { if (Math.abs(root.scrollHeight - H - map.end) > 1) { show.total = 0; remeasure(); } }).observe($$('main')[0]);
   for (const q of [wide, calm]) q.addEventListener('change', settle);
   document.addEventListener('visibilitychange', wake);
   // Back from the calculator, where the language, the theme or the plan may have changed.
