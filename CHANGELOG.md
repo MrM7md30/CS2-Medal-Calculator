@@ -1,5 +1,14 @@
 # LVL CS2 release notes
 
+## 3.2.2 · 2026-12-24
+
+- **Faster on phones and slow connections:** the Service Medal page starts with a third of the data it needed, the calculator with under two thirds. The medal keeps every detail: its shapes, light and movement are the same, only stored and drawn with less work. The page font comes in parts, so each language loads only its own letters, and the medal pictures have a lighter copy.
+- **Smoother scrolling on phones:** the medal waits in its place in every section, turns once when you arrive, and rests when nothing moves.
+- **On small phones** the play button stands in the header instead of covering the page, and prices, names and headings fit in all eight languages.
+- **Opening a shared plan no longer replaces your own.** You see the shared one, and **Back to my plan** or a reload brings yours back, until you change something in it.
+- **Weekly mission:** from 30 December, get eliminations in Deathmatch.
+- An ad blocker, or a file that does not arrive, no longer holds the page back.
+
 ## 3.2.1 · 2026-12-24
 
 - **Visits are counted again:** the security policy blocked Cloudflare's visit counter on every page, and the second address Google Analytics uses when its first one cannot be reached. The counter sets no cookies and stores nothing. Google Analytics still waits for **Allow**, and the cookie card now says both.

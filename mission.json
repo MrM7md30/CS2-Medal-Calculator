@@ -1,16 +1,15 @@
 {
-  "week": "2026-12-16",
+  "week": "2026-12-23",
   "mode": "Competitive",
-  "map": "Cache",
+  "map": "Office",
   "objective": "roundWins",
   "goals": [5, 11, 18],
   "payouts": [300, 350, 400],
   "next": {
-    "week": "2026-12-23",
-    "mode": "Competitive",
-    "map": "Office",
-    "objective": "roundWins",
-    "goals": [5, 11, 18],
-    "payouts": [300, 350, 400]
+    "week": "2026-12-30",
+    "mode": "Deathmatch",
+    "objective": "dmPoints",
+    "goals": [20, 30, 40],
+    "payouts": [250, 150, 150]
   }
 }

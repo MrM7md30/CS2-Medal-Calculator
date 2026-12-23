@@ -84,6 +84,7 @@ test('every file the pages ask for is in the site', () => {
   for (const m of read('404.html').matchAll(/(?:src="|url\(')\/(assets\/[^"']+)/g)) assert.ok(fs.existsSync(path.join(root, m[1])), m[1]);
   for (const year of [2026, 2027]) for (let tier = 1; tier <= 6; tier++) for (const hd of ['', '-hd']) {
     assert.ok(fs.existsSync(path.join(root, 'assets/medal-' + year + '-' + tier + hd + '.webp')), year + ' medal ' + tier + hd);
+    assert.ok(fs.existsSync(path.join(root, 'assets/medal-' + year + '-' + tier + hd + '.avif')), 'its lighter copy (tools/pack-art.cjs): ' + year + ' medal ' + tier + hd);
   }
 });
 
@@ -121,15 +122,39 @@ test('the security policy holds: no inline script but the structured data', () =
   }
 });
 
-// Runs boot.js on an address of a page. Returns the canonical link it adds, and the address it moves on to, if any.
-function boot(page, search, hash = '') {
+// The page font comes in three parts. A letter that two parts claim, or the wrong one, costs every visitor a file they do not need.
+test('each letter of the page font belongs to one part of it, and the site needs only the first two', () => {
+  const css = read('style.css'), parts = Object.fromEntries([...css.matchAll(/Kufi-(\w+)\.woff2[^]*?unicode-range: ([^;]+);/g)].map(([, part, list]) => [part, list.split(',').map(x => x.trim().slice(2).split('-').map(h => parseInt(h, 16)))]));
+  const of = u => Object.keys(parts).filter(part => parts[part].some(([a, b = a]) => u >= a && u <= b));
+  assert.deepEqual(Object.keys(parts).sort(), ['arabic', 'latin', 'rare']);
+  for (let u = 0; u < 0x11000; u++) assert.ok(of(u).length < 2, 'U+' + u.toString(16) + ' in ' + of(u));
+  for (const { part, chars } of require('../tools/split-font.cjs').split()) if (part !== 'rare') for (const u of chars) assert.deepEqual(of(u), [part], 'U+' + u.toString(16));
+  const texts = JSON.stringify([I18N, MEDALS]) + home + calculator + read('app.js') + read('medals/medals.js');
+  for (const c of new Set(texts)) assert.notDeepEqual(of(c.codePointAt(0)), ['rare'], 'the site writes ' + c);
+});
+
+// Runs boot.js on an address of a page. Returns the canonical link it adds, the address it moves on to, if any, the language it finds
+// and what a file that does not arrive does to the page.
+function boot(page, search, hash = '', kept = {}, languages = []) {
   const added = [], links = [...page.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(m => ({ hreflang: m[1], href: m[2] }));
-  const root = { classList: { add() {}, remove() {} }, dataset: { page: page.match(/<html[^>]* data-page="(\w+)"/)?.[1] } };
-  let to = null;
-  vm.runInNewContext(read('boot.js'), { URLSearchParams, setTimeout() {}, location: { search, hash, replace: v => { to = v; } }, localStorage: { getItem: () => null }, document: { documentElement: root, createElement: () => ({}), querySelectorAll: () => links, querySelector: () => links.find(l => l.hreflang === 'x-default'), head: { append: l => added.push(l) } } });
+  const held = new Set(), root = { classList: { add: c => held.add(c), remove: c => held.delete(c), contains: c => held.has(c) }, dataset: { page: page.match(/<html[^>]* data-page="(\w+)"/)?.[1] } };
+  let to = null, fail = null;
+  const box = { URLSearchParams, URL, setTimeout() {}, addEventListener: (type, fn) => { if (type === 'error') fail = fn; }, navigator: { languages }, location: { search, hash, origin: 'https://lvlcs2.com', replace: v => { to = v; } }, localStorage: { getItem: key => kept[key] ?? null }, document: { currentScript: null, documentElement: root, createElement: () => ({}), querySelectorAll: () => links, querySelector: () => links.find(l => l.hreflang === 'x-default'), head: { append: l => added.push(l) } } };
+  vm.runInNewContext(read('boot.js'), box);
   assert.deepEqual(added.map(l => l.rel), ['canonical']);
-  return { canonical: added[0].href, to };
+  return { canonical: added[0].href, to, lang: box.LVL_LANG, root, waits: () => held.has('wait'), lost: src => fail({ target: { localName: 'script', src } }) };
 }
+
+test('the start finds the language, and a lost file never leaves the page empty', () => {
+  const plans = lang => ({ 'lvl.panorama.state': JSON.stringify({ prefs: { lang } }) });
+  for (const [search, kept, languages, want] of [['?lang=de', plans('ar'), ['pl'], 'de'], ['', plans('ar'), ['pl'], 'ar'], ['', { 'medal.2026.lang': 'tr' }, ['pl'], 'tr'], ['', {}, ['fr-FR', 'pt-BR'], 'pt'], ['?lang=xx', { 'lvl.panorama.state': '{' }, ['fr'], 'en']]) assert.equal(boot(home, search, '', kept, languages).lang, want);
+  const page = boot(home, '?lang=ar');
+  assert.equal(page.root.dir, 'rtl');
+  page.lost('https://lvlcs2.com/analytics.js?v=1'); page.lost('https://www.googletagmanager.com/gtag/js');
+  assert.ok(page.waits(), 'an ad blocker does not open the page early');
+  page.lost('https://lvlcs2.com/app.js?v=1');
+  assert.ok(!page.waits()); assert.equal(page.root.dir, 'ltr');       // open, as it was written, in English
+});
 
 test('search engines see each page in eight languages', () => {
   const sitemap = read('sitemap.xml');

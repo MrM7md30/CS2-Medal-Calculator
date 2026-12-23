@@ -9,6 +9,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0E14">
+<meta name="color-scheme" content="dark">
 <title>CS2 Service Medal 2027 explained, with XP calculator | LVL CS2</title>
 <meta name="application-name" content="LVL CS2">
 <meta name="description" content="What the CS2 Service Medal is and what it adds to your account, how much play each of its six colours costs, and the way that takes the fewest hours. With the 2027 medal in 3D and a free XP calculator.">
@@ -30,16 +31,29 @@
 <meta property="og:site_name" content="LVL CS2">
 <meta property="og:title" content="CS2 Service Medal 2027 explained, with XP calculator | LVL CS2">
 <meta property="og:description" content="What the medal is, what it adds to your account, what each colour costs, and the way that takes the fewest hours.">
-<meta property="og:image" content="https://lvlcs2.com/medals/share.jpg?v=3.2.1">
+<meta property="og:image" content="https://lvlcs2.com/medals/share.jpg?v=3.2.2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/lvl-cs2.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/lvl-cs2-512.png">
 <link rel="apple-touch-icon" href="assets/lvl-cs2-512.png">
-<link rel="stylesheet" href="style.css?v=3.2.1">
-<link rel="stylesheet" href="medals/medals.css?v=3.2.1">
-<script src="boot.js?v=3.2.1"></script>
+<!-- A browser does not look ahead in a page with a policy of its own, so every file the page needs is named here, at the top, and they all come at once.
+     boot.js sets language and theme, asks for the fonts and holds the page back until its script has filled it in. -->
+<link rel="preload" as="script" href="boot.js?v=3.2.2">
+<link rel="preload" as="style" href="style.css?v=3.2.2">
+<link rel="preload" as="style" href="medals/medals.css?v=3.2.2">
+<script defer fetchpriority="high" src="engine/season.js?v=3.2.2"></script>
+<script defer fetchpriority="high" src="engine/calculator.js?v=3.2.2"></script>
+<script defer fetchpriority="high" src="engine/typical.js?v=3.2.2"></script>
+<script defer fetchpriority="high" src="i18n.js?v=3.2.2"></script>
+<script defer fetchpriority="high" src="medals/text.js?v=3.2.2"></script>
+<script defer fetchpriority="high" src="medals/medal.js?v=3.2.2"></script>
+<script defer fetchpriority="high" src="medals/medals.js?v=3.2.2"></script>
+<script defer src="analytics.js?v=3.2.2"></script>
+<script src="boot.js?v=3.2.2"></script>
+<link rel="stylesheet" href="style.css?v=3.2.2">
+<link rel="stylesheet" href="medals/medals.css?v=3.2.2">
 </head>
 <body class="tale">
 
@@ -100,7 +114,7 @@
       <p data-t="heroText">A year of CS2 that every match shows beside your name. See what the medal is, what it adds, and which way to it costs the fewest hours.</p>
       <div class="row"><a class="btn gold" href="calculator/#calculator" data-calc="calculator"><span data-t="heroGo">Open the calculator</span></a><a class="btn quiet" href="#what"><span data-t="heroDown">Take it apart</span><svg aria-hidden="true"><use href="#i-down"/></svg></a><button type="button" class="btn quiet" id="playHere"><svg aria-hidden="true"><use href="#i-play"/></svg><span data-t="play">Play the page</span></button></div>
     </div>
-    <div class="slot" data-pose="whole"><img src="assets/medal-2027-3-hd.webp" alt="" width="1536" height="1152" loading="lazy"></div>
+    <div class="slot" data-pose="whole"><picture><source type="image/avif" srcset="assets/medal-2027-3-hd.avif"><img src="assets/medal-2027-3-hd.webp" alt="" width="1536" height="1152" loading="lazy"></picture></div>
   </section>
 
   <!-- Taken apart -->
@@ -171,12 +185,12 @@
 
   <!-- One design a year -->
   <section class="years" id="years">
-    <figure><img src="assets/medal-2026-3-hd.webp" alt="2026 Service Medal" width="1536" height="1152" loading="lazy"><figcaption><b class="num">2026</b><span id="left2026"></span></figcaption></figure>
+    <figure><picture><source type="image/avif" srcset="assets/medal-2026-3.avif 512w, assets/medal-2026-3-hd.avif 1536w" sizes="(max-width: 940px) 54vw, 100vw"><img src="assets/medal-2026-3-hd.webp" srcset="assets/medal-2026-3.webp 512w, assets/medal-2026-3-hd.webp 1536w" sizes="(max-width: 940px) 54vw, 100vw" alt="2026 Service Medal" width="1536" height="1152" loading="lazy"></picture><figcaption><b class="num">2026</b><span id="left2026"></span></figcaption></figure>
     <div class="copy">
       <h2 data-t="yearsTitle">Every year has its own medal</h2>
       <p data-t="yearsText">The first one came in 2015. Each has its own design and can only be earned in its year.</p>
     </div>
-    <figure><div class="slot" data-pose="year" data-flat><img src="assets/medal-2027-3.webp" alt="2027 Service Medal" width="512" height="384" loading="lazy"></div><figcaption><b class="num">2027</b><span id="left2027"></span></figcaption></figure>
+    <figure><div class="slot" data-pose="year" data-flat><picture><source type="image/avif" srcset="assets/medal-2027-3.avif"><img src="assets/medal-2027-3.webp" alt="2027 Service Medal" width="512" height="384" loading="lazy"></picture></div><figcaption><b class="num">2027</b><span id="left2027"></span></figcaption></figure>
   </section>
 
   <!-- What else can stand beside a name -->
@@ -211,11 +225,11 @@
       </article>
       <article>
         <h3 data-t="cardTitle">On your profile</h3><p data-t="cardText">Beside your avatar, and its picture fills the background of your player card.</p>
-        <div class="pcard"><img class="blur" src="assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"><i class="face" data-face></i><div><b data-name></b><span><span data-t="level">Level</span> <span class="num">1</span></span></div><div class="slot" data-pose="card" data-flat><img src="assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></div></div>
+        <div class="pcard"><picture><source type="image/avif" srcset="assets/medal-2027-3.avif"><img class="blur" src="assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></picture><i class="face" data-face></i><div><b data-name></b><span><span data-t="level">Level</span> <span class="num">1</span></span></div><div class="slot" data-pose="card" data-flat><picture><source type="image/avif" srcset="assets/medal-2027-3.avif"><img src="assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></picture></div></div>
       </article>
       <article class="hand">
         <div><h3 data-t="handTitle">In 3D, in your inventory</h3><p><span data-t="handText">In the game, Inspect shows it from every side.</span> <span class="try" data-t="handTry">Here you can do the same: drag it, and throw it hard.</span></p></div>
-        <div class="slot" data-pose="hand"><img src="assets/medal-2027-3-hd.webp" alt="" width="1536" height="1152" loading="lazy"></div>
+        <div class="slot" data-pose="hand"><picture><source type="image/avif" srcset="assets/medal-2027-3-hd.avif"><img src="assets/medal-2027-3-hd.webp" alt="" width="1536" height="1152" loading="lazy"></picture></div>
       </article>
     </div>
   </section>
@@ -244,7 +258,7 @@
     <div class="year52" id="year52">
       <p class="total"><span data-t="total">Total playtime</span><b class="fig" id="total">90 h</b></p>
       <div class="weeks" id="weeks" aria-hidden="true"></div>
-      <div class="flag" id="flag"><div class="slot" data-pose="flag" data-flat><img src="assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></div></div>
+      <div class="flag" id="flag"><div class="slot" data-pose="flag" data-flat><picture><source type="image/avif" srcset="assets/medal-2027-3.avif"><img src="assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></picture></div></div>
       <div class="months12" id="months" aria-hidden="true"></div>
     </div>
     <div class="answer">
@@ -321,13 +335,5 @@
 
 <svg class="leads" id="leads" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
 
-<script src="engine/season.js?v=3.2.1"></script>
-<script src="engine/calculator.js?v=3.2.1"></script>
-<script src="engine/typical.js?v=3.2.1"></script>
-<script src="i18n.js?v=3.2.1"></script>
-<script src="medals/text.js?v=3.2.1"></script>
-<script src="medals/medal.js?v=3.2.1"></script>
-<script src="medals/medals.js?v=3.2.1"></script>
-<script src="analytics.js?v=3.2.1"></script>
 </body>
 </html>
