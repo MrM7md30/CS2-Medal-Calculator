@@ -1098,14 +1098,15 @@
   for (const b of $$('[data-clear]')) b.onclick = () => { log = log.filter(e => !e.demo); render(); $('logBtn').focus(); };
   $('claim').onclick = () => { const p = P(); if (!season().soon && p.current < 6) p.current = Math.min(5, p.current + 1); p.level = 1; p.xp = 0; render(); };
 
+  const thank = () => { $('thanks').hidden = false; };                                   // a quiet line under the buttons, once the card is theirs
   $('saveCard').onclick = async () => {
     const a = document.createElement('a');
     try { a.href = URL.createObjectURL(await cardBlob()); } catch { return toast(T.copyFail); }
     a.download = 'lvl-cs2-' + prefs.season + '-' + prefs.format + '.png'; a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(T.saved);
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(T.saved); thank();
   };
   $('copyCard').onclick = async () => {
-    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': cardBlob() })]); toast(T.imageCopied); } catch { toast(T.copyFail, T.download, () => $('saveCard').click()); }
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': cardBlob() })]); toast(T.imageCopied); thank(); } catch { toast(T.copyFail, T.download, () => $('saveCard').click()); }
   };
   $('copyText').onclick = async () => toast(await copyText(cardText()) ? T.textCopied : T.copyFail);
 
