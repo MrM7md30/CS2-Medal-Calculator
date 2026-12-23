@@ -87,10 +87,29 @@ test('every file the pages ask for is in the site', () => {
   }
 });
 
+const policy = page => page.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)[1];
+// Whether the policy lets a page ask for an address, as a browser decides it: a path that ends in a slash covers what lies below it, any other path only itself.
+function lets(directive, address) {
+  const { host, pathname } = new URL(address), sources = policy(home).split('; ').find(x => x.startsWith(directive + ' ')).split(' ').slice(1);
+  return sources.some(source => {
+    const [, name, path] = source.match(/^https:\/\/([^/]+)(\/.*)?$/) || [];
+    return name && (name.startsWith('*.') ? host.endsWith(name.slice(1)) : host === name) && (!path || (path.endsWith('/') ? pathname.startsWith(path) : pathname === path));
+  });
+}
+
+test('the visit counters can load and report, and nothing else from their hosts', () => {
+  // Cloudflare adds its counter to every page by itself, with a version in the address, and it reports to this site.
+  assert.ok(lets('script-src', 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092'));
+  assert.match(policy(home), /; connect-src 'self' /);
+  // Google's tag turns to its second address when the first cannot be reached.
+  assert.ok(lets('script-src', 'https://www.googletagmanager.com/gtag/js?id=G-0'));
+  for (const address of ['https://www.google-analytics.com/g/collect?v=2', 'https://www.google.com/g/collect?v=2']) assert.ok(lets('connect-src', address), address);
+  for (const [directive, address] of [['script-src', 'https://www.googletagmanager.com/gtm.js?id=GTM-0'], ['script-src', 'https://static.cloudflareinsights.com/other.js'], ['connect-src', 'https://www.google.com/search?q=1']]) assert.ok(!lets(directive, address), address);
+});
+
 test('the security policy holds: no inline script but the structured data', () => {
-  const policy = page => page.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)[1];
-  assert.ok(policy(calculator).includes("default-src 'self'; script-src 'self' https://www.googletagmanager.com/gtag/js https://static.cloudflareinsights.com/beacon.min.js;"));
-  assert.ok(policy(calculator).includes("connect-src 'self' https://www.google.com/g/collect"));
+  assert.match(policy(home), /^default-src 'self'; script-src 'self' https:/);
+  assert.doesNotMatch(policy(home).match(/script-src [^;]+/)[0], /unsafe|\*|data:|blob:/);
   assert.equal(policy(home), policy(calculator));
   for (const [, page] of PAGES) {
     for (const m of page.matchAll(/<script\b([^>]*)>([^]*?)<\/script[^>]*>/gi)) {
