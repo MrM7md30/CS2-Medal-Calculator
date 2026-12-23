@@ -15,7 +15,7 @@ let html = text('calculator/index.html').replace(/\?v=[\d.]+(?=")/g, '')
   .replace(/href="\.\.\/"/g, 'href="https://lvlcs2.com/"')                  // the Service Medal page is not in the copy
   .replace(/"\.\.\/(?=\w)/g, '"')
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
-  .replace(/<!-- Scripts come only[^>]*-->\n/, '')
+  .replace(/<!-- Scripts come [^>]*-->\n/, '')
   .replace('<script src="analytics.js"></script>\n', '');
 html = html.replace('<link rel="stylesheet" href="style.css">', () => '<style>\n' + banner('CSS · style.css') + css + '</style>');
 html = html.replace('<script src="engine/season.js"></script>', m => '<script>\n' + banner('MEDAL ART · assets/*.webp, inlined') + 'globalThis.LVL_ASSETS = ' + JSON.stringify(Object.fromEntries(medals.map(p => [p, uri(p)]))) + ';</script>\n' + m);

@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.2.1 · 2026-12-24
+
+- **Visits are counted again:** the security policy blocked Cloudflare's visit counter on every page, and the second address Google Analytics uses when its first one cannot be reached. The counter sets no cookies and stores nothing. Google Analytics still waits for **Allow**, and the cookie card now says both.
+
 ## 3.2.0 · 2026-12-22
 
 - **Service Medal, a new first page:** what the medal is, what it adds to your account, what each of its six colours costs a day, the other medals you will see beside a name, and the way that takes the fewest hours. The 2027 medal goes through the page in 3D: it comes apart, builds up level by level, and turns in your hand. **Play the page** runs through it by itself. At the end it asks for your level, your XP and the rounds you win, and opens the calculator on your plan. In all eight languages.

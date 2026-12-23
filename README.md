@@ -93,7 +93,7 @@ Plans saved by the earlier version of the site (2.x) use another format and are 
 
 ## Privacy
 
-On lvlcs2.com, [Google Analytics](https://policies.google.com/technologies/partner-sites) loads only after you pick **Allow** in the cookie card. Until then, no request goes to Google. Advertising signals are off. **Essential only** keeps the calculator working the same way. Change your choice any time with **Cookie settings** at the bottom of the page.
+On lvlcs2.com, [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/) counts every visit. It stores nothing in your browser and sets no cookies. [Google Analytics](https://policies.google.com/technologies/partner-sites) loads only after you pick **Allow** in the cookie card. Until then, no request goes to Google. Advertising signals are off. **Essential only** keeps the calculator working the same way. Change your choice any time with **Cookie settings** at the bottom of the page.
 
 For security concerns, follow the [private reporting instructions](SECURITY.md). For a calculation issue, [open an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) with your season, mode and example numbers, without personal details.
 
