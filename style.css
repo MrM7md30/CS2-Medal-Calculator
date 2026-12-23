@@ -767,6 +767,11 @@ select option { background: var(--pop); color: var(--white); }
 .mini { display: none; }
 
 /* ---------- support ---------- */
+.thanks { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; animation: rise .4s var(--out); }
+.thanks[hidden] { display: none; }
+.thanks a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; color: var(--gold); font-weight: 700; text-decoration: none; }
+.thanks a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.thanks svg { width: 19px; height: 19px; }
 .cup { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 48px; height: 40px; padding: 0 12px; margin-inline: 4px; color: var(--ink); font: 700 14px/1 var(--body); white-space: nowrap; transition: transform .2s var(--out); }
 .cup::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(var(--lean)); border: 1px solid var(--gold-rim); border-radius: 2px; background: var(--gold-fill); transition: background .2s; }
 .cup svg { width: 21px; height: 21px; }

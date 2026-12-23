@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.2.3 · 2026-12-24
+
+- **Profile card:** after you save or copy your card, a quiet line below it links to the support page. It never covers anything.
+
 ## 3.2.2 · 2026-12-24
 
 - **Faster on phones and slow connections:** the Service Medal page starts with a third of the data it needed, the calculator with under two thirds. The medal keeps every detail: its shapes, light and movement are the same, only stored and drawn with less work. The page font comes in parts, so each language loads only its own letters, and the medal pictures have a lighter copy.
