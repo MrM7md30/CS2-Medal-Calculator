@@ -6,7 +6,7 @@
   const $$ = (q, root = document) => [...root.querySelectorAll(q)];
   const DAY = 864e5, LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
   // What one match gives until the player enters their own average, the same on both pages.
-  const { ROUNDS, MODES, full, matchOf } = globalThis.MedalTypical, PRESETS = [4, 6, 8, 10, 12];
+  const { ROUNDS, MODES, full, matchOf } = globalThis.MedalTypical, Code = globalThis.MedalCode, PRESETS = [4, 6, 8, 10, 12];
   const query = new URLSearchParams(location.search);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // Star colours sampled from each season's medal art (the 2027 "blue" star is teal).
@@ -331,7 +331,7 @@
     $('levelOf').innerHTML = digits(esc(t('of', { n: 40 }))); $('xpOf').innerHTML = digits(esc(t('of', { n: n(C.LEVEL) })));
     $('source').innerHTML = digits(esc(T.source).replace('{w}', count('weeks', C.MISSION_HISTORY.length))).replace(/\{(\w+)\}/g, (_, k) => '<a href="' + esc(SOURCES[k][1]) + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + SOURCES[k][0] + '</a>');
     $('wLevelOf').innerHTML = $('levelOf').innerHTML; $('wXPOf').innerHTML = $('xpOf').innerHTML; nameTheme(); if (touring >= 0) fillTour();
-    $('nick').placeholder = T.nickPh;
+    $('nick').placeholder = T.nickPh; $('codeIn').placeholder = T.codePh; $('codeIn').setAttribute('aria-label', T.codePh);
     $('picks').innerHTML = MODES.map(m => '<button type="button" role="radio" data-pick="' + m.key + '">' + icon('m-' + m.key) + '<span>' + esc(modeName(m)) + '</span></button>').join('');
   }
 
@@ -884,6 +884,7 @@
     document.documentElement.style.setProperty('--tier', TIERS[prefs.season][p.target]);   // the whole page takes the medal's light
     for (const b of $$('[data-season]')) b.setAttribute('aria-checked', +b.dataset.season === prefs.season);
     if (tab === 'calc') {
+      $('planCode').textContent = Code.write(p, prefs.season) || '';
       renderSetup(); renderVerdict(); renderLine(); renderModes(); setStage(); renderMini(); chip();
       const x = chosen(), w = season().over || x.ready ? null : x.quad || x.ok || !goal() ? typicalWeek(x) : { at: 0 };
       $('planWeek').hidden = !w;
@@ -1111,6 +1112,19 @@
   };
   $('copyText').onclick = async () => toast(await copyText(cardText()) ? T.textCopied : T.copyFail);
 
+  /* the plan as a code (engine/code.js) */
+  $('copyCode').onclick = async () => toast(await copyText($('planCode').textContent) ? T.codeCopied : T.copyFail);
+  $('codeForm').onsubmit = e => {
+    e.preventDefault();
+    const { error, year, plan } = Code.read($('codeIn').value);
+    if (error) { $('codeIn').focus(); return toast(error === 'new' ? T.codeNew : T.codeBad); }
+    if (!Seasons.years.includes(year) || !MODES.some(m => m.key === plan.mode)) return toast(T.codeNew);
+    const next = copyOf(record()), had = next.plans[year], tune = { ...had.tune, [plan.mode]: plan.tune[plan.mode] };
+    // Only this season's plan changes. Its logged matches, and what the code does not carry, stay.
+    next.plans[year] = cleanPlan({ ...had, ...plan, tune }, year); next.prefs.season = year;
+    $('codeIn').value = ''; replaceAll(next, T.codeLoaded);
+  };
+
   /* a copy of everything saved, as a file */
   $('exportData').onclick = () => {
     const a = document.createElement('a'), text = JSON.stringify({ app: APP, exportedAt: new Date(now()).toISOString(), ...record() }, null, 2);
@@ -1131,12 +1145,12 @@
     asking(true); incoming = cleanState(data); $('importYes').focus();
   };
   $('importNo').onclick = () => { asking(false); $('importData').focus(); };
-  $('importYes').onclick = () => {
-    const copy = s => ({ prefs: { ...s.prefs }, plans: clone(s.plans), log: clone(s.log) });   // each part on its own, so nothing typed in one part can reach another
-    const old = copy(record()), use = s => { guest = null; ({ prefs, plans, log } = copy(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); applyLanguage(); refreshStairs(); render(); };
-    const next = incoming; asking(false); if (!next) return;
-    next.prefs.more = true; use(next); toast(T.imported, T.undo, () => use(old));
-  };
+  const copyOf = s => ({ prefs: { ...s.prefs }, plans: clone(s.plans), log: clone(s.log) });   // each part on its own, so nothing typed in one part can reach another
+  function replaceAll(next, said) {
+    const old = copyOf(record()), use = s => { guest = null; ({ prefs, plans, log } = copyOf(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); follow('season', prefs.season); applyLanguage(); refreshStairs(); render(); };
+    next.prefs.more = true; use(next); toast(said, T.undo, () => use(old));
+  }
+  $('importYes').onclick = () => { const next = incoming; asking(false); if (next) replaceAll(next, T.imported); };
 
   /* language list */
   let at = 0;

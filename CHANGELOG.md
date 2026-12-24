@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.6.0 · 2026-12-24
+
+- **A code for your plan:** Advanced settings show a code such as `LV01-…-…CS`. Copy it, paste it on another device, and your medal, goal, level, XP and mode are there. Codes keep working after every update, and a code with a typo is refused. Logged matches still travel in the file.
+
 ## 3.5.0 · 2026-12-24
 
 - **Tidy addresses:** each language has its own place, such as [lvlcs2.com/ar/](https://lvlcs2.com/ar/) and [lvlcs2.com/ar/calculator/](https://lvlcs2.com/ar/calculator/). English stays at lvlcs2.com and lvlcs2.com/calculator/. The address shows the language you read in, and every earlier link moves on to its new address.
