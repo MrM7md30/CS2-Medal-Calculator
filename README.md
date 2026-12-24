@@ -87,7 +87,7 @@ The whole site works on a phone, with the four tabs at the bottom of the screen 
 
 ## Your data
 
-Plans, language, theme and logged matches are saved **in this browser only**. Nothing is sent to a server. To move to another device or keep a backup, use **Export (JSON)** under Advanced settings, then **Import (JSON)** on the other device. Import replaces everything saved there. Keep the file private and never attach it to a public issue.
+Plans, language, theme and logged matches are saved **in this browser only**. Nothing is sent to a server. To carry your plan to another device, copy **Your code** (`LV01-…CS`) under Advanced settings and load it there. It holds one season's plan, without the logged matches. For a full backup, use **Export (JSON)**, then **Import (JSON)** on the other device. Import replaces everything saved there. Keep the file private and never attach it to a public issue.
 
 Plans saved by the earlier version of the site (2.x) use another format and are not read. Enter your level and medals once. The language you picked there carries over.
 
@@ -123,6 +123,7 @@ The site is plain HTML, CSS and JavaScript with no build step. GitHub Pages serv
 | `calculator/index.html`, `app.js` | The calculator: setup, results, mode comparison, tracker, card, saved data |
 | `style.css` | The look both pages share |
 | `engine/calculator.js`, `engine/season.js` | The XP model and the seasons. Every figure comes from here |
+| `engine/code.js` | The plan as a code. Version `01` must stay readable for good |
 | `engine/typical.js` | The match both pages start from: 8 rounds won, 30 minutes, and the lengths of the other modes |
 | `i18n.js` | All text in eight languages |
 | `stage.js`, `card.js` | The calculator's stage for the 3D medal, and the profile card |

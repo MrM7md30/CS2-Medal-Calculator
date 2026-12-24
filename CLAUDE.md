@@ -4,6 +4,7 @@
 
 - Static site, no framework, packages or build step. GitHub Pages serves `main` at lvlcs2.com, so **every change that reaches `main` changes the live site**.
 - `engine/calculator.js` and `engine/season.js` hold the XP model and the seasons. Interface work must not change their results. `engine/typical.js` holds the match both pages start from: 8 rounds won, 30 minutes, no waiting time.
+- `engine/code.js` writes a plan as a code players keep (`LV01-…CS`). Never change how version 01 is written or read: a new form gets the next number, and 01 stays readable. The codes in its test must never be edited.
 - `index.html` is the first page, Service Medal. `medals/medals.js` runs it and carries the 3D medal through it. `calculator/index.html` is the calculator, run by `app.js`. Plan links and `#calculator`, `#tracker`, `#profile` that still point at the first page are sent on by `boot.js`.
 - `medals/medal.js` draws the 3D 2027 medal (WebGL2, no library) on both pages. `stage.js` moves it in the calculator and draws the 2026 medal from its picture. Without WebGL2 both pages show pictures.
 - The site starts on weak phones and slow connections, so keep what a first visit loads small. All files are named at the top of each page and `boot.js` runs first: it finds the language, asks for the fonts and holds the page back until it is filled in.

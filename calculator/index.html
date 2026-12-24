@@ -42,33 +42,34 @@
 <meta property="og:site_name" content="LVL CS2">
 <meta property="og:title" content="CS2 XP Calculator – 2026 &amp; 2027 Service Medals | LVL CS2">
 <meta property="og:description" content="Plan XP, matches and daily playtime to level 40, compare eight game modes and track your weekly XP. Free, in eight languages.">
-<meta property="og:image" content="https://lvlcs2.com/assets/share.jpg?v=3.5.0">
+<meta property="og:image" content="https://lvlcs2.com/assets/share.jpg?v=3.6.0">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="LVL CS2 Service Medal Calculator: the medal, the time a day it needs and the fastest game mode.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="CS2 XP Calculator – 2026 &amp; 2027 Service Medals | LVL CS2">
 <meta name="twitter:description" content="Plan XP, matches and daily playtime to level 40, compare eight game modes and track your weekly XP. Free, in eight languages.">
-<meta name="twitter:image" content="https://lvlcs2.com/assets/share.jpg?v=3.5.0">
+<meta name="twitter:image" content="https://lvlcs2.com/assets/share.jpg?v=3.6.0">
 <meta name="twitter:image:alt" content="LVL CS2 Service Medal Calculator: the medal, the time a day it needs and the fastest game mode.">
 <link rel="icon" href="/assets/lvl-cs2.svg" type="image/svg+xml">
 <link rel="icon" type="image/png" sizes="512x512" href="/assets/lvl-cs2-512.png">
 <link rel="apple-touch-icon" href="/assets/lvl-cs2-512.png">
 <!-- A browser does not look ahead in a page with a policy of its own, so every file the page needs is named here, at the top, and they all come at once.
      boot.js sets language and theme, asks for the fonts and holds the page back until its script has filled it in. -->
-<link rel="preload" as="script" href="/boot.js?v=3.5.0">
-<link rel="preload" as="style" href="/style.css?v=3.5.0">
-<script defer fetchpriority="high" src="/engine/season.js?v=3.5.0"></script>
-<script defer fetchpriority="high" src="/engine/calculator.js?v=3.5.0"></script>
-<script defer fetchpriority="high" src="/engine/typical.js?v=3.5.0"></script>
-<script defer fetchpriority="high" src="/i18n.js?v=3.5.0"></script>
-<script defer fetchpriority="high" src="/medals/medal.js?v=3.5.0"></script>
-<script defer fetchpriority="high" src="/stage.js?v=3.5.0"></script>
-<script defer fetchpriority="high" src="/card.js?v=3.5.0"></script>
-<script defer fetchpriority="high" src="/app.js?v=3.5.0"></script>
-<script defer src="/analytics.js?v=3.5.0"></script>
-<script src="/boot.js?v=3.5.0"></script>
-<link rel="stylesheet" href="/style.css?v=3.5.0">
+<link rel="preload" as="script" href="/boot.js?v=3.6.0">
+<link rel="preload" as="style" href="/style.css?v=3.6.0">
+<script defer fetchpriority="high" src="/engine/season.js?v=3.6.0"></script>
+<script defer fetchpriority="high" src="/engine/calculator.js?v=3.6.0"></script>
+<script defer fetchpriority="high" src="/engine/typical.js?v=3.6.0"></script>
+<script defer src="/engine/code.js?v=3.6.0"></script>
+<script defer fetchpriority="high" src="/i18n.js?v=3.6.0"></script>
+<script defer fetchpriority="high" src="/medals/medal.js?v=3.6.0"></script>
+<script defer fetchpriority="high" src="/stage.js?v=3.6.0"></script>
+<script defer fetchpriority="high" src="/card.js?v=3.6.0"></script>
+<script defer fetchpriority="high" src="/app.js?v=3.6.0"></script>
+<script defer src="/analytics.js?v=3.6.0"></script>
+<script src="/boot.js?v=3.6.0"></script>
+<link rel="stylesheet" href="/style.css?v=3.6.0">
 </head>
 <body>
 
@@ -229,7 +230,15 @@
               </label>
             </div>
             <div class="field data">
+              <div class="cap"><span data-t="yourCode">Your code</span></div>
+              <output class="code" id="planCode" dir="ltr"></output>
+              <div class="chips"><button type="button" id="copyCode" data-t="copyCode">Copy code</button></div>
+              <p class="aside" data-t="codeSub">Carries your plan, level and XP to another device. It never expires.</p>
+              <form class="code-in" id="codeForm"><input type="text" id="codeIn" dir="ltr" maxlength="200" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><div class="chips"><button type="submit" data-t="codeLoad">Load</button></div></form>
+            </div>
+            <div class="field data">
               <div class="cap"><span data-t="yourData">Your data</span></div>
+              <p class="aside" data-t="fileSub">Your logged matches are only in the file:</p>
               <div class="chips" id="dataButtons"><button type="button" id="exportData" data-t="exportData">Export (JSON)</button><button type="button" id="importData" data-t="importData">Import (JSON)</button></div>
               <div class="import-ask" id="importAsk" hidden><p data-t="importAsk">This file replaces everything saved here.</p><div class="chips"><button type="button" id="importYes" data-t="replace">Replace</button><button type="button" id="importNo" data-t="cancel">Cancel</button></div></div>
               <input type="file" id="importFile" accept=".json,application/json" hidden>
