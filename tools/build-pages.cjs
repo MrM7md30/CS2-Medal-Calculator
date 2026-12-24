@@ -80,11 +80,13 @@ const LINKS = {
   google: ['Google', 'https://policies.google.com/privacy'],
   discord: ['Discord', 'https://discord.gg/ZDx4PfE']
 };
+const MAIL = 'info@lvlcs2.com';
 function legal(kind, l) {
   const T = I18N[l], D = LEGAL.TEXT[l], doc = D[kind], folder = kind + '/', other = kind === 'privacy' ? 'terms' : 'privacy', v = read('CHANGELOG.md').match(/^## ([\d.]+)/m)[1];
   const words = { allow: T.cookieAll, min: T.cookieMin, settings: T.cookieSettings, medal: T.tabMedal }, code2 = s => '<code dir="ltr">' + s + '</code>';
   const fill = s => esc(s).replace(/\{(\w+)\}/g, (_, k) => {
     if (LINKS[k]) return '<a href="' + LINKS[k][1] + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + LINKS[k][0] + '</a>';
+    if (k === 'mail') return '<!--email_off--><a href="mailto:' + MAIL + '" dir="ltr">' + MAIL + '</a><!--/email_off-->';      // or Cloudflare would hide it from readers without scripts
     if (k === 'ga') return code2('_ga');
     if (k === 'ga2') return code2('_ga_…');
     if (!words[k]) throw new Error('legal-text.cjs: ' + l + ' {' + k + '}');
