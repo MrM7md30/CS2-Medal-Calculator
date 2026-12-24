@@ -87,7 +87,7 @@
   $('weeks').innerHTML = Array.from({ length: 52 }, (_, i) => '<i style="--i:' + i + '"></i>').join('');
   (() => {
     const other = w => '<div class="player"><i></i><i></i><i style="width:' + w + '%"></i>' + '<i></i>'.repeat(4) + '</div>';
-    const me = '<div class="player me"><i class="face" data-face></i><div class="slot" data-pose="board" data-flat><picture><source type="image/avif" srcset="assets/medal-2027-3.avif"><img src="assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></picture></div><b data-name></b>' + '<i></i>'.repeat(4) + '</div>';
+    const me = '<div class="player me"><i class="face" data-face></i><div class="slot" data-pose="board" data-flat><picture><source type="image/avif" srcset="/assets/medal-2027-3.avif"><img src="/assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></picture></div><b data-name></b>' + '<i></i>'.repeat(4) + '</div>';
     const team = (side, score, rows) => '<div class="team" style="--side-c:var(' + side + ')"><b>' + score + '</b>' + rows + '</div>';
     $('board').innerHTML = team('--ct', 8, other(58) + me + [44, 71, 52].map(other).join('')) + team('--tt', 4, [63, 39, 76, 48, 55].map(other).join(''));
   })();
@@ -341,7 +341,7 @@
     for (const b of $('gems').children) b.setAttribute('aria-pressed', +b.dataset.tier === at);
     if (!live) $('hueFlat').src = art(at);
   }
-  const art = tier => 'assets/medal-2027-' + tier + '.webp';
+  const art = tier => '/assets/medal-2027-' + tier + '.webp';
   const drawnWay = !CSS.supports('animation-timeline: scroll()');                       // elsewhere the style sheet ties the line to the scroll by itself
   function progress() {
     const at = Math.max(0, map.chapters.findLastIndex(top => top - Y < H * .45));
@@ -426,10 +426,10 @@
     }
     const link = new URLSearchParams({ season: YEAR, lang: code(), lead: 'goal', have: mine.have, want, lvl: mine.level, xp, rounds: mine.rounds, end: iso(to), q: 0 });
     if (from > open) link.set('from', iso(from));
-    $('planGo').href = 'calculator/?' + link + '#calculator';
+    $('planGo').href = LVL_PAGE(lang, 'calculator/') + '?' + link + '#calculator';
     // A first visitor's numbers go along by every other way into the calculator too, so nobody is asked twice.
-    for (const a of $$('[data-calc]')) a.href = 'calculator/' + (typed && !saved?.plans ? '?' + link : saved ? '' : LVL_PAGE(lang)) + '#' + a.dataset.calc;
-    for (const a of $$('[data-legal]')) a.href = a.dataset.legal + LVL_PAGE(lang);
+    for (const a of $$('[data-calc]')) a.href = LVL_PAGE(lang, 'calculator/') + (typed && !saved?.plans ? '?' + link : '') + '#' + a.dataset.calc;
+    for (const a of $$('[data-legal]')) a.href = LVL_PAGE(lang, a.dataset.legal);
     if (!live) $('planFlat').src = art(want);
   }
   // The calculator is told that this plan is the visitor's own (app.js, fromLink), and opens it with its short tour the first time.
@@ -559,7 +559,7 @@
     const mode = C.MODES.find(q => q.name === x.mode), asked = t(task, { mode: mode && T.modes[mode.key] || x.mode });
     $('mission').hidden = false; paint($('mission'), digits(t('rule2Now', { m: x.map ? t('missionMap', { text: asked, map: x.map }) : asked, x: n(x.total) })));
   }
-  fetch('mission.json', { cache: 'no-store', credentials: 'omit' }).then(r => r.ok ? r.json() : null).then(data => { MISSION = data; week(); }).catch(() => { /* the rule stands without this week's example */ });
+  fetch('/mission.json', { cache: 'no-store', credentials: 'omit' }).then(r => r.ok ? r.json() : null).then(data => { MISSION = data; week(); }).catch(() => { /* the rule stands without this week's example */ });
   setInterval(() => { if (!document.hidden) week(); }, 30000);
 
   /* ---------- language ---------- */
@@ -599,7 +599,7 @@
   function mark() { [...$('langList').children].forEach((li, i) => li.classList.toggle('at', i === at)); $('langList').setAttribute('aria-activedescendant', 'lang-' + LANGS[at]); }
   function pickLang(k) {
     lang = k; openLang(false);
-    query.delete('lang'); history.replaceState(null, '', (LVL_PAGE(k) || './') + (query.toString() ? '?' + query : '') + location.hash);      // or a reload would bring the old one back
+    query.delete('lang'); history.replaceState(null, '', LVL_PAGE(k) + (query.toString() ? '?' + query : '') + location.hash);      // or a reload would bring the old one back
     // The calculator keeps the language with its plans. Before there are any, the key of the first site carries it over.
     if (saved?.prefs) { saved.prefs.lang = k; write('state', { ...(read('state') || saved), prefs: { ...(read('state') || saved).prefs, lang: k } }); }
     else try { localStorage.setItem('medal.2026.lang', k); } catch { /* storage blocked: the links carry it */ }
