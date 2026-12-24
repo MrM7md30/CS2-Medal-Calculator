@@ -4,7 +4,7 @@ globalThis.LVL_I18N = {
   en: {
     name: 'English', code: 'EN', locale: 'en-GB', dir: 'ltr', h: 'h', m: 'min', comma: ', ',
     of: 'of {n}', total: 'Total playtime', away: 'Countdown', picked: 'Your pick', ladder: 'Playtime at each multiplier, which drops as weekly XP grows.',
-    title: 'CS2 XP Calculator — 2027 Service Medal Calculator | LVL CS2',
+    title: 'CS2 XP Calculator – 2026 & 2027 Service Medals | LVL CS2',
     about: 'CS2 service medal calculator: your daily playtime and medal date.',
     source: 'Sources: weekly limit from {valve}, multipliers, mode XP and averages from player tests and estimates at {csxp} and {central}, mission average from {w} of 2026.',
     medals: ['None', 'Silver', 'Green', 'Blue', 'Purple', 'Pink', 'Red'], medal: '{c} Service Medal',
@@ -58,7 +58,7 @@ globalThis.LVL_I18N = {
     of: 'من {n}', total: 'مجموع اللعب', away: 'المدة', picked: 'اختيارك', ladder: 'وقت لعبك عند كل مضاعف. ينخفض المضاعف كلما زادت خبرة الأسبوع.',
     // Whole words where the time is the answer; the one-letter forms stay in the tight table.
     long: { h: { few: 'ساعات', other: 'ساعة' }, m: { few: 'دقائق', other: 'دقيقة' } },
-    title: 'LVL CS2 · حاسبة ميدالية الخدمة',
+    title: 'حاسبة XP كاونتر سترايك 2 – ميداليات الخدمة 2026 و2027 | LVL CS2',
     about: 'حاسبة ميدالية الخدمة في CS2: كم تلعب كل يوم، ومتى تستلم ميداليتك.',
     source: 'المصدر: الحد الأسبوعي من {valve}، والمضاعفات وخبرة الأطوار ومتوسطاتها من قياسات اللاعبين وتقديراتهم في {csxp} و{central}، ومتوسط المهمة من {w} في 2026.',
     medals: ['بدون', 'الفضية', 'الخضراء', 'الزرقاء', 'البنفسجية', 'الوردية', 'الحمراء'], medal: 'الميدالية {c}',
@@ -111,7 +111,7 @@ globalThis.LVL_I18N = {
   es: {
     name: 'Español', code: 'ES', locale: 'es-ES', dir: 'ltr', h: 'h', m: 'min', comma: ', ',
     of: 'de {n}', total: 'Tiempo total', away: 'Plazo', picked: 'Tu modo', ladder: 'Tu tiempo en cada multiplicador, que baja al ganar más XP.',
-    title: 'LVL CS2 · Calculadora de medallas de servicio',
+    title: 'Calculadora de XP de CS2 – Medallas de servicio 2026 y 2027 | LVL CS2',
     about: 'Calculadora de medallas de CS2: horas al día y fecha de tu medalla.',
     source: 'Fuentes: límite semanal de {valve}, multiplicadores, XP y medias por modo de pruebas y estimaciones de jugadores en {csxp} y {central}, media de misiones de {w} de 2026.',
     medals: ['Ninguna', 'Plateada', 'Verde', 'Azul', 'Morada', 'Rosa', 'Roja'], medal: 'Medalla {c}',
@@ -164,7 +164,7 @@ globalThis.LVL_I18N = {
   pt: {
     name: 'Português', code: 'PT', locale: 'pt-BR', dir: 'ltr', h: 'h', m: 'min', comma: ', ',
     of: 'de {n}', total: 'Tempo total', away: 'Prazo', picked: 'Seu modo', ladder: 'Seu tempo em cada multiplicador, que cai conforme o XP sobe.',
-    title: 'LVL CS2 · Calculadora de medalhas de serviço',
+    title: 'Calculadora de XP do CS2 – Medalhas de serviço 2026 e 2027 | LVL CS2',
     about: 'Calculadora de medalhas do CS2: horas por dia e data da medalha.',
     source: 'Fontes: limite semanal da {valve}, multiplicadores, XP e médias por modo de testes e estimativas de jogadores no {csxp} e no {central}, média das missões de {w} de 2026.',
     medals: ['Nenhuma', 'Prata', 'Verde', 'Azul', 'Roxa', 'Rosa', 'Vermelha'], medal: 'Medalha {c}',
@@ -217,7 +217,7 @@ globalThis.LVL_I18N = {
   ru: {
     name: 'Русский', code: 'RU', locale: 'ru-RU', dir: 'ltr', h: 'ч', m: 'мин', comma: ', ',
     of: 'из {n}', total: 'Всего времени', away: 'Срок', picked: 'Ваш выбор', ladder: 'Время на каждом множителе: он падает с ростом опыта.',
-    title: 'LVL CS2 · Калькулятор медали за службу',
+    title: 'Калькулятор XP CS2 – медали за службу 2026 и 2027 | LVL CS2',
     about: 'Калькулятор медали CS2: сколько играть в день и когда её ждать.',
     source: 'Источники: недельный порог от {valve}, множители, опыт и средние за режимы по замерам и оценкам игроков на {csxp} и {central}, среднее за задания за {w} 2026 года.',
     medals: ['Нет', 'Серебряная', 'Зелёная', 'Синяя', 'Фиолетовая', 'Розовая', 'Красная'], medal: '{c} медаль',
@@ -270,7 +270,7 @@ globalThis.LVL_I18N = {
   tr: {
     name: 'Türkçe', code: 'TR', locale: 'tr-TR', dir: 'ltr', h: 'sa', m: 'dk', comma: ', ',
     of: '/ {n}', total: 'Toplam süre', away: 'Süre', picked: 'Seçimin', ladder: 'Her çarpandaki süren. Haftalık XP arttıkça çarpan düşer.',
-    title: 'LVL CS2 · Hizmet Madalyası Hesaplayıcı',
+    title: 'CS2 XP Hesaplayıcı – 2026 ve 2027 Hizmet Madalyaları | LVL CS2',
     about: 'CS2 madalya hesaplayıcı: günde ne kadar oynamalı, ne zaman gelir.',
     source: 'Kaynaklar: haftalık sınır {valve}, çarpanlar, mod XP’si ve ortalamalar {csxp} ve {central} oyuncu testleri ve tahminleri, görev ortalaması 2026’daki {w} üzerinden.',
     medals: ['Yok', 'Gümüş', 'Yeşil', 'Mavi', 'Mor', 'Pembe', 'Kırmızı'], medal: '{c} Madalya',
@@ -322,7 +322,7 @@ globalThis.LVL_I18N = {
   de: {
     name: 'Deutsch', code: 'DE', locale: 'de-DE', dir: 'ltr', h: 'h', m: 'min', comma: ', ',
     of: 'von {n}', total: 'Gesamtzeit', away: 'Countdown', picked: 'Deine Wahl', ladder: 'Spielzeit je Multiplikator. Er sinkt, je mehr XP du sammelst.',
-    title: 'LVL CS2 · Dienstmedaillen-Rechner',
+    title: 'CS2-XP-Rechner – Dienstmedaillen 2026 und 2027 | LVL CS2',
     about: 'CS2-Medaillenrechner: Spielzeit am Tag und Datum der Medaille.',
     source: 'Quellen: Wochengrenze von {valve}, Multiplikatoren, XP und Schnitt je Modus aus Spielertests und -schätzungen bei {csxp} und {central}, Missionsschnitt aus {w} des Jahres 2026.',
     medals: ['Keine', 'Silber', 'Grün', 'Blau', 'Violett', 'Rosa', 'Rot'], medal: 'Medaille {c}',
@@ -374,7 +374,7 @@ globalThis.LVL_I18N = {
   pl: {
     name: 'Polski', code: 'PL', locale: 'pl-PL', dir: 'ltr', h: 'h', m: 'min', comma: ', ',
     of: 'z {n}', total: 'Łączny czas', away: 'Termin', picked: 'Twój wybór', ladder: 'Czas gry przy każdym mnożniku, który spada wraz z XP.',
-    title: 'LVL CS2 · Kalkulator medalu za służbę',
+    title: 'Kalkulator XP CS2 – medale za służbę 2026 i 2027 | LVL CS2',
     about: 'Kalkulator medalu CS2: ile grać dziennie i kiedy go zdobędziesz.',
     source: 'Źródła: limit tygodniowy od {valve}, mnożniki, XP i średnie trybów z testów i szacunków graczy na {csxp} i {central}, średnia misji z {w} 2026 roku.',
     medals: ['Brak', 'Srebrny', 'Zielony', 'Niebieski', 'Fioletowy', 'Różowy', 'Czerwony'], medal: '{c} medal',

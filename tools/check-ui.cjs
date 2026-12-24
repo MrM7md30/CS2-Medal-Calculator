@@ -17,7 +17,7 @@ const render = (address, width) => execFileSync(chrome, [
   '--user-data-dir=' + path.join(profile, String(++runs)), '--window-size=' + width + ',920',
   '--virtual-time-budget=4000', '--dump-dom', 'http://127.0.0.1:8080/' + address
 ], { encoding: 'utf8', timeout: 60000, maxBuffer: 8000000 });
-const TITLES = { en: 'CS2 XP Calculator', ar: 'حاسبة ميدالية الخدمة', es: 'Calculadora', 'pt-BR': 'Calculadora', ru: 'Калькулятор', tr: 'Hesaplayıcı', de: 'Rechner', pl: 'Kalkulator' };
+const TITLES = { en: 'CS2 XP Calculator', ar: 'حاسبة XP', es: 'Calculadora', 'pt-BR': 'Calculadora', ru: 'Калькулятор', tr: 'Hesaplayıcı', de: 'Rechner', pl: 'Kalkulator' };
 try {
   for (const [lang, year, width] of [
     ['ar', 2027, 390], ['en', 2026, 1440], ['tr', 2027, 375], ['es', 2026, 360],
@@ -40,7 +40,7 @@ try {
   }
   // Chrome runs without a graphics card here, so this is also the page of a visitor without WebGL: every place shows its ordinary picture.
   for (const [lang, width] of [['en', 1440], ['ar', 390], ['es', 768], ['pt-BR', 412], ['ru', 1280], ['tr', 360], ['de', 1024], ['pl', 375]]) {
-    const dom = render('?lang=' + lang, width), html = dom.match(/<html[^>]*>/)[0], text = { ...I18N, ...MEDALS }[lang === 'pt-BR' ? 'pt' : lang], body = dom.slice(dom.indexOf('<body'), dom.indexOf('<footer'));
+    const dom = render(lang === 'en' ? '?lang=en' : lang.slice(0, 2) + '.html', width), html = dom.match(/<html[^>]*>/)[0], text = { ...I18N, ...MEDALS }[lang === 'pt-BR' ? 'pt' : lang], body = dom.slice(dom.indexOf('<body'), dom.indexOf('<footer'));
     assert.ok(html.includes('lang="' + lang + '"') && html.includes('dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"'), lang + ' language and direction');
     assert.doesNotMatch(html, /\bwait\b/, lang + ' page still held back');
     assert.equal(dom.match(/<title>([^<]*)<\/title>/)[1], text.title, lang + ' title');

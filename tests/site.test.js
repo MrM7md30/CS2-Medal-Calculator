@@ -156,19 +156,28 @@ test('the start finds the language, and a lost file never leaves the page empty'
   assert.ok(!page.waits()); assert.equal(page.root.dir, 'ltr');       // open, as it was written, in English
 });
 
+test('the pages of the languages are the ones the texts give (node tools/build-pages.cjs)', () => {
+  for (const [file, text] of Object.entries(require('../tools/build-pages.cjs').build())) assert.ok(read(file).replace(/\r\n/g, '\n') === text, file + ' is out of date');
+});
+
 test('search engines see each page in eight languages', () => {
   const sitemap = read('sitemap.xml');
   for (const [folder, page] of PAGES) {
     const address = 'https://lvlcs2.com/' + folder;
     assert.doesNotMatch(page, /rel="canonical"/, 'boot.js adds the one canonical link');
-    for (const [search, want] of [['', ''], ['?lang=ar', '?lang=ar'], ['?season=2027&lang=pt-BR&want=3', '?lang=pt-BR'], ['?lang=xx', '']]) assert.equal(boot(page, search).canonical, address + want, search);
+    for (const [search, want] of [['', ''], ['?lang=ar', 'ar.html'], ['?season=2027&lang=pt-BR&want=3', 'pt.html'], ['?lang=en', ''], ['?lang=xx', '']]) assert.equal(boot(page, search).canonical, address + want, search);
     assert.ok(sitemap.includes('<loc>' + address + '</loc>'), 'sitemap ' + address);
-    for (const lang of HREFLANG) {
-      assert.ok(page.includes('<link rel="alternate" hreflang="' + lang + '" href="' + address + '?lang=' + lang + '">'), folder + lang);
-      assert.ok(sitemap.includes('<loc>' + address + '?lang=' + lang + '</loc>'), 'sitemap ' + folder + lang);
+    for (const [i, lang] of HREFLANG.entries()) {
+      const own = address + (i ? LANGS[i] + '.html' : ''), text = i ? read(folder + LANGS[i] + '.html') : page;
+      assert.ok(sitemap.includes('<loc>' + own + '</loc>'), 'sitemap ' + own);
+      for (const p of [page, text]) assert.ok(p.includes('<link rel="alternate" hreflang="' + lang + '" href="' + own + '">'), folder + lang);
+      if (i) assert.ok(text.includes('<link rel="canonical" href="' + own + '">') && text.includes(' data-lang="' + LANGS[i] + '"'), own);
+      assert.match(text, new RegExp('<html lang="' + lang + '" dir="' + I18N[LANGS[i]].dir + '"'));
+      assert.doesNotMatch(text, /noindex/);
+      for (const m of text.matchAll(/ data-t="(\w+)"[^>]*>([^<]*)</g)) assert.ok(m[2].trim(), own + ' has no text for ' + m[1]);
     }
   }
-  assert.equal(sitemap.match(/<url>/g).length, PAGES.length * (HREFLANG.length + 1));
+  assert.equal(sitemap.match(/<url>/g).length, PAGES.length * HREFLANG.length);
   assert.match(read('robots.txt'), /Sitemap: https:\/\/lvlcs2\.com\/sitemap\.xml/);
   assert.equal(read('CNAME').trim(), 'lvlcs2.com');
 });

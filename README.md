@@ -1,14 +1,14 @@
 # LVL CS2 · Service Medal and Calculator
 
-**[الدليل بالعربية](README_AR.md)** · [English](https://lvlcs2.com/?lang=en) · [العربية](https://lvlcs2.com/?lang=ar) · [Español](https://lvlcs2.com/?lang=es) · [Português](https://lvlcs2.com/?lang=pt-BR) · [Русский](https://lvlcs2.com/?lang=ru) · [Türkçe](https://lvlcs2.com/?lang=tr) · [Deutsch](https://lvlcs2.com/?lang=de) · [Polski](https://lvlcs2.com/?lang=pl)
+**[الدليل بالعربية](README_AR.md)** · [English](https://lvlcs2.com/) · [العربية](https://lvlcs2.com/ar.html) · [Español](https://lvlcs2.com/es.html) · [Português](https://lvlcs2.com/pt.html) · [Русский](https://lvlcs2.com/ru.html) · [Türkçe](https://lvlcs2.com/tr.html) · [Deutsch](https://lvlcs2.com/de.html) · [Polski](https://lvlcs2.com/pl.html)
 
 [![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v3.2.0 · Release notes](CHANGELOG.md)
 
 **How much do you need to play each day to reach your next CS2 Service Medal, and when will it arrive?** LVL CS2 answers that for the 2027 and 2026 seasons, compares all eight game modes and keeps track of your weekly XP.
 
-**[Open LVL CS2 →](https://lvlcs2.com/?lang=en)** &nbsp;·&nbsp; [Service Medal](#what-the-service-medal-is) &nbsp;·&nbsp; [Calculator](#plan-a-medal) &nbsp;·&nbsp; [Mode comparison](#find-the-fastest-mode) &nbsp;·&nbsp; [Weekly tracker](#track-the-week) &nbsp;·&nbsp; [Profile card](#share-a-profile-card) &nbsp;·&nbsp; [Your data](#your-data)
+**[Open LVL CS2 →](https://lvlcs2.com/)** &nbsp;·&nbsp; [Service Medal](#what-the-service-medal-is) &nbsp;·&nbsp; [Calculator](#plan-a-medal) &nbsp;·&nbsp; [Mode comparison](#find-the-fastest-mode) &nbsp;·&nbsp; [Weekly tracker](#track-the-week) &nbsp;·&nbsp; [Profile card](#share-a-profile-card) &nbsp;·&nbsp; [Your data](#your-data)
 
-[![The calculator: the Blue Service Medal 2027 needs 1 h 14 min of Competitive a day, with the medal in 3D and eight modes compared on the right](docs/images/overview.jpg)](https://lvlcs2.com/calculator/?lang=en)
+[![The calculator: the Blue Service Medal 2027 needs 1 h 14 min of Competitive a day, with the medal in 3D and eight modes compared on the right](docs/images/overview.jpg)](https://lvlcs2.com/calculator/)
 
 Free, in your browser, in **English, Arabic, Spanish, Brazilian Portuguese, Russian, Turkish, German and Polish**. No account, no Steam login.
 
@@ -16,13 +16,13 @@ The site opens on **Service Medal**, the page that explains the medal. It ends w
 
 ## What the Service Medal is
 
-New to it? **[Service Medal](https://lvlcs2.com/?lang=en)** explains what the medal is, what it adds to your account, what each of its six colours costs, which other medals you will see beside a name, and which way takes the fewest hours. The 2027 medal goes through the page in 3D: scroll to take it apart and to build it level by level, and drag it to turn it. Or press **Play the page** and watch: it takes about a minute and a half, and a scroll, a tap or a key hands the page back to you.
+New to it? **[Service Medal](https://lvlcs2.com/)** explains what the medal is, what it adds to your account, what each of its six colours costs, which other medals you will see beside a name, and which way takes the fewest hours. The 2027 medal goes through the page in 3D: scroll to take it apart and to build it level by level, and drag it to turn it. Or press **Play the page** and watch: it takes about a minute and a half, and a scroll, a tap or a key hands the page back to you.
 
-[![Service Medal, the first page: 195,000 XP in one Service Medal, with the 2027 medal in 3D](docs/images/medals.jpg)](https://lvlcs2.com/?lang=en)
+[![Service Medal, the first page: 195,000 XP in one Service Medal, with the 2027 medal in 3D](docs/images/medals.jpg)](https://lvlcs2.com/)
 
 ## Plan a medal
 
-Open the **[Calculator](https://lvlcs2.com/calculator/?lang=en)**. In **Player setup**, choose how you want to plan:
+Open the **[Calculator](https://lvlcs2.com/calculator/)**. In **Player setup**, choose how you want to plan:
 
 - **Goal · I have a date:** pick a target date (or **+30 days**, **+90 days**, **Season end**). The page shows the **daily playtime needed**.
 - **Time · I have set hours:** enter how long you can play a day. The page shows the **expected medal date**.
@@ -97,7 +97,7 @@ On lvlcs2.com, [Cloudflare Web Analytics](https://www.cloudflare.com/web-analyti
 
 For security concerns, follow the [private reporting instructions](SECURITY.md). For a calculation issue, [open an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) with your season, mode and example numbers, without personal details.
 
-**[Open the calculator](https://lvlcs2.com/calculator/?lang=en)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/ZDx4PfE) · [YouTube](https://www.youtube.com/@MrM7md30) · [Twitch](https://www.twitch.tv/mrm7md30) · [Support the project](https://buymeacoffee.com/mrm7md30)
+**[Open the calculator](https://lvlcs2.com/calculator/)** · [Report an issue](https://github.com/MrM7md30/CS2-Medal-Calculator/issues) · [Discord](https://discord.gg/ZDx4PfE) · [YouTube](https://www.youtube.com/@MrM7md30) · [Twitch](https://www.twitch.tv/mrm7md30) · [Support the project](https://buymeacoffee.com/mrm7md30)
 
 <details>
 <summary>How the figures are worked out</summary>

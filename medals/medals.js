@@ -428,7 +428,7 @@
     if (from > open) link.set('from', iso(from));
     $('planGo').href = 'calculator/?' + link + '#calculator';
     // A first visitor's numbers go along by every other way into the calculator too, so nobody is asked twice.
-    for (const a of $$('[data-calc]')) a.href = 'calculator/' + (typed && !saved?.plans ? '?' + link : saved ? '' : '?lang=' + code()) + '#' + a.dataset.calc;
+    for (const a of $$('[data-calc]')) a.href = 'calculator/' + (typed && !saved?.plans ? '?' + link : saved ? '' : LVL_PAGE(lang)) + '#' + a.dataset.calc;
     if (!live) $('planFlat').src = art(want);
   }
   // The calculator is told that this plan is the visitor's own (app.js, fromLink), and opens it with its short tour the first time.
@@ -598,7 +598,7 @@
   function mark() { [...$('langList').children].forEach((li, i) => li.classList.toggle('at', i === at)); $('langList').setAttribute('aria-activedescendant', 'lang-' + LANGS[at]); }
   function pickLang(k) {
     lang = k; openLang(false);
-    if (query.has('lang')) { query.set('lang', code()); history.replaceState(null, '', location.pathname + '?' + query + location.hash); }      // or a reload would bring the old one back
+    query.delete('lang'); history.replaceState(null, '', (LVL_PAGE(k) || './') + (query.toString() ? '?' + query : '') + location.hash);      // or a reload would bring the old one back
     // The calculator keeps the language with its plans. Before there are any, the key of the first site carries it over.
     if (saved?.prefs) { saved.prefs.lang = k; write('state', { ...(read('state') || saved), prefs: { ...(read('state') || saved).prefs, lang: k } }); }
     else try { localStorage.setItem('medal.2026.lang', k); } catch { /* storage blocked: the links carry it */ }
