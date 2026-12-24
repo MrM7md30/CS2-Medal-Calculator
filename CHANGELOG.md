@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.4.1 · 2026-12-24
+
+- The privacy policy and the terms name an e-mail address for questions: info@lvlcs2.com.
+
 ## 3.4.0 · 2026-12-24
 
 - **Privacy policy and terms of use:** two short pages in all eight languages, [privacy](https://lvlcs2.com/privacy/) and [terms](https://lvlcs2.com/terms/), linked at the bottom of both pages and from the cookie question.

@@ -18,7 +18,7 @@ const TEXT = {
         ['Who else receives data', 'We do not sell your data. It goes only to {github}, {cloudflare} and, with your consent, {google}. They may process it in other countries, including the United States, under their own privacy policies.', 'Sites we link to, such as Discord, YouTube and Buy Me a Coffee, have their own policies. If you write to us, we use your message only to answer you.'],
         ['Your rights', 'Depending on where you live, you may ask for a copy of your data, have it corrected or deleted, object to its use, or complain to your data protection authority. Because there are no accounts, we usually cannot tell which visit was yours.'],
         ['Children', 'The site is not aimed at children under 13, and we do not knowingly collect their personal data.'],
-        ['Changes and contact', 'If this policy changes, the new version appears here with a new date. For questions, ask MrM7md30 for a private conversation on {discord}. Please do not post personal details in a public channel.']
+        ['Changes and contact', 'If this policy changes, the new version appears here with a new date. For questions or a request about your data, write to {mail} or ask MrM7md30 for a private conversation on {discord}. Please do not post personal details in a public channel.']
       ]
     },
     terms: {
@@ -33,7 +33,7 @@ const TEXT = {
         ['Your saved plan', 'Your plan is kept only in your browser. If you clear the browser’s data, it is gone, so export a backup if it matters to you.'],
         ['Support and other sites', 'Support through Buy Me a Coffee is voluntary and buys no product or extra feature. Payments follow that service’s terms. We are not responsible for the content of other sites we link to.'],
         ['Liability', 'The site is free and provided “as is”. We do not guarantee that it is free of errors or always available. As far as the law allows, we are not liable for loss or damage from using it. Nothing here limits rights or liability that the law does not let us limit.'],
-        ['Changes and contact', 'We may change or close the site and update these terms. The date above shows the current version. If a translation differs, the English version applies unless the law says otherwise. For questions, reach us on {discord}.']
+        ['Changes and contact', 'We may change or close the site and update these terms. The date above shows the current version. If a translation differs, the English version applies unless the law says otherwise. For questions, write to {mail} or reach us on {discord}.']
       ]
     }
   },
@@ -51,7 +51,7 @@ const TEXT = {
         ['من يستلم البيانات غيرنا', 'لا نبيع بياناتك. تصل فقط إلى {github} و{cloudflare}، وإلى {google} إذا وافقت. وقد تعالجها هذه الشركات في دول أخرى، منها الولايات المتحدة، وفق سياسات الخصوصية الخاصة بها.', 'المواقع التي نضع روابطها، مثل Discord وYouTube وBuy Me a Coffee، لها سياساتها الخاصة. وإذا راسلتنا، نستخدم رسالتك للرد عليك فقط.'],
         ['حقوقك', 'حسب بلدك، قد يحق لك طلب نسخة من بياناتك أو تصحيحها أو حذفها، أو الاعتراض على استخدامها، أو تقديم شكوى إلى جهة حماية البيانات. ولأن الموقع بلا حسابات، لا نستطيع عادةً معرفة أي زيارة كانت لك.'],
         ['الأطفال', 'الموقع غير موجّه إلى من هم دون 13 سنة، ولا نجمع بياناتهم الشخصية عن علم.'],
-        ['التغييرات والتواصل', 'إذا تغيّرت هذه السياسة، تظهر النسخة الجديدة هنا بتاريخ جديد. للأسئلة، اطلب من MrM7md30 محادثة خاصة على {discord}، ولا تنشر بياناتك الشخصية في قناة عامة.']
+        ['التغييرات والتواصل', 'إذا تغيّرت هذه السياسة، تظهر النسخة الجديدة هنا بتاريخ جديد. للأسئلة أو الطلبات المتعلقة ببياناتك، راسلنا على {mail} أو اطلب من MrM7md30 محادثة خاصة على {discord}، ولا تنشر بياناتك الشخصية في قناة عامة.']
       ]
     },
     terms: {
@@ -66,7 +66,7 @@ const TEXT = {
         ['خطتك المحفوظة', 'خطتك محفوظة في متصفحك فقط. إذا مسحت بيانات المتصفح فستضيع، فاحفظ نسخة احتياطية إذا كانت تهمك.'],
         ['الدعم والمواقع الأخرى', 'الدعم عبر Buy Me a Coffee اختياري، ولا يشتري منتجاً ولا ميزة إضافية، وتخضع المدفوعات لشروط تلك الخدمة. ولسنا مسؤولين عن محتوى المواقع الأخرى التي نضع روابطها.'],
         ['المسؤولية', 'الموقع مجاني ومقدَّم «كما هو». لا نضمن خلوّه من الأخطاء أو توفّره دائماً. وبقدر ما يسمح به القانون، لسنا مسؤولين عن أي خسارة أو ضرر ينتج عن استخدامه. ولا يحدّ أي شيء هنا من الحقوق أو المسؤوليات التي لا يسمح القانون بتقييدها.'],
-        ['التغييرات والتواصل', 'قد نغيّر الموقع أو نغلقه أو نحدّث هذه الشروط. التاريخ في الأعلى يبيّن النسخة الحالية. إذا اختلفت الترجمة، تُعتمد النسخة الإنجليزية ما لم ينص القانون على غير ذلك. للأسئلة، تواصل معنا على {discord}.']
+        ['التغييرات والتواصل', 'قد نغيّر الموقع أو نغلقه أو نحدّث هذه الشروط. التاريخ في الأعلى يبيّن النسخة الحالية. إذا اختلفت الترجمة، تُعتمد النسخة الإنجليزية ما لم ينص القانون على غير ذلك. للأسئلة، راسلنا على {mail} أو تواصل معنا على {discord}.']
       ]
     }
   },
@@ -84,7 +84,7 @@ const TEXT = {
         ['Quién más recibe datos', 'No vendemos tus datos. Solo llegan a {github}, {cloudflare} y, con tu consentimiento, {google}. Pueden tratarlos en otros países, incluido Estados Unidos, según sus propias políticas de privacidad.', 'Los sitios que enlazamos, como Discord, YouTube y Buy Me a Coffee, tienen sus propias políticas. Si nos escribes, usamos tu mensaje solo para responderte.'],
         ['Tus derechos', 'Según dónde vivas, puedes pedir una copia de tus datos, su corrección o eliminación, oponerte a su uso o reclamar ante tu autoridad de protección de datos. Como no hay cuentas, normalmente no podemos saber qué visita fue la tuya.'],
         ['Menores', 'El sitio no está dirigido a menores de 13 años y no recogemos a sabiendas sus datos personales.'],
-        ['Cambios y contacto', 'Si esta política cambia, la nueva versión aparecerá aquí con una nueva fecha. Si tienes preguntas, pide a MrM7md30 una conversación privada en {discord}. No publiques datos personales en un canal público.']
+        ['Cambios y contacto', 'Si esta política cambia, la nueva versión aparecerá aquí con una nueva fecha. Si tienes preguntas o una solicitud sobre tus datos, escribe a {mail} o pide a MrM7md30 una conversación privada en {discord}. No publiques datos personales en un canal público.']
       ]
     },
     terms: {
@@ -99,7 +99,7 @@ const TEXT = {
         ['Tu plan guardado', 'Tu plan se guarda solo en tu navegador. Si borras los datos del navegador, se pierde, así que exporta una copia si te importa.'],
         ['Apoyo y otros sitios', 'El apoyo mediante Buy Me a Coffee es voluntario y no compra ningún producto ni función extra. Los pagos siguen las condiciones de ese servicio. No somos responsables del contenido de otros sitios que enlazamos.'],
         ['Responsabilidad', 'El sitio es gratuito y se ofrece «tal cual». No garantizamos que esté libre de errores ni siempre disponible. En la medida en que la ley lo permita, no respondemos por pérdidas o daños derivados de su uso. Nada de esto limita derechos o responsabilidades que la ley no permita limitar.'],
-        ['Cambios y contacto', 'Podemos cambiar o cerrar el sitio y actualizar estos términos. La fecha de arriba indica la versión actual. Si una traducción difiere, vale la versión en inglés, salvo que la ley diga otra cosa. Si tienes preguntas, escríbenos en {discord}.']
+        ['Cambios y contacto', 'Podemos cambiar o cerrar el sitio y actualizar estos términos. La fecha de arriba indica la versión actual. Si una traducción difiere, vale la versión en inglés, salvo que la ley diga otra cosa. Si tienes preguntas, escribe a {mail} o contáctanos en {discord}.']
       ]
     }
   },
@@ -117,7 +117,7 @@ const TEXT = {
         ['Quem mais recebe dados', 'Não vendemos seus dados. Eles vão apenas para {github}, {cloudflare} e, com o seu consentimento, {google}. Essas empresas podem tratá-los em outros países, inclusive nos Estados Unidos, conforme suas próprias políticas de privacidade.', 'Os sites que indicamos, como Discord, YouTube e Buy Me a Coffee, têm políticas próprias. Se você nos escrever, usamos sua mensagem apenas para responder.'],
         ['Seus direitos', 'Dependendo de onde você mora, você pode pedir uma cópia dos seus dados, a correção ou exclusão deles, opor-se ao uso ou reclamar à autoridade de proteção de dados. Como não há contas, normalmente não conseguimos saber qual visita foi a sua.'],
         ['Crianças', 'O site não é voltado a menores de 13 anos, e não coletamos conscientemente os dados pessoais deles.'],
-        ['Mudanças e contato', 'Se esta política mudar, a nova versão aparece aqui com uma nova data. Para perguntas, peça a MrM7md30 uma conversa privada no {discord}. Não publique dados pessoais em um canal público.']
+        ['Mudanças e contato', 'Se esta política mudar, a nova versão aparece aqui com uma nova data. Para perguntas ou pedidos sobre seus dados, escreva para {mail} ou peça a MrM7md30 uma conversa privada no {discord}. Não publique dados pessoais em um canal público.']
       ]
     },
     terms: {
@@ -132,7 +132,7 @@ const TEXT = {
         ['Seu plano salvo', 'Seu plano fica apenas no seu navegador. Se você limpar os dados do navegador, ele se perde. Exporte um backup se ele for importante para você.'],
         ['Apoio e outros sites', 'O apoio pelo Buy Me a Coffee é voluntário e não compra nenhum produto nem recurso extra. Os pagamentos seguem os termos desse serviço. Não somos responsáveis pelo conteúdo de outros sites que indicamos.'],
         ['Responsabilidade', 'O site é gratuito e oferecido “como está”. Não garantimos que esteja livre de erros ou sempre disponível. Até onde a lei permitir, não respondemos por perdas ou danos decorrentes do uso. Nada aqui limita direitos ou responsabilidades que a lei não permita limitar.'],
-        ['Mudanças e contato', 'Podemos mudar ou encerrar o site e atualizar estes termos. A data acima mostra a versão atual. Se uma tradução for diferente, vale a versão em inglês, salvo se a lei disser o contrário. Para perguntas, fale conosco no {discord}.']
+        ['Mudanças e contato', 'Podemos mudar ou encerrar o site e atualizar estes termos. A data acima mostra a versão atual. Se uma tradução for diferente, vale a versão em inglês, salvo se a lei disser o contrário. Para perguntas, escreva para {mail} ou fale conosco no {discord}.']
       ]
     }
   },
@@ -150,7 +150,7 @@ const TEXT = {
         ['Кто ещё получает данные', 'Мы не продаём ваши данные. Их получают только {github}, {cloudflare} и, с вашего согласия, {google}. Они могут обрабатывать их в других странах, включая США, по своим правилам конфиденциальности.', 'У сайтов, на которые мы ссылаемся, например Discord, YouTube и Buy Me a Coffee, свои правила. Если вы нам напишете, сообщение нужно нам только для ответа.'],
         ['Ваши права', 'В зависимости от страны вы можете запросить копию своих данных, их исправление или удаление, возразить против их использования или пожаловаться в орган по защите данных. Аккаунтов у нас нет, поэтому обычно мы не можем определить, какое посещение было вашим.'],
         ['Дети', 'Сайт не предназначен для детей младше 13 лет, и мы сознательно не собираем их личные данные.'],
-        ['Изменения и связь', 'Если политика изменится, новая версия появится здесь с новой датой. С вопросами обращайтесь к MrM7md30 в личной беседе в {discord}. Не публикуйте личные данные в открытом канале.']
+        ['Изменения и связь', 'Если политика изменится, новая версия появится здесь с новой датой. С вопросами и запросами о своих данных пишите на {mail} или обращайтесь к MrM7md30 в личной беседе в {discord}. Не публикуйте личные данные в открытом канале.']
       ]
     },
     terms: {
@@ -165,7 +165,7 @@ const TEXT = {
         ['Ваш сохранённый план', 'План хранится только в вашем браузере. Если очистить данные браузера, он пропадёт, поэтому сохраните резервную копию, если он вам важен.'],
         ['Поддержка и другие сайты', 'Поддержка через Buy Me a Coffee добровольна и не даёт товаров или дополнительных функций. Платежи проходят по условиям этого сервиса. Мы не отвечаем за содержание других сайтов, на которые ссылаемся.'],
         ['Ответственность', 'Сайт бесплатный и предоставляется «как есть». Мы не гарантируем, что в нём нет ошибок и что он всегда доступен. В пределах, допустимых законом, мы не отвечаем за убытки или ущерб от его использования. Ничто здесь не ограничивает права и ответственность, которые закон не позволяет ограничить.'],
-        ['Изменения и связь', 'Мы можем изменить или закрыть сайт и обновить эти условия. Дата вверху указывает на текущую версию. Если перевод расходится с оригиналом, действует английская версия, если закон не требует иного. С вопросами пишите нам в {discord}.']
+        ['Изменения и связь', 'Мы можем изменить или закрыть сайт и обновить эти условия. Дата вверху указывает на текущую версию. Если перевод расходится с оригиналом, действует английская версия, если закон не требует иного. С вопросами пишите на {mail} или в {discord}.']
       ]
     }
   },
@@ -183,7 +183,7 @@ const TEXT = {
         ['Verileri başka kim alıyor', 'Verilerini satmayız. Veriler yalnızca {github}, {cloudflare} ve onay verirsen {google} hizmetlerine gider. Bu şirketler verileri ABD dahil başka ülkelerde kendi gizlilik politikalarına göre işleyebilir.', 'Discord, YouTube ve Buy Me a Coffee gibi bağlantı verdiğimiz sitelerin kendi politikaları vardır. Bize yazarsan mesajını yalnızca sana yanıt vermek için kullanırız.'],
         ['Hakların', 'Yaşadığın yere göre verilerinin bir kopyasını, düzeltilmesini veya silinmesini isteyebilir, kullanılmasına itiraz edebilir ya da veri koruma kurumuna şikâyette bulunabilirsin. Hesap olmadığı için genellikle hangi ziyaretin sana ait olduğunu bilemeyiz.'],
         ['Çocuklar', 'Site 13 yaşından küçüklere yönelik değildir ve onların kişisel verilerini bilerek toplamayız.'],
-        ['Değişiklikler ve iletişim', 'Bu politika değişirse yeni sürüm burada yeni bir tarihle yayımlanır. Soruların için {discord} üzerinden MrM7md30 ile özel bir görüşme iste. Kişisel bilgilerini herkese açık bir kanalda paylaşma.']
+        ['Değişiklikler ve iletişim', 'Bu politika değişirse yeni sürüm burada yeni bir tarihle yayımlanır. Soruların veya verilerinle ilgili taleplerin için {mail} adresine yaz ya da {discord} üzerinden MrM7md30 ile özel bir görüşme iste. Kişisel bilgilerini herkese açık bir kanalda paylaşma.']
       ]
     },
     terms: {
@@ -198,7 +198,7 @@ const TEXT = {
         ['Kayıtlı planın', 'Planın yalnızca tarayıcında saklanır. Tarayıcı verilerini temizlersen kaybolur, senin için önemliyse yedeğini dışa aktar.'],
         ['Destek ve diğer siteler', 'Buy Me a Coffee ile destek isteğe bağlıdır ve bir ürün ya da ek özellik satın almaz. Ödemeler o hizmetin koşullarına tabidir. Bağlantı verdiğimiz diğer sitelerin içeriğinden sorumlu değiliz.'],
         ['Sorumluluk', 'Site ücretsizdir ve “olduğu gibi” sunulur. Hatasız veya her zaman erişilebilir olacağını garanti etmeyiz. Yasanın izin verdiği ölçüde, kullanımından doğan kayıp veya zararlardan sorumlu değiliz. Buradaki hiçbir şey, yasanın sınırlandırılmasına izin vermediği hakları veya sorumlulukları sınırlamaz.'],
-        ['Değişiklikler ve iletişim', 'Siteyi değiştirebilir veya kapatabilir, bu koşulları güncelleyebiliriz. Yukarıdaki tarih geçerli sürümü gösterir. Bir çeviri farklıysa, yasa aksini söylemedikçe İngilizce sürüm geçerlidir. Soruların için bize {discord} üzerinden ulaş.']
+        ['Değişiklikler ve iletişim', 'Siteyi değiştirebilir veya kapatabilir, bu koşulları güncelleyebiliriz. Yukarıdaki tarih geçerli sürümü gösterir. Bir çeviri farklıysa, yasa aksini söylemedikçe İngilizce sürüm geçerlidir. Soruların için {mail} adresine yaz veya bize {discord} üzerinden ulaş.']
       ]
     }
   },
@@ -216,7 +216,7 @@ const TEXT = {
         ['Wer sonst Daten erhält', 'Wir verkaufen deine Daten nicht. Sie gehen nur an {github}, {cloudflare} und, mit deiner Einwilligung, {google}. Diese Anbieter können sie in anderen Ländern, auch in den USA, nach ihren eigenen Datenschutzregeln verarbeiten.', 'Verlinkte Seiten wie Discord, YouTube und Buy Me a Coffee haben eigene Regeln. Wenn du uns schreibst, nutzen wir deine Nachricht nur, um dir zu antworten.'],
         ['Deine Rechte', 'Je nach Wohnort kannst du eine Kopie deiner Daten, ihre Berichtigung oder Löschung verlangen, ihrer Nutzung widersprechen oder dich bei deiner Datenschutzbehörde beschweren. Da es keine Konten gibt, können wir meist nicht erkennen, welcher Besuch deiner war.'],
         ['Kinder', 'Die Seite richtet sich nicht an Kinder unter 13 Jahren, und wir erheben nicht wissentlich deren personenbezogene Daten.'],
-        ['Änderungen und Kontakt', 'Wenn sich diese Erklärung ändert, steht die neue Fassung hier mit neuem Datum. Bei Fragen bitte MrM7md30 auf {discord} um ein privates Gespräch. Poste keine persönlichen Daten in einem öffentlichen Kanal.']
+        ['Änderungen und Kontakt', 'Wenn sich diese Erklärung ändert, steht die neue Fassung hier mit neuem Datum. Bei Fragen oder Anliegen zu deinen Daten schreib an {mail} oder bitte MrM7md30 auf {discord} um ein privates Gespräch. Poste keine persönlichen Daten in einem öffentlichen Kanal.']
       ]
     },
     terms: {
@@ -231,7 +231,7 @@ const TEXT = {
         ['Dein gespeicherter Plan', 'Dein Plan liegt nur in deinem Browser. Wenn du die Browserdaten löschst, ist er weg. Exportiere eine Sicherung, wenn er dir wichtig ist.'],
         ['Unterstützung und andere Seiten', 'Unterstützung über Buy Me a Coffee ist freiwillig und kauft weder ein Produkt noch eine Zusatzfunktion. Für Zahlungen gelten die Bedingungen dieses Dienstes. Für Inhalte anderer Seiten, die wir verlinken, sind wir nicht verantwortlich.'],
         ['Haftung', 'Die Seite ist kostenlos und wird „wie sie ist“ bereitgestellt. Wir garantieren nicht, dass sie fehlerfrei oder immer erreichbar ist. Soweit gesetzlich zulässig, haften wir nicht für Verluste oder Schäden aus ihrer Nutzung. Rechte und Haftung, die das Gesetz nicht einschränken lässt, bleiben unberührt.'],
-        ['Änderungen und Kontakt', 'Wir können die Seite ändern oder schließen und diese Bedingungen aktualisieren. Das Datum oben zeigt die aktuelle Fassung. Weicht eine Übersetzung ab, gilt die englische Fassung, soweit das Gesetz nichts anderes vorsieht. Bei Fragen erreichst du uns auf {discord}.']
+        ['Änderungen und Kontakt', 'Wir können die Seite ändern oder schließen und diese Bedingungen aktualisieren. Das Datum oben zeigt die aktuelle Fassung. Weicht eine Übersetzung ab, gilt die englische Fassung, soweit das Gesetz nichts anderes vorsieht. Bei Fragen schreib an {mail} oder erreiche uns auf {discord}.']
       ]
     }
   },
@@ -249,7 +249,7 @@ const TEXT = {
         ['Kto jeszcze otrzymuje dane', 'Nie sprzedajemy twoich danych. Trafiają tylko do {github}, {cloudflare} i, za twoją zgodą, {google}. Firmy te mogą przetwarzać je w innych krajach, w tym w USA, według własnych zasad prywatności.', 'Strony, do których linkujemy, takie jak Discord, YouTube i Buy Me a Coffee, mają własne zasady. Jeśli do nas napiszesz, użyjemy wiadomości tylko po to, by odpowiedzieć.'],
         ['Twoje prawa', 'Zależnie od miejsca zamieszkania możesz poprosić o kopię swoich danych, ich poprawienie lub usunięcie, sprzeciwić się ich użyciu albo złożyć skargę do organu ochrony danych. Nie ma tu kont, więc zwykle nie wiemy, która wizyta była twoja.'],
         ['Dzieci', 'Strona nie jest skierowana do dzieci poniżej 13 lat i nie zbieramy świadomie ich danych osobowych.'],
-        ['Zmiany i kontakt', 'Jeśli ta polityka się zmieni, nowa wersja pojawi się tutaj z nową datą. W razie pytań poproś MrM7md30 o prywatną rozmowę na {discord}. Nie publikuj danych osobowych na publicznym kanale.']
+        ['Zmiany i kontakt', 'Jeśli ta polityka się zmieni, nowa wersja pojawi się tutaj z nową datą. W razie pytań lub próśb dotyczących twoich danych napisz na {mail} lub poproś MrM7md30 o prywatną rozmowę na {discord}. Nie publikuj danych osobowych na publicznym kanale.']
       ]
     },
     terms: {
@@ -264,7 +264,7 @@ const TEXT = {
         ['Twój zapisany plan', 'Plan jest zapisany tylko w twojej przeglądarce. Po wyczyszczeniu jej danych przepadnie, więc wyeksportuj kopię, jeśli jest dla ciebie ważny.'],
         ['Wsparcie i inne strony', 'Wsparcie przez Buy Me a Coffee jest dobrowolne i nie daje produktu ani dodatkowych funkcji. Płatności podlegają warunkom tej usługi. Nie odpowiadamy za treść innych stron, do których linkujemy.'],
         ['Odpowiedzialność', 'Strona jest darmowa i udostępniana „tak jak jest”. Nie gwarantujemy, że jest wolna od błędów ani zawsze dostępna. W zakresie dozwolonym przez prawo nie odpowiadamy za straty lub szkody wynikające z jej używania. Nic tutaj nie ogranicza praw ani odpowiedzialności, których prawo nie pozwala ograniczyć.'],
-        ['Zmiany i kontakt', 'Możemy zmienić lub zamknąć stronę i zaktualizować te warunki. Data powyżej wskazuje aktualną wersję. Jeśli tłumaczenie się różni, obowiązuje wersja angielska, chyba że prawo stanowi inaczej. W razie pytań napisz do nas na {discord}.']
+        ['Zmiany i kontakt', 'Możemy zmienić lub zamknąć stronę i zaktualizować te warunki. Data powyżej wskazuje aktualną wersję. Jeśli tłumaczenie się różni, obowiązuje wersja angielska, chyba że prawo stanowi inaczej. W razie pytań napisz na {mail} lub skontaktuj się z nami na {discord}.']
       ]
     }
   }
