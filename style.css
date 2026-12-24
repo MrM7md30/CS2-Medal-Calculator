@@ -759,6 +759,7 @@ select option { background: var(--pop); color: var(--white); }
 .cookie h2 { font-size: 14px; font-weight: 800; }
 .cookie p { font-size: 13px; line-height: 1.6; color: var(--text); margin: 3px 0 12px; }
 .cookie .btn { min-height: 34px; padding: 0 16px; font-size: 12.5px; }
+.cookie .row a { font-size: 13px; color: var(--text); text-underline-offset: 4px; }
 .cookie.bye { opacity: 0; transform: translateY(14px); transition: .3s; }
 @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
 .toast { position: fixed; z-index: 70; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; align-items: center; gap: 18px; padding: 12px 22px; border: 1px solid var(--on-line); border-radius: 2px; background: var(--pop); color: var(--white); font-weight: 600; animation: toast .4s var(--out); white-space: nowrap; }
