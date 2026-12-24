@@ -7,18 +7,19 @@
   // Until version 3.2 the calculator lived at the address of the home page. Old links to a plan, a season or one of its tabs still open it.
   if (root.dataset.page === 'home' && (query.has('want') || query.has('season') || ['#calculator', '#tracker', '#profile'].includes(location.hash))) location.replace('calculator/' + location.search + location.hash);
 
-  // The language of the address, of the visitor's plans, of the earlier site, then of the browser. Both pages take it from here.
+  // The language of the page itself (ar.html), of the address, of the visitor's plans, of the earlier site, then of the browser. Both pages take it from here.
   const LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
-  const asked = [query.get('lang'), (keptJSON('lvl.panorama.state')?.prefs || keptJSON('lvl.panorama.prefs'))?.lang, kept('medal.2026.lang'), ...(navigator.languages || [navigator.language])];
+  const asked = [root.dataset.lang, query.get('lang'), (keptJSON('lvl.panorama.state')?.prefs || keptJSON('lvl.panorama.prefs'))?.lang, kept('medal.2026.lang'), ...(navigator.languages || [navigator.language])];
   const lang = asked.map(v => String(v || '').toLowerCase().split('-')[0]).find(v => LANGS.includes(v)) || 'en';
   const speak = l => { root.lang = l === 'pt' ? 'pt-BR' : l; root.dir = l === 'ar' ? 'rtl' : 'ltr'; };
   globalThis.LVL_LANG = lang; speak(lang);
+  globalThis.LVL_PAGE = l => l === 'en' ? '' : l + '.html';                                                        // the file each language has of its own (tools/build-pages.cjs)
 
   // Holds the page back until its script has filled it in. Meanwhile the header stands there with a line that runs (style.css). If one of the
-  // site's own files does not arrive or fails, the page opens as it was written, in English (an ad blocker may well stop analytics.js, and nothing
+  // site's own files does not arrive or fails, the page opens as it was written (an ad blocker may well stop analytics.js, and nothing
   // waits for that one). The timer is the last way out.
   root.classList.add('wait');
-  const open = () => { if (root.classList.contains('wait')) { speak('en'); root.classList.remove('wait'); } };
+  const open = () => { if (root.classList.contains('wait')) { speak(root.dataset.lang || 'en'); root.classList.remove('wait'); } };
   addEventListener('error', e => { const file = e.target?.localName === 'script' ? e.target.src : e.error ? e.filename : ''; if (file && file.startsWith(location.origin) && !file.includes('/analytics.js')) open(); }, true);
   setTimeout(open, 20000);
 
@@ -28,9 +29,10 @@
     document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/' + font.split('.')[1], crossOrigin: '', href: new URL('assets/' + font, here).href }));
   }
 
-  // Each language has an address of its own (?lang=ar), and names itself as the canonical page. Any other address, such as
-  // a shared plan without a language, counts as the plain one.
-  document.head.append(Object.assign(document.createElement('link'), { rel: 'canonical', href: [...document.querySelectorAll('link[hreflang]')].find(l => l.hreflang === query.get('lang'))?.href || document.querySelector('link[hreflang=x-default]')?.href || 'https://lvlcs2.com/' }));
+  // The page of a language names itself as the canonical one. An earlier address (?lang=ar) names that page too, and any other
+  // address, such as a shared plan without a language, counts as the plain one.
+  const tag = String(query.get('lang') || '').toLowerCase().split('-')[0];
+  if (!root.dataset.lang) document.head.append(Object.assign(document.createElement('link'), { rel: 'canonical', href: [...document.querySelectorAll('link[hreflang]')].find(l => l.hreflang.split('-')[0] === tag)?.href || document.querySelector('link[hreflang=x-default]')?.href || 'https://lvlcs2.com/' }));
 
   // A theme chosen on the earlier site counts; without a choice the page is dark.
   const light = (keptJSON('lvl.panorama.theme') || kept('medal.2026.theme')) === 'light';

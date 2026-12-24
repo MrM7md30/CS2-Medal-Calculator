@@ -8,6 +8,7 @@
 - `medals/medal.js` draws the 3D 2027 medal (WebGL2, no library) on both pages. `stage.js` moves it in the calculator and draws the 2026 medal from its picture. Without WebGL2 both pages show pictures.
 - The site starts on weak phones and slow connections, so keep what a first visit loads small. All files are named at the top of each page and `boot.js` runs first: it finds the language, asks for the fonts and holds the page back until it is filled in.
 - The page font comes in three parts (`tools/split-font.cjs`, ranges in `style.css`). Each medal picture has a lighter AVIF copy: run `node tools/pack-art.cjs` after one changes.
+- Search engines get a written page for every language: `ar.html`, `calculator/ar.html` and so on, and `sitemap.xml`. `node tools/build-pages.cjs` writes them from the two `index.html` files and the texts. Never edit them by hand, and run it after a change to a page, a text or the version. A test compares them.
 - All text lives in `i18n.js`, and what only the first page says in `medals/text.js`. A new text needs all eight languages.
 - Saved data lives in `localStorage` under `lvl.panorama.*`, with the old language key `medal.2026.lang` still read. Keep these keys readable.
 - The version in `index.html` and `calculator/index.html` (`?v=`) and the top entry of `CHANGELOG.md` must match. A test checks it.

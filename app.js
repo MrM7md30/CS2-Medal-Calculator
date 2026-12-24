@@ -119,7 +119,7 @@
   let { prefs, plans, log } = cleanState(before);
   const known = Object.keys(before.plans || {}).length > 0 || Array.isArray(before.log), lastSeason = prefs.season;         // known: the visitor has a plan here already
   // The address may only pick from the known languages and seasons, so what is kept is always one of ours.
-  const askedLang = LANGS.find(k => k === langOf(query.get('lang'))), askedYear = Seasons.years.find(y => y === +query.get('season'));
+  const askedLang = LANGS.find(k => k === langOf(document.documentElement.dataset.lang || query.get('lang'))), askedYear = Seasons.years.find(y => y === +query.get('season'));
   if (askedLang) prefs.lang = askedLang;
   if (askedYear) prefs.season = askedYear;
   // A shared link carries one plan in its address. It is read once, then taken out of the address.
@@ -325,7 +325,7 @@
     $('langNow').textContent = T.code;
     $('langList').innerHTML = LANGS.map(k => '<li role="option" id="lang-' + k + '" data-lang="' + k + '" aria-selected="' + (k === prefs.lang) + '"><b dir="ltr">' + I18N[k].code + '</b><span lang="' + k + '" dir="' + I18N[k].dir + '">' + I18N[k].name + '</span></li>').join('');
     for (const b of $$('[data-min]')) b.innerHTML = digits(esc(span(+b.dataset.min, true)));
-    for (const a of $$('[data-home]')) a.search = store.get('state') ? '' : 'lang=' + root.lang;        // the Service Medal page reads the saved language; before there is one, the link names it
+    if (location.protocol !== 'file:') for (const a of $$('[data-home]')) a.href = '../' + (store.get('state') ? '' : LVL_PAGE(prefs.lang));        // the Service Medal page reads the saved language; before there is one, the link names it
     if (calm.matches) $('turn').lastElementChild.textContent = T.turn;                  // without motion a throw only turns it
     $('levelOf').innerHTML = digits(esc(t('of', { n: 40 }))); $('xpOf').innerHTML = digits(esc(t('of', { n: n(C.LEVEL) })));
     $('source').innerHTML = digits(esc(T.source).replace('{w}', count('weeks', C.MISSION_HISTORY.length))).replace(/\{(\w+)\}/g, (_, k) => '<a href="' + esc(SOURCES[k][1]) + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + SOURCES[k][0] + '</a>');
@@ -1149,7 +1149,9 @@
   const refreshStairs = () => { for (const id of ['planStairs', 'weekStairs']) $(id).replaceChildren(); };
   function pickLang(k) {
     prefs.lang = k; openLang(false);
-    follow('lang', k === 'pt' ? 'pt-BR' : k); applyLanguage(); refreshStairs(); render(); $('langBtn').focus();
+    // The address follows, or a reload would bring the old language back. The single-file copy has no pages to go to.
+    if (location.protocol !== 'file:') { query.delete('lang'); history.replaceState(null, '', (LVL_PAGE(k) || './') + (query.toString() ? '?' + query : '') + location.hash); }
+    applyLanguage(); refreshStairs(); render(); $('langBtn').focus();
   }
   $('langBtn').onclick = () => openLang($('langList').hidden);
   $('langList').onkeydown = e => {
@@ -1195,7 +1197,7 @@
 
   /* ---------- support ---------- */
   const SITE = 'https://lvlcs2.com/', said = text => { $('supportSaid').textContent = text; };
-  const siteLink = () => SITE + '?lang=' + (prefs.lang === 'pt' ? 'pt-BR' : prefs.lang);
+  const siteLink = () => SITE + LVL_PAGE(prefs.lang);
   const openSupport = () => { said(''); $('support').showModal(); };
   $('cup').onclick = $('cupTop').onclick = $('supportAgain').onclick = openSupport;
   $('supportClose').onclick = () => $('support').close();

@@ -12,7 +12,7 @@
 
   // Campaign attribution is kept without forwarding other parameters, the plan in a shared link, or the hash.
   const query = new URLSearchParams(location.search);
-  const landing = new URL(location.pathname === '/calculator/' ? '/calculator/' : '/', 'https://lvlcs2.com/');
+  const landing = new URL(location.pathname.startsWith('/calculator/') ? '/calculator/' : '/', 'https://lvlcs2.com/');
   const source = query.get('utm_source');
   if (['steam', 'discord', 'x', 'twitter', 'youtube'].includes(source)) {
     landing.searchParams.set('utm_source', source);
