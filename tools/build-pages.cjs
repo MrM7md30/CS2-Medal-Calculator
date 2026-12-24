@@ -1,11 +1,12 @@
 // Search engines read a page before its scripts run, so every language has a page with its own text written into it:
 //   node tools/build-pages.cjs
+// It also writes the privacy policy and the terms (privacy/, terms/) from legal-text.cjs, a page for each language.
 // index.html and calculator/index.html are the source, and the English pages. From each come ar.html, es.html and so on beside it,
 // and sitemap.xml. Run it after any change to those two files, to a text or to the version: a test compares the result with the files.
 const fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');      // a Windows checkout has CRLF lines
 require('../i18n.js'); require('../medals/text.js');
-const { LVL_I18N: I18N, LVL_MEDALS: MEDALS } = globalThis, C = require('../engine/calculator.js'), typical = require('../engine/typical.js');
+const { LVL_I18N: I18N, LVL_MEDALS: MEDALS } = globalThis, C = require('../engine/calculator.js'), typical = require('../engine/typical.js'), LEGAL = require('./legal-text.cjs');
 const LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'], FOLDERS = ['', 'calculator/'], SITE = 'https://lvlcs2.com/';
 const code = l => l === 'pt' ? 'pt-BR' : l, file = l => l === 'en' ? '' : l + '.html', address = (folder, l) => SITE + folder + file(l);
 
@@ -62,7 +63,7 @@ function page(folder, l) {
   once(/<!-- boot\.js adds the canonical link[^]*?-->/, () => '<link rel="canonical" href="' + here + '">');
   once(/(<meta property="og:url" content=")[^"]*/, (_, a) => a + here);
   if (folder) once(/("url": "https:\/\/lvlcs2\.com\/calculator\/)"/, (_, a) => a + file(l) + '"');
-  html = html.replace(/(<a\b[^>]* href=")(calculator\/|\.\.\/)(?=["#])/g, (_, a, to) => a + to + file(l));       // to the other page in the same language
+  html = html.replace(/(<a\b[^>]* href=")((?:\.\.\/)?(?:calculator|privacy|terms)\/|\.\.\/)(?=["#])/g, (_, a, to) => a + to + file(l));       // to the other pages in the same language
   return html;
 }
 function sitemap() {
@@ -71,6 +72,68 @@ function sitemap() {
   return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
     + FOLDERS.map(folder => LANGS.map(l => '  <url>\n    <loc>' + address(folder, l) + '</loc>\n    <lastmod>' + day + '</lastmod>\n' + links(folder) + '  </url>\n').join('')).join('') + '</urlset>\n';
 }
-const build = () => ({ ...Object.fromEntries(FOLDERS.flatMap(folder => LANGS.map(l => [folder + (file(l) || 'index.html'), page(folder, l)]))), 'sitemap.xml': sitemap() });
+
+// The privacy policy and the terms: text only, no script but the one that takes over the visitor's theme.
+const LINKS = {
+  github: ['GitHub', 'https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement'],
+  cloudflare: ['Cloudflare', 'https://www.cloudflare.com/privacypolicy/'],
+  google: ['Google', 'https://policies.google.com/privacy'],
+  discord: ['Discord', 'https://discord.gg/ZDx4PfE']
+};
+function legal(kind, l) {
+  const T = I18N[l], D = LEGAL.TEXT[l], doc = D[kind], folder = kind + '/', other = kind === 'privacy' ? 'terms' : 'privacy', v = read('CHANGELOG.md').match(/^## ([\d.]+)/m)[1];
+  const words = { allow: T.cookieAll, min: T.cookieMin, settings: T.cookieSettings, medal: T.tabMedal }, code2 = s => '<code dir="ltr">' + s + '</code>';
+  const fill = s => esc(s).replace(/\{(\w+)\}/g, (_, k) => {
+    if (LINKS[k]) return '<a href="' + LINKS[k][1] + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + LINKS[k][0] + '</a>';
+    if (k === 'ga') return code2('_ga');
+    if (k === 'ga2') return code2('_ga_…');
+    if (!words[k]) throw new Error('legal-text.cjs: ' + l + ' {' + k + '}');
+    return esc(words[k]);
+  });
+  const day = new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', dateStyle: 'long' }).format(new Date(LEGAL.DATE + 'T00:00:00Z')), title = doc.title + ' | LVL CS2', here = address(folder, l);
+  return `<!DOCTYPE html>
+<!-- Written by tools/build-pages.cjs from tools/legal-text.cjs: change that file, not this one. -->
+<html lang="${code(l)}" dir="${T.dir}" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0E14">
+<meta name="color-scheme" content="dark">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(doc.says)}">
+<link rel="canonical" href="${here}">
+${[['x-default', 'en'], ...LANGS.map(k => [code(k), k])].map(([tag, k]) => '<link rel="alternate" hreflang="' + tag + '" href="' + address(folder, k) + '">').join('\n')}
+<link rel="icon" href="../assets/lvl-cs2.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/lvl-cs2-512.png">
+<script src="../legal/legal.js?v=${v}"></script>
+<link rel="stylesheet" href="../style.css?v=${v}">
+<link rel="stylesheet" href="../legal/legal.css?v=${v}">
+</head>
+<body class="paper">
+<header class="top">
+  <a class="logo" href="../${file(l)}" aria-label="LVL CS2"><img src="../assets/lvl-cs2.svg" alt="LVL CS2" width="148" height="28"></a>
+  <nav class="ways">
+    <a href="../${file(l)}">${esc(T.tabMedal)}</a>
+    <a href="../calculator/${file(l)}">${esc(T.tabCalc)}</a>
+  </nav>
+</header>
+<main>
+  <h1>${esc(doc.title)}</h1>
+  <p class="when">${esc(D.updated.replace('{d}', day))}</p>
+  <p class="intro">${fill(doc.intro)}</p>
+${doc.parts.map(([head, ...lines]) => '  <h2>' + fill(head) + '</h2>\n' + lines.map(x => '  <p>' + fill(x) + '</p>\n').join('')).join('')}</main>
+<footer class="legal">
+  <p>${esc(T.legal)}</p>
+  <a href="../${other}/${file(l)}">${esc(D[other].title)}</a>
+  <nav class="links" aria-label="${esc(T.language)}">${LANGS.map(k => '<a href="' + (file(k) || './') + '" lang="' + code(k) + '" hreflang="' + code(k) + '"' + (k === l ? ' aria-current="page"' : '') + '>' + esc(NAMES[k]) + '</a>').join(' ')}</nav>
+</footer>
+</body>
+</html>
+`;
+}
+const NAMES = { en: 'English', ar: 'العربية', es: 'Español', pt: 'Português', ru: 'Русский', tr: 'Türkçe', de: 'Deutsch', pl: 'Polski' };
+const build = () => ({ ...Object.fromEntries(['privacy', 'terms'].flatMap(kind => LANGS.map(l => [kind + '/' + (file(l) || 'index.html'), legal(kind, l)]))), ...Object.fromEntries(FOLDERS.flatMap(folder => LANGS.map(l => [folder + (file(l) || 'index.html'), page(folder, l)]))), 'sitemap.xml': sitemap() });
 module.exports = { build, address, code, LANGS, FOLDERS };
-if (require.main === module) { const files = build(); for (const [name, text] of Object.entries(files)) if (!fs.existsSync(path.join(root, name)) || read(name) !== text) { fs.writeFileSync(path.join(root, name), text); console.log('wrote ' + name); } }
+if (require.main === module) { const files = build(); for (const [name, text] of Object.entries(files)) if (!fs.existsSync(path.join(root, name)) || read(name) !== text) { fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true }); fs.writeFileSync(path.join(root, name), text); console.log('wrote ' + name); } }

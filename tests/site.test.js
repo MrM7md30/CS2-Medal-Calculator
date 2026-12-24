@@ -160,6 +160,18 @@ test('the pages of the languages are the ones the texts give (node tools/build-p
   for (const [file, text] of Object.entries(require('../tools/build-pages.cjs').build())) assert.ok(read(file).replace(/\r\n/g, '\n') === text, file + ' is out of date');
 });
 
+test('the privacy policy and the terms say the same in every language, and name what the site uses', () => {
+  const { TEXT } = require('../tools/legal-text.cjs'), holes = s => [...s.matchAll(/\{\w+\}/g)].map(m => m[0]).sort().join();
+  for (const kind of ['privacy', 'terms']) for (const lang of LANGS) {
+    const doc = TEXT[lang][kind], en = TEXT.en[kind], page = read(kind + '/' + (lang === 'en' ? 'index' : lang) + '.html');
+    assert.deepEqual(doc.parts.map(p => p.map(holes)), en.parts.map(p => p.map(holes)), lang + ' ' + kind);
+    assert.doesNotMatch(page, /\{\w+\}|undefined|noindex| on[a-z]+="|<script(?![^>]* src=)/, lang + ' ' + kind);
+    for (const m of page.matchAll(/(?:src|href)="(\.\.?\/[^"?]*|[a-z]+\.html)/g)) assert.ok(fs.existsSync(path.join(root, kind, m[1], m[1].endsWith('/') ? 'index.html' : '')), kind + ' ' + lang + ' ' + m[1]);
+  }
+  for (const name of ['Cloudflare Web Analytics', 'Google Analytics', 'GitHub Pages']) assert.ok(read('privacy/index.html').includes(name), name);
+  for (const [folder, page] of PAGES) for (const kind of ['privacy/', 'terms/']) assert.ok(page.includes('data-legal="' + kind + '"'), folder + ' links to ' + kind);
+});
+
 test('search engines see each page in eight languages', () => {
   const sitemap = read('sitemap.xml');
   for (const [folder, page] of PAGES) {

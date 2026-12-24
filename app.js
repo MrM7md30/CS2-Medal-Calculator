@@ -326,6 +326,7 @@
     $('langList').innerHTML = LANGS.map(k => '<li role="option" id="lang-' + k + '" data-lang="' + k + '" aria-selected="' + (k === prefs.lang) + '"><b dir="ltr">' + I18N[k].code + '</b><span lang="' + k + '" dir="' + I18N[k].dir + '">' + I18N[k].name + '</span></li>').join('');
     for (const b of $$('[data-min]')) b.innerHTML = digits(esc(span(+b.dataset.min, true)));
     if (location.protocol !== 'file:') for (const a of $$('[data-home]')) a.href = '../' + (store.get('state') ? '' : LVL_PAGE(prefs.lang));        // the Service Medal page reads the saved language; before there is one, the link names it
+    if (location.protocol !== 'file:') for (const a of $$('[data-legal]')) a.href = '../' + a.dataset.legal + LVL_PAGE(prefs.lang);
     if (calm.matches) $('turn').lastElementChild.textContent = T.turn;                  // without motion a throw only turns it
     $('levelOf').innerHTML = digits(esc(t('of', { n: 40 }))); $('xpOf').innerHTML = digits(esc(t('of', { n: n(C.LEVEL) })));
     $('source').innerHTML = digits(esc(T.source).replace('{w}', count('weeks', C.MISSION_HISTORY.length))).replace(/\{(\w+)\}/g, (_, k) => '<a href="' + esc(SOURCES[k][1]) + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + SOURCES[k][0] + '</a>');

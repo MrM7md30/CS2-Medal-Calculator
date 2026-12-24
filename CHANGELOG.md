@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.4.0 · 2026-12-24
+
+- **Privacy policy and terms of use:** two short pages in all eight languages, [privacy](https://lvlcs2.com/privacy/) and [terms](https://lvlcs2.com/terms/), linked at the bottom of both pages and from the cookie question.
+
 ## 3.3.0 · 2026-12-24
 
 - **Easier to find in search:** each of the eight languages now has a page of its own for the Service Medal and for the calculator, such as [lvlcs2.com/ar.html](https://lvlcs2.com/ar.html), with its text, title and description already in the page. Before, a search engine read them in English, and the calculator nearly empty, until the scripts had run. Earlier addresses keep working.

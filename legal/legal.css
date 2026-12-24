@@ -1,0 +1,16 @@
+/* The privacy policy and the terms: one column to read, in the look of the site. */
+.paper main { max-width: 720px; margin-inline: auto; padding: 44px 24px 56px; font-size: 16px; line-height: 1.75; }
+.paper .top { justify-content: space-between; }
+.paper .ways { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 22px; font-size: 14px; }
+.paper .ways a { display: inline-flex; align-items: center; min-height: 40px; color: var(--text); text-decoration: none; }
+.paper .ways a:hover { color: var(--sky); }
+.paper h1 { font-size: clamp(25px, 6.4vw, 44px); line-height: 1.2; hyphens: auto; overflow-wrap: break-word; }
+.paper h2 { margin-top: 34px; font-size: 20px; }
+.paper main p { margin-top: 10px; text-wrap: pretty; }
+.paper main .when { font-size: 14px; color: var(--muted); }
+.paper main .intro { margin-top: 20px; font-size: 18px; color: var(--white); }
+.paper main a { color: var(--sky); text-underline-offset: 4px; }
+.paper code { font: 14px/1 Consolas, Menlo, monospace; color: var(--white); }
+.paper .legal { max-width: 1200px; margin-inline: auto; border-top: 1px solid var(--line); }
+.paper .legal [aria-current] { color: var(--muted); text-decoration: none; }
+@media (max-width: 700px) { .paper main { padding: 28px 18px 40px; } .paper .legal { padding-bottom: 28px; } }

@@ -12,7 +12,7 @@ const medals = fs.readdirSync(at('assets')).filter(f => f.endsWith('.webp')).map
 
 const css = text('style.css').replace(/url\((assets\/[^)]+)\)/g, (_, p) => 'url(' + uri(p) + ')');
 let html = text('calculator/index.html').replace(/\?v=[\d.]+(?=")/g, '')
-  .replace(/href="\.\.\/"/g, 'href="https://lvlcs2.com/"')                  // the Service Medal page is not in the copy
+  .replace(/href="\.\.\/((?:privacy|terms)\/)?"/g, (_, p) => 'href="https://lvlcs2.com/' + (p || '') + '"')      // the other pages are not in the copy
   .replace(/"\.\.\/(?=\w)/g, '"')
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
   .replace(/<!-- Scripts come [^>]*-->\n/, '')

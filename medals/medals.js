@@ -429,6 +429,7 @@
     $('planGo').href = 'calculator/?' + link + '#calculator';
     // A first visitor's numbers go along by every other way into the calculator too, so nobody is asked twice.
     for (const a of $$('[data-calc]')) a.href = 'calculator/' + (typed && !saved?.plans ? '?' + link : saved ? '' : LVL_PAGE(lang)) + '#' + a.dataset.calc;
+    for (const a of $$('[data-legal]')) a.href = a.dataset.legal + LVL_PAGE(lang);
     if (!live) $('planFlat').src = art(want);
   }
   // The calculator is told that this plan is the visitor's own (app.js, fromLink), and opens it with its short tour the first time.
