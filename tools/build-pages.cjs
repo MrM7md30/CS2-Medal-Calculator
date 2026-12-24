@@ -1,14 +1,14 @@
-// Search engines read a page before its scripts run, so every language has a page with its own text written into it:
+// Search engines read a page before its scripts run, so every language has pages with its own text written into them:
 //   node tools/build-pages.cjs
 // It also writes the privacy policy and the terms (privacy/, terms/) from legal-text.cjs, a page for each language.
-// index.html and calculator/index.html are the source, and the English pages. From each come ar.html, es.html and so on beside it,
+// index.html and calculator/index.html are the source, and the English pages. From them come ar/, ar/calculator/ and so on,
 // and sitemap.xml. Run it after any change to those two files, to a text or to the version: a test compares the result with the files.
 const fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');      // a Windows checkout has CRLF lines
 require('../i18n.js'); require('../medals/text.js');
 const { LVL_I18N: I18N, LVL_MEDALS: MEDALS } = globalThis, C = require('../engine/calculator.js'), typical = require('../engine/typical.js'), LEGAL = require('./legal-text.cjs');
 const LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'], FOLDERS = ['', 'calculator/'], SITE = 'https://lvlcs2.com/';
-const code = l => l === 'pt' ? 'pt-BR' : l, file = l => l === 'en' ? '' : l + '.html', address = (folder, l) => SITE + folder + file(l);
+const code = l => l === 'pt' ? 'pt-BR' : l, way = (folder, l) => (l === 'en' ? '' : l + '/') + folder, address = (folder, l) => SITE + way(folder, l);
 
 // What a search result says under the title. Nothing on the page shows these, so they are not in i18n.js, which every visitor loads.
 const SAYS = {
@@ -62,8 +62,8 @@ function page(folder, l) {
   once(/<html lang="en" dir="ltr"/, () => '<!-- Written by tools/build-pages.cjs from index.html: change that file, not this one. -->\n<html lang="' + code(l) + '" dir="' + T.dir + '" data-lang="' + l + '"');
   once(/<!-- boot\.js adds the canonical link[^]*?-->/, () => '<link rel="canonical" href="' + here + '">');
   once(/(<meta property="og:url" content=")[^"]*/, (_, a) => a + here);
-  if (folder) once(/("url": "https:\/\/lvlcs2\.com\/calculator\/)"/, (_, a) => a + file(l) + '"');
-  html = html.replace(/(<a\b[^>]* href=")((?:\.\.\/)?(?:calculator|privacy|terms)\/|\.\.\/)(?=["#])/g, (_, a, to) => a + to + file(l));       // to the other pages in the same language
+  if (folder) once(/("url": "https:\/\/lvlcs2\.com\/calculator\/)"/, () => '"url": "' + here + '"');
+  html = html.replace(/(<a\b[^>]* href="\/)(?=(?:(?:calculator|privacy|terms)\/)?["#])/g, (_, a) => a + l + '/');       // to the other pages in the same language
   return html;
 }
 function sitemap() {
@@ -107,18 +107,18 @@ function legal(kind, l) {
 <meta name="description" content="${esc(doc.says)}">
 <link rel="canonical" href="${here}">
 ${[['x-default', 'en'], ...LANGS.map(k => [code(k), k])].map(([tag, k]) => '<link rel="alternate" hreflang="' + tag + '" href="' + address(folder, k) + '">').join('\n')}
-<link rel="icon" href="../assets/lvl-cs2.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="../assets/lvl-cs2-512.png">
-<script src="../legal/legal.js?v=${v}"></script>
-<link rel="stylesheet" href="../style.css?v=${v}">
-<link rel="stylesheet" href="../legal/legal.css?v=${v}">
+<link rel="icon" href="/assets/lvl-cs2.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/lvl-cs2-512.png">
+<script src="/legal/legal.js?v=${v}"></script>
+<link rel="stylesheet" href="/style.css?v=${v}">
+<link rel="stylesheet" href="/legal/legal.css?v=${v}">
 </head>
 <body class="paper">
 <header class="top">
-  <a class="logo" href="../${file(l)}" aria-label="LVL CS2"><img src="../assets/lvl-cs2.svg" alt="LVL CS2" width="148" height="28"></a>
+  <a class="logo" href="/${way('', l)}" aria-label="LVL CS2"><img src="/assets/lvl-cs2.svg" alt="LVL CS2" width="148" height="28"></a>
   <nav class="ways">
-    <a href="../${file(l)}">${esc(T.tabMedal)}</a>
-    <a href="../calculator/${file(l)}">${esc(T.tabCalc)}</a>
+    <a href="/${way('', l)}">${esc(T.tabMedal)}</a>
+    <a href="/${way('calculator/', l)}">${esc(T.tabCalc)}</a>
   </nav>
 </header>
 <main>
@@ -128,14 +128,33 @@ ${[['x-default', 'en'], ...LANGS.map(k => [code(k), k])].map(([tag, k]) => '<lin
 ${doc.parts.map(([head, ...lines]) => '  <h2>' + fill(head) + '</h2>\n' + lines.map(x => '  <p>' + fill(x) + '</p>\n').join('')).join('')}</main>
 <footer class="legal">
   <p>${esc(T.legal)}</p>
-  <a href="../${other}/${file(l)}">${esc(D[other].title)}</a>
-  <nav class="links" aria-label="${esc(T.language)}">${LANGS.map(k => '<a href="' + (file(k) || './') + '" lang="' + code(k) + '" hreflang="' + code(k) + '"' + (k === l ? ' aria-current="page"' : '') + '>' + esc(NAMES[k]) + '</a>').join(' ')}</nav>
+  <a href="/${way(other + '/', l)}">${esc(D[other].title)}</a>
+  <nav class="links" aria-label="${esc(T.language)}">${LANGS.map(k => '<a href="/' + way(folder, k) + '" lang="' + code(k) + '" hreflang="' + code(k) + '"' + (k === l ? ' aria-current="page"' : '') + '>' + esc(NAMES[k]) + '</a>').join(' ')}</nav>
 </footer>
 </body>
 </html>
 `;
 }
 const NAMES = { en: 'English', ar: 'العربية', es: 'Español', pt: 'Português', ru: 'Русский', tr: 'Türkçe', de: 'Deutsch', pl: 'Polski' };
-const build = () => ({ ...Object.fromEntries(['privacy', 'terms'].flatMap(kind => LANGS.map(l => [kind + '/' + (file(l) || 'index.html'), legal(kind, l)]))), ...Object.fromEntries(FOLDERS.flatMap(folder => LANGS.map(l => [folder + (file(l) || 'index.html'), page(folder, l)]))), 'sitemap.xml': sitemap() });
+// In version 3.3 and 3.4 the pages were called ar.html, calculator/ar.html and so on. GitHub Pages cannot forward an address, so a small page there does.
+const moved = (folder, l) => `<!DOCTYPE html>
+<!-- Written by tools/build-pages.cjs: the earlier address of /${way(folder, l)} -->
+<html lang="${code(l)}">
+<head>
+<meta charset="utf-8">
+<title>LVL CS2</title>
+<link rel="canonical" href="${address(folder, l)}">
+<script src="/legal/moved.js"></script>
+<meta http-equiv="refresh" content="0; url=/${way(folder, l)}">
+</head>
+<body><a href="/${way(folder, l)}">LVL CS2</a></body>
+</html>
+`;
+const each = make => Object.fromEntries([...FOLDERS, 'privacy/', 'terms/'].flatMap(folder => LANGS.map(l => make(folder, l)).filter(Boolean)));
+const build = () => ({
+  ...each((folder, l) => [way(folder, l) + 'index.html', FOLDERS.includes(folder) ? page(folder, l) : legal(folder.slice(0, -1), l)]),
+  ...each((folder, l) => l !== 'en' && [folder + l + '.html', moved(folder, l)]),
+  'sitemap.xml': sitemap()
+});
 module.exports = { build, address, code, LANGS, FOLDERS };
 if (require.main === module) { const files = build(); for (const [name, text] of Object.entries(files)) if (!fs.existsSync(path.join(root, name)) || read(name) !== text) { fs.mkdirSync(path.dirname(path.join(root, name)), { recursive: true }); fs.writeFileSync(path.join(root, name), text); console.log('wrote ' + name); } }

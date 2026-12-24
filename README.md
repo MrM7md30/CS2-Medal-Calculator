@@ -1,6 +1,6 @@
 # LVL CS2 · Service Medal and Calculator
 
-**[الدليل بالعربية](README_AR.md)** · [English](https://lvlcs2.com/) · [العربية](https://lvlcs2.com/ar.html) · [Español](https://lvlcs2.com/es.html) · [Português](https://lvlcs2.com/pt.html) · [Русский](https://lvlcs2.com/ru.html) · [Türkçe](https://lvlcs2.com/tr.html) · [Deutsch](https://lvlcs2.com/de.html) · [Polski](https://lvlcs2.com/pl.html)
+**[الدليل بالعربية](README_AR.md)** · [English](https://lvlcs2.com/) · [العربية](https://lvlcs2.com/ar/) · [Español](https://lvlcs2.com/es/) · [Português](https://lvlcs2.com/pt/) · [Русский](https://lvlcs2.com/ru/) · [Türkçe](https://lvlcs2.com/tr/) · [Deutsch](https://lvlcs2.com/de/) · [Polski](https://lvlcs2.com/pl/)
 
 [![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v3.2.0 · Release notes](CHANGELOG.md)
 

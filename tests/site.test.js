@@ -74,12 +74,14 @@ test('the figures written into the Service Medal page are the ones the engine gi
 });
 
 test('every file the pages ask for is in the site', () => {
-  for (const [folder, page] of PAGES) {
-    const local = [...page.matchAll(/(?:src|href)="([^"#:]+?)(?:\?v=[\d.]+)?"/g)].map(m => m[1]).filter(p => !p.startsWith('/'));
+  for (const [folder, page] of [...PAGES, ...LANGS.slice(1).flatMap(l => PAGES.map(([folder]) => [l + '/' + folder, read(l + '/' + folder + 'index.html')]))]) {
+    const local = [...page.matchAll(/ (?:src|href|srcset)="([^"]+)"/g)].flatMap(m => m[1].split(', ')).map(p => p.replace(/ \d+w$|[?#].*/g, '')).filter(p => p && !/^https?:/.test(p));
     assert.ok(local.length > 8);
-    for (const file of local) assert.ok(fs.existsSync(path.join(root, folder, file, file.endsWith('/') ? 'index.html' : '')), folder + file);
+    for (const file of local) assert.ok(file.startsWith('/') && fs.existsSync(path.join(root, file, file.endsWith('/') ? 'index.html' : '')), folder + ' asks for ' + file);
     assert.ok(fs.existsSync(path.join(root, page.match(/og:image" content="https:\/\/lvlcs2\.com\/([^"?]+)/)[1])), folder + ' share picture');
   }
+  // The address changes with the language, so a script must not ask for a file by a relative path.
+  for (const file of ['app.js', 'stage.js', 'card.js', 'medals/medals.js', 'medals/medal.js']) assert.doesNotMatch(read(file), /(?:src|srcset|href)="(?:\.\.?\/|assets|medals|calculator)|(?:fetch|new URL)\('(?!\/|https?:)[a-z.]|[=:] '(?:\.\.\/|assets\/(?!medal-' \+ y))/, file);
   for (const m of read('style.css').matchAll(/url\((assets\/[^)]+)\)/g)) assert.ok(fs.existsSync(path.join(root, m[1])), m[1]);
   for (const m of read('404.html').matchAll(/(?:src="|url\(')\/(assets\/[^"']+)/g)) assert.ok(fs.existsSync(path.join(root, m[1])), m[1]);
   for (const year of [2026, 2027]) for (let tier = 1; tier <= 6; tier++) for (const hd of ['', '-hd']) {
@@ -138,11 +140,11 @@ test('each letter of the page font belongs to one part of it, and the site needs
 function boot(page, search, hash = '', kept = {}, languages = []) {
   const added = [], links = [...page.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(m => ({ hreflang: m[1], href: m[2] }));
   const held = new Set(), root = { classList: { add: c => held.add(c), remove: c => held.delete(c), contains: c => held.has(c) }, dataset: { page: page.match(/<html[^>]* data-page="(\w+)"/)?.[1] } };
-  let to = null, fail = null;
-  const box = { URLSearchParams, URL, setTimeout() {}, addEventListener: (type, fn) => { if (type === 'error') fail = fn; }, navigator: { languages }, location: { search, hash, origin: 'https://lvlcs2.com', replace: v => { to = v; } }, localStorage: { getItem: key => kept[key] ?? null }, document: { currentScript: null, documentElement: root, createElement: () => ({}), querySelectorAll: () => links, querySelector: () => links.find(l => l.hreflang === 'x-default'), head: { append: l => added.push(l) } } };
+  let to = null, fail = null, shown = null;
+  const box = { URLSearchParams, URL, setTimeout() {}, addEventListener: (type, fn) => { if (type === 'error') fail = fn; }, navigator: { languages }, history: { replaceState: (a, b, v) => { shown = v; } }, location: { search, hash, protocol: 'https:', origin: 'https://lvlcs2.com', replace: v => { to = v; } }, localStorage: { getItem: key => kept[key] ?? null }, document: { currentScript: null, documentElement: root, createElement: () => ({}), querySelectorAll: () => links, querySelector: () => links.find(l => l.hreflang === 'x-default'), head: { append: l => added.push(l) } } };
   vm.runInNewContext(read('boot.js'), box);
   assert.deepEqual(added.map(l => l.rel), ['canonical']);
-  return { canonical: added[0].href, to, lang: box.LVL_LANG, root, waits: () => held.has('wait'), lost: src => fail({ target: { localName: 'script', src } }) };
+  return { canonical: added[0].href, to, shown, lang: box.LVL_LANG, root, waits: () => held.has('wait'), lost: src => fail({ target: { localName: 'script', src } }) };
 }
 
 test('the start finds the language, and a lost file never leaves the page empty', () => {
@@ -163,10 +165,10 @@ test('the pages of the languages are the ones the texts give (node tools/build-p
 test('the privacy policy and the terms say the same in every language, and name what the site uses', () => {
   const { TEXT } = require('../tools/legal-text.cjs'), holes = s => [...s.matchAll(/\{\w+\}/g)].map(m => m[0]).sort().join();
   for (const kind of ['privacy', 'terms']) for (const lang of LANGS) {
-    const doc = TEXT[lang][kind], en = TEXT.en[kind], page = read(kind + '/' + (lang === 'en' ? 'index' : lang) + '.html');
+    const doc = TEXT[lang][kind], en = TEXT.en[kind], page = read((lang === 'en' ? '' : lang + '/') + kind + '/index.html');
     assert.deepEqual(doc.parts.map(p => p.map(holes)), en.parts.map(p => p.map(holes)), lang + ' ' + kind);
     assert.doesNotMatch(page, /\{\w+\}|undefined|noindex| on[a-z]+="|<script(?![^>]* src=)/, lang + ' ' + kind);
-    for (const m of page.matchAll(/(?:src|href)="(\.\.?\/[^"?]*|[a-z]+\.html)/g)) assert.ok(fs.existsSync(path.join(root, kind, m[1], m[1].endsWith('/') ? 'index.html' : '')), kind + ' ' + lang + ' ' + m[1]);
+    for (const m of page.matchAll(/(?:src|href)="(\/[^"?]*)/g)) assert.ok(fs.existsSync(path.join(root, m[1], m[1].endsWith('/') ? 'index.html' : '')), kind + ' ' + lang + ' ' + m[1]);
   }
   for (const name of ['Cloudflare Web Analytics', 'Google Analytics', 'GitHub Pages']) assert.ok(read('privacy/index.html').includes(name), name);
   for (const [folder, page] of PAGES) for (const kind of ['privacy/', 'terms/']) assert.ok(page.includes('data-legal="' + kind + '"'), folder + ' links to ' + kind);
@@ -175,12 +177,12 @@ test('the privacy policy and the terms say the same in every language, and name 
 test('search engines see each page in eight languages', () => {
   const sitemap = read('sitemap.xml');
   for (const [folder, page] of PAGES) {
-    const address = 'https://lvlcs2.com/' + folder;
+    const address = 'https://lvlcs2.com/' + folder, at = l => 'https://lvlcs2.com/' + (l === 'en' ? '' : l + '/') + folder;
     assert.doesNotMatch(page, /rel="canonical"/, 'boot.js adds the one canonical link');
-    for (const [search, want] of [['', ''], ['?lang=ar', 'ar.html'], ['?season=2027&lang=pt-BR&want=3', 'pt.html'], ['?lang=en', ''], ['?lang=xx', '']]) assert.equal(boot(page, search).canonical, address + want, search);
+    for (const [search, want] of [['', 'en'], ['?lang=ar', 'ar'], ['?season=2027&lang=pt-BR&want=3', 'pt'], ['?lang=en', 'en'], ['?lang=xx', 'en']]) assert.equal(boot(page, search).canonical, at(want), search);
     assert.ok(sitemap.includes('<loc>' + address + '</loc>'), 'sitemap ' + address);
     for (const [i, lang] of HREFLANG.entries()) {
-      const own = address + (i ? LANGS[i] + '.html' : ''), text = i ? read(folder + LANGS[i] + '.html') : page;
+      const own = at(LANGS[i]), text = i ? read(LANGS[i] + '/' + folder + 'index.html') : page;
       assert.ok(sitemap.includes('<loc>' + own + '</loc>'), 'sitemap ' + own);
       for (const p of [page, text]) assert.ok(p.includes('<link rel="alternate" hreflang="' + lang + '" href="' + own + '">'), folder + lang);
       if (i) assert.ok(text.includes('<link rel="canonical" href="' + own + '">') && text.includes(' data-lang="' + LANGS[i] + '"'), own);
@@ -197,10 +199,15 @@ test('search engines see each page in eight languages', () => {
 // Before version 3.2 the calculator was the home page, and its links are all over Steam, Discord and search results.
 test('an address of the earlier calculator still opens the calculator', () => {
   for (const [search, hash] of [['?season=2027&lang=en&lead=goal&have=0&want=3&lvl=14&xp=1800&btw=1', '#calculator'], ['?season=2026', ''], ['', '#tracker'], ['?lang=ar', '#profile'], ['', '#calculator']]) {
-    assert.equal(boot(home, search, hash).to, 'calculator/' + search + hash);
+    assert.equal(boot(home, search, hash).to, '/calculator/' + search + hash);
     assert.equal(boot(calculator, search, hash).to, null, 'and stays there');
   }
   for (const [search, hash] of [['', ''], ['?lang=ar', ''], ['?utm_source=steam', ''], ['', '#easy']]) assert.equal(boot(home, search, hash).to, null, 'the home page stays: ' + search + hash);
+});
+
+test('the address names the language, and the addresses of version 3.3 move on', () => {
+  for (const [page, search, hash, languages, want] of [[home, '', '', ['ar-IQ'], '/ar/'], [home, '?utm_source=steam', '#easy', ['pt-BR'], '/pt/?utm_source=steam#easy'], [calculator, '?want=3&lang=de', '#calculator', [], '/de/calculator/?want=3#calculator'], [home, '', '', ['en-US'], null], [home, '?want=3', '', ['ar'], null]]) assert.equal(boot(page, search, hash, {}, languages).shown, want, search);
+  for (const l of LANGS.slice(1)) for (const folder of ['', 'calculator/', 'privacy/', 'terms/']) assert.ok(read(folder + l + '.html').includes('content="0; url=/' + l + '/' + folder + '"'), folder + l);
 });
 
 test('the pages, their scripts and the changelog carry one version', () => {

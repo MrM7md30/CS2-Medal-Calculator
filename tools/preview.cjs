@@ -12,8 +12,8 @@ const medals = fs.readdirSync(at('assets')).filter(f => f.endsWith('.webp')).map
 
 const css = text('style.css').replace(/url\((assets\/[^)]+)\)/g, (_, p) => 'url(' + uri(p) + ')');
 let html = text('calculator/index.html').replace(/\?v=[\d.]+(?=")/g, '')
-  .replace(/href="\.\.\/((?:privacy|terms)\/)?"/g, (_, p) => 'href="https://lvlcs2.com/' + (p || '') + '"')      // the other pages are not in the copy
-  .replace(/"\.\.\/(?=\w)/g, '"')
+  .replace(/href="\/((?:privacy|terms)\/)?"/g, (_, p) => 'href="https://lvlcs2.com/' + (p || '') + '"')          // the other pages are not in the copy
+  .replace(/(src|href|srcset)="\/(?=\w)/g, '$1="')
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
   .replace(/<!-- Scripts come [^>]*-->\n/, '')
   .replace(/<link rel="preload"[^>]*>\n/g, '')
@@ -32,7 +32,7 @@ const late = [art];
 html = html.replace(/^<script( defer)?[^>]* src="([^"]+)"><\/script>\n/gm, (_, defer, p) => { if (!defer) return inline(p) + '\n'; late.push(inline(p)); return ''; });
 html = html.replace(/<\/body>(?![^]*<\/body>)/, () => late.join('\n') + '\n</body>');
 html = html.replace(/(src|href)="(assets\/[^"]+)"/g, (_, a, p) => a + '="' + uri(p) + '"');
-const left = html.match(/(?:src|href)="(?:assets|engine|medals|\.\.)\/[^"]*"|(?:src|href)="[\w-]+\.(?:js|css)"|url\(assets[^)]*\)|Content-Security-Policy/g);
+const left = html.match(/(?:src|href)="(?:\/|(?:assets|engine|medals)\/)[^"]*"|(?:src|href)="[\w-]+\.(?:js|css)"|url\(assets[^)]*\)|Content-Security-Policy/g);
 if (left) throw new Error('Not inlined: ' + left.join(', '));
 const out = at('LVL-CS2-preview.html');
 fs.writeFileSync(out, html);

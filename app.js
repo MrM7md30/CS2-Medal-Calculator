@@ -208,11 +208,11 @@
   /* ---------- assets ---------- */
   // The single-file build carries the art as data URIs. Canvas reads those directly; <img> tags get short blob URLs.
   const ASSETS = globalThis.LVL_ASSETS || {}, urls = {};
-  const raw = p => ASSETS[p] || '../' + p;
-  const asset = p => !ASSETS[p] ? '../' + p : urls[p] ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(ASSETS[p].split(',')[1]), c => c.charCodeAt(0))], { type: 'image/webp' }));
+  const raw = p => ASSETS[p] || '/' + p;
+  const asset = p => !ASSETS[p] ? '/' + p : urls[p] ||= URL.createObjectURL(new Blob([Uint8Array.from(atob(ASSETS[p].split(',')[1]), c => c.charCodeAt(0))], { type: 'image/webp' }));
   const medalPath = (tier, y, big) => 'assets/medal-' + y + '-' + tier + (big ? '-hd' : '') + '.webp';
   // Every picture has a lighter copy in AVIF (tools/pack-art.cjs). A browser that knows the format takes that one, the others the WebP.
-  const lighter = p => '../' + p.replace('.webp', '.avif');
+  const lighter = p => '/' + p.replace('.webp', '.avif');
   const pic = (p, src = asset(p), more = '') => '<picture>' + (ASSETS[p] ? '' : '<source type="image/avif" srcset="' + lighter(p) + '">') + '<img src="' + src + '" alt=""' + more + '></picture>';
   const medalPic = (tier, more) => { const p = medalPath(tier, prefs.season); return pic(p, asset(p), more); };
   const pictures = new Map();
@@ -325,8 +325,8 @@
     $('langNow').textContent = T.code;
     $('langList').innerHTML = LANGS.map(k => '<li role="option" id="lang-' + k + '" data-lang="' + k + '" aria-selected="' + (k === prefs.lang) + '"><b dir="ltr">' + I18N[k].code + '</b><span lang="' + k + '" dir="' + I18N[k].dir + '">' + I18N[k].name + '</span></li>').join('');
     for (const b of $$('[data-min]')) b.innerHTML = digits(esc(span(+b.dataset.min, true)));
-    if (location.protocol !== 'file:') for (const a of $$('[data-home]')) a.href = '../' + (store.get('state') ? '' : LVL_PAGE(prefs.lang));        // the Service Medal page reads the saved language; before there is one, the link names it
-    if (location.protocol !== 'file:') for (const a of $$('[data-legal]')) a.href = '../' + a.dataset.legal + LVL_PAGE(prefs.lang);
+    if (location.protocol !== 'file:') for (const a of $$('[data-home]')) a.href = LVL_PAGE(prefs.lang);
+    if (location.protocol !== 'file:') for (const a of $$('[data-legal]')) a.href = LVL_PAGE(prefs.lang, a.dataset.legal);
     if (calm.matches) $('turn').lastElementChild.textContent = T.turn;                  // without motion a throw only turns it
     $('levelOf').innerHTML = digits(esc(t('of', { n: 40 }))); $('xpOf').innerHTML = digits(esc(t('of', { n: n(C.LEVEL) })));
     $('source').innerHTML = digits(esc(T.source).replace('{w}', count('weeks', C.MISSION_HISTORY.length))).replace(/\{(\w+)\}/g, (_, k) => '<a href="' + esc(SOURCES[k][1]) + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + SOURCES[k][0] + '</a>');
@@ -1151,7 +1151,7 @@
   function pickLang(k) {
     prefs.lang = k; openLang(false);
     // The address follows, or a reload would bring the old language back. The single-file copy has no pages to go to.
-    if (location.protocol !== 'file:') { query.delete('lang'); history.replaceState(null, '', (LVL_PAGE(k) || './') + (query.toString() ? '?' + query : '') + location.hash); }
+    if (location.protocol !== 'file:') { query.delete('lang'); history.replaceState(null, '', LVL_PAGE(k, 'calculator/') + (query.toString() ? '?' + query : '') + location.hash); }
     applyLanguage(); refreshStairs(); render(); $('langBtn').focus();
   }
   $('langBtn').onclick = () => openLang($('langList').hidden);
@@ -1197,7 +1197,7 @@
   };
 
   /* ---------- support ---------- */
-  const SITE = 'https://lvlcs2.com/', said = text => { $('supportSaid').textContent = text; };
+  const SITE = 'https://lvlcs2.com', said = text => { $('supportSaid').textContent = text; };
   const siteLink = () => SITE + LVL_PAGE(prefs.lang);
   const openSupport = () => { said(''); $('support').showModal(); };
   $('cup').onclick = $('cupTop').onclick = $('supportAgain').onclick = openSupport;
@@ -1331,7 +1331,7 @@
     missionAt = Date.now();
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 8000);
     try {
-      const r = await fetch('../mission.json', { cache: 'no-store', mode: 'same-origin', credentials: 'omit', signal: stop.signal });
+      const r = await fetch('/mission.json', { cache: 'no-store', mode: 'same-origin', credentials: 'omit', signal: stop.signal });
       const data = r.ok ? await r.json() : null;
       if (isObject(data) && JSON.stringify(data) !== JSON.stringify(MISSION)) { MISSION = data; render(); }
     } catch { /* The built-in copy stays: the plan, the timer and saved progress do not need it. */ } finally { clearTimeout(timer); }

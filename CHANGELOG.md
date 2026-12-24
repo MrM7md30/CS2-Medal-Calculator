@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.5.0 · 2026-12-24
+
+- **Tidy addresses:** each language has its own place, such as [lvlcs2.com/ar/](https://lvlcs2.com/ar/) and [lvlcs2.com/ar/calculator/](https://lvlcs2.com/ar/calculator/). English stays at lvlcs2.com and lvlcs2.com/calculator/. The address shows the language you read in, and every earlier link moves on to its new address.
+
 ## 3.4.1 · 2026-12-24
 
 - The privacy policy and the terms name an e-mail address for questions: info@lvlcs2.com.
