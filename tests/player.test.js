@@ -4,10 +4,12 @@ const assert = require('node:assert/strict');
 const C = require('../engine/calculator'), P = require('../engine/player');
 const ID = '76561190000000001', raw = { id: ID, name: 'Player', level: 9, xp: 3219 };
 
-test('an account is read from an ID, a link or a custom name, and from nothing else', () => {
+test('an account is read from an ID or a link, and anything else is a name to look for', () => {
   for (const s of [ID, ' ' + ID + ' ', 'https://steamcommunity.com/profiles/' + ID + '/', 'steamcommunity.com/profiles/' + ID + '?l=german']) assert.equal(P.who(s), 'id/' + ID, s);
-  for (const s of ['Some_name-1', 'https://www.steamcommunity.com/id/Some_name-1/', 'id/Some_name-1']) assert.equal(P.who(s), 'name/Some_name-1', s);
-  for (const s of ['', null, 'a', 'two words', '../mission.json', 'https://example.com/id/me', 'steamcommunity.com/groups/x', '<b>', 'x'.repeat(33), 'id/a/b', '%2e%2e']) assert.equal(P.who(s), null, String(s));
+  for (const s of ['https://www.steamcommunity.com/id/Some_name-1/', 'id/Some_name-1']) assert.equal(P.who(s), 'name/Some_name-1', s);
+  for (const s of ['', null, 'a', 'two words', 'Some_name-1', '../mission.json', 'https://example.com/id/me', 'steamcommunity.com/groups/x', '<b>', 'x'.repeat(33), 'id/a/b', '%2e%2e']) assert.equal(P.who(s), null, String(s));
+  for (const [s, path] of [[' MrM7md30 ', 'MrM7md30'], ['two words', 'two%20words'], ['محمد', encodeURIComponent('محمد')], ['a/b?c#d', 'a%2Fb%3Fc%23d'], ['<b>', '%3Cb%3E']]) assert.equal(P.name(s), 'find/' + path, s);
+  for (const s of ['', null, 'a', '..', '—', 'x'.repeat(33), 'https://example.com/id/me', 'steamcommunity.com/groups/x', 'id/a/b']) assert.equal(P.name(s), null, String(s));
 });
 
 test('an answer is checked value by value', () => {

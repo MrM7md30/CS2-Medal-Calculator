@@ -7,6 +7,7 @@ globalThis.LvlStats = {
     const { n, t, esc, fig, icon, paint, digits, count, date, rate } = ui;
     const kept = store.get('player');
     let who = /^(?:id\/7656119\d{10}|name\/[\w-]{2,32})$/.test(kept) ? kept : null;
+    let people = null;                                  // the players found under a name
     let player = null, told = null, fixing = false, state = who ? 'loading' : 'ask', readAt = -Infinity, turn = 0;
 
     async function load(next = who) {
@@ -21,6 +22,18 @@ globalThis.LvlStats = {
         else if (!player) state = r.ok || r.status === 404 ? 'none' : 'busy';
       } catch { if (mine !== turn) return; if (!player) state = 'busy'; } finally { clearTimeout(timer); }
       ui.render();
+    }
+
+    async function seek(path) {
+      const mine = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
+      people = null; state = 'loading'; ui.render();
+      try {
+        const r = await fetch('/api/' + path, { mode: 'same-origin', credentials: 'omit', signal: stop.signal }), got = r.ok ? P.found(await r.json()) : null;
+        if (mine !== turn) return;
+        if (got?.list.length === 1) return load('id/' + got.list[0].id);
+        people = got?.list.length ? got : null; state = people ? 'pick' : got || r.status === 404 ? 'none' : 'busy';
+      } catch { if (mine !== turn) return; state = 'busy'; } finally { clearTimeout(timer); }
+      ui.render(); if (people) $('sFound').querySelector('button').focus();
     }
 
     const tier = () => player ? P.tier(player, told, ui.year()) : 0;
@@ -98,12 +111,15 @@ globalThis.LvlStats = {
     function render() {
       const T = ui.T(), on = state === 'shown';
       $('view-stats').classList.toggle('blank', !on); $('sAnswer').hidden = !on; $('sForm').hidden = on;
-      $('sWho').placeholder = 'steamcommunity.com/id/…'; $('sWho').setAttribute('aria-label', T.stLead);
+      $('sWho').placeholder = T.stHint; $('sWho').setAttribute('aria-label', T.stHint); $('sWho').dir = $('sWho').value ? 'auto' : T.dir;
       $('sGo').disabled = state === 'loading';
       $('sGo').firstChild.textContent = state === 'loading' ? T.stLoading : T.stShow;
       if ((state === 'none' || state === 'busy') && who && !$('sWho').value) $('sWho').value = who.replace(/^\w+\//, '');      // a second try needs no typing
       const said = { bad: T.stBad, none: T.stNone, busy: T.stBusy }[state] || '';
       if ($('sSaid').textContent !== said) $('sSaid').textContent = said;
+      $('sFound').hidden = state !== 'pick';
+      if (state === 'pick') paint($('sFound'), '<h3>' + esc(T.stPick) + '</h3><ul>' + people.list.map(x => '<li><button type="button" data-stats="pick" data-id="' + x.id + '">' + (x.avatar ? '<img src="' + esc(x.avatar) + '" alt="" width="40" height="40">' : '<span class="face" aria-hidden="true">' + esc([...x.name][0]) + '</span>') +
+        '<span><b><bdi>' + esc(x.name) + '</bdi></b><small dir="ltr">' + esc(x.custom || x.id) + '</small></span></button></li>').join('') + '</ul>' + (people.more ? '<p>' + esc(T.stNot) + '</p>' : ''));
       if (!on) return;
       const s = summary();
       drawPlayer(T); drawAnswer(T, s, place()); drawWeek(T, s); drawPlay(T, s);
@@ -111,10 +127,12 @@ globalThis.LvlStats = {
 
     $('sForm').onsubmit = e => {
       e.preventDefault();
-      const next = P.who($('sWho').value);
+      const next = P.who($('sWho').value), name = next ? null : P.name($('sWho').value);
       if (next) return load(next);
+      if (name) return seek(name);
       state = 'bad'; render(); $('sWho').focus();
     };
+    $('sWho').addEventListener('input', e => { e.target.dir = e.target.value ? 'auto' : ui.T().dir; });
     $('sOwn').onsubmit = e => {
       e.preventDefault();
       const level = +$('sOwnLevel').value, next = P.own({ id: player.id, level, xp: level === 40 ? 0 : +$('sOwnXP').value, at: ui.now(), year: ui.year(), tier: player.medals ? tier() : +$('sOwnTier').value }, player.id);
@@ -133,6 +151,7 @@ globalThis.LvlStats = {
       const b = e.target.closest('[data-stats]'); if (!b) return;
       if (b.dataset.stats === 'copy') ui.toast(await ui.copy(player.id) ? ui.T().stCopied : ui.T().copyFail);
       if (b.dataset.stats === 'change') { turn++; player = told = who = null; fixing = false; state = 'ask'; store.set('player', null); store.set('standing', null); ui.render(); $('sWho').value = ''; $('sWho').focus(); }
+      if (b.dataset.stats === 'pick') load('id/' + b.dataset.id);
       if (b.dataset.stats === 'fix') fix();
       if (b.dataset.stats === 'back') { fixing = false; render(); }
       if (b.dataset.stats === 'use') { const s = summary(), at = place(); ui.use({ current: Math.min(5, tier()), level: at.level, xp: at.xp, ...(s.count ? { rounds: Math.min(16, Math.max(1, Math.round(s.average * 2) / 2)) } : {}) }); }

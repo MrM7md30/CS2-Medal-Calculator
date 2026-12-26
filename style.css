@@ -628,6 +628,7 @@ select option { background: var(--pop); color: var(--white); }
 .plan-line p > b { color: var(--white); font-weight: 800; font-size: 14.5px; }
 .plan-line .num { color: var(--white); font-size: 16px; }
 .plan-line i { display: block; height: 6px; margin-top: 4px; border-radius: 2px; background: linear-gradient(var(--to), var(--sky) var(--p), rgb(var(--lift) / .1) var(--p)); }
+.plan-line .more-to-go { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
 .log .dock-body:has(.plan-line:not([hidden])) { gap: clamp(14px, 2.4dvh, 30px); }
 .notice { align-self: flex-start; padding: 9px 16px; border: 1px solid var(--line-2); border-radius: 2px; background: rgb(var(--lift) / .04); font-size: 13.5px; color: var(--text); }
 .pulse { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 40px; }
@@ -669,6 +670,7 @@ select option { background: var(--pop); color: var(--white); }
 .wins svg { width: 22px; height: 22px; color: var(--sky); }
 .wins b { color: var(--white); font-weight: 700; }
 .wins b .num { font-size: 1.12em; font-weight: 400; }
+.wins small { display: block; color: var(--muted); font-size: 13px; }
 .wins em { font: 400 16px/1 var(--num); color: var(--sky); }
 @container arena (min-width: 820px) { .wins { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .days { flex: 0 1 400px; min-height: 150px; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 22px; }
@@ -791,6 +793,20 @@ select option { background: var(--pop); color: var(--white); }
 .ask-who small { color: var(--muted); font-size: 13.5px; }
 .ask-who .said { min-height: 22px; color: var(--bad); font-size: 14px; }
 .ask-who .said:empty { display: none; }
+/* With a list of players open the stage grows with it, and the lines around it make room. */
+.stats.blank > .arena:has(.found:not([hidden])) { grid-template-rows: minmax(620px, 1fr); }
+.ask-who:has(.found:not([hidden])) > :is(p:not(.said), small) { display: none; }
+.found h3 { font: 700 15px/1.4 var(--body); color: var(--white); margin-bottom: 8px; }
+.found ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.found button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 2px; background: rgb(var(--lift) / .03); text-align: start; }
+.found button:hover { border-color: var(--on-line); background: var(--on); }
+.found :is(img, .face) { flex: none; width: 40px; height: 40px; border-radius: 2px; font-size: 18px; line-height: 40px; text-align: center; }
+.found button > span:last-child { min-width: 0; }
+.found :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.found b { color: var(--white); font-size: 14.5px; }
+.found small { font-size: 13px; text-align: start; }
+[dir=rtl] .found small { text-align: right; }
+.found p { margin-top: 8px; color: var(--text); font-size: 13.5px; }
 
 /* ---------- card ---------- */
 /* A small preview, about the size a chat shows it, with its few controls beside it. The box keeps its size when the shape changes. */

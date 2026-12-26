@@ -14,13 +14,16 @@ const played = { recent_matches: [
   { finished_at: '2027-01-16T12:00:00.000Z', data_source: 'faceit', outcome: 'win', map_name: 'de_nuke', score: [13, 2] },
   { finished_at: 'x', data_source: 'matchmaking', outcome: 'win', score: [13, 2] }, { finished_at: '2027-01-16T12:00:00.000Z', data_source: 'matchmaking', outcome: '?', score: [13, 2] }, null] };
 
+const row = i => '<div class="search_row" role="button"> <div data-miniprofile="' + (229734409 + i) + '"><img src="https://avatars.fastly.steamstatic.com/' + 'b'.repeat(40) + '_medium.jpg"></div> <a class="searchPersonaName" href="https://steamcommunity.com/' + (i % 2 ? 'id/own-' + i : 'profiles/' + ID) + '">&lt;b&gt; &amp; ' + i + '</a><br /> <img src="https://evil.example/x.gif"> </div>';
+const rows = k => JSON.stringify({ success: 1, search_result_count: k, html: '<div></div>' + Array.from({ length: k }, (_, i) => row(i)).join('') });
+
 async function ask(path, { answers = {}, headers = {}, method = 'GET', pass = true, env = {}, kept = new Map() } = {}) {
   const { default: worker } = await import('../server/worker.mjs'), asked = [], waits = [];
   globalThis.caches = { default: { match: async k => kept.get(k.url)?.clone(), put: async (k, v) => { kept.set(k.url, v); } } };
   globalThis.fetch = async (url, options) => {
     asked.push({ url, options });
-    const kind = url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : 'image';
-    const a = answers[kind] ?? { page: xml, items: inventory, games: JSON.stringify(played), image: 'png' }[kind];
+    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : 'image';
+    const a = answers[kind] ?? { search: rows(2), page: xml, items: inventory, games: JSON.stringify(played), image: 'png' }[kind];
     return typeof a === 'number' ? new Response('', { status: a }) : new Response(a, { headers: { 'content-type': kind === 'image' ? answers.type || 'image/png' : 'text/plain' } });
   };
   const gate = { limit: async () => ({ success: pass }) };
@@ -72,4 +75,21 @@ test('a picture is handed on only if it is one', async () => {
   assert.equal(good.asked[0].url, 'https://community.akamai.steamstatic.com/economy/image/' + 'a'.repeat(100) + '/192fx144f');
   for (const type of ['text/html', 'image/svg+xml']) assert.equal((await ask(path, { answers: { type } })).r.status, 502);
   assert.equal((await ask(path, { answers: { image: 'x'.repeat(1e6 + 1) } })).r.status, 502);
+});
+
+test('a name is looked for on Steam, and only what the page needs is handed on', async () => {
+  const P = require('../engine/player'), { r, body, asked } = await ask('/api/find/' + encodeURIComponent('محمد & me'));
+  assert.equal(r.status, 200); assert.equal(asked.length, 1, 'no custom name can look like this');
+  const url = new URL(asked[0].url); assert.equal(url.origin + url.pathname, 'https://steamcommunity.com/search/SearchCommunityAjax'); assert.equal(url.searchParams.get('text'), 'محمد & me');
+  assert.equal(asked[0].options.headers.cookie, 'sessionid=' + url.searchParams.get('sessionid')); assert.equal(asked[0].options.redirect, 'manual');
+  assert.deepEqual(P.found(body), { more: false, list: [{ id: '76561198190000137', name: '<b> & 0', custom: null, avatar: '/api/picture/avatar/' + 'b'.repeat(40) + '.jpg' }, { id: '76561198190000138', name: '<b> & 1', custom: 'own-1', avatar: '/api/picture/avatar/' + 'b'.repeat(40) + '.jpg' }] });
+  const exact = await ask('/api/find/Some_Name'); assert.equal(exact.body.found[0].id, ID, 'the owner of the custom name comes first'); assert.equal(exact.body.found.length, 3);
+  const many = await ask('/api/find/two%20words', { answers: { search: rows(20) } }); assert.equal(many.body.found.length, 8); assert.equal(many.body.more, true);
+});
+
+test('a search that cannot be read or is no name is refused', async () => {
+  const none = await ask('/api/find/two%20words', { answers: { search: JSON.stringify({ success: 1, search_result_count: 0, html: '<h2>none</h2>' }) } }); assert.deepEqual(none.body, { found: [], more: false });
+  for (const search of [429, 'no json', '{"success":21}']) { const { r } = await ask('/api/find/two%20words', { answers: { search } }); assert.equal(r.status, 502); assert.match(r.headers.get('cache-control'), /no-store/); }
+  for (const path of ['/api/find/', '/api/find/a', '/api/find/%2e%2e', '/api/find/a/b', '/api/find/%zz', '/api/find/a%00b', '/api/find/%E2%80%AEabc', '/api/find/' + 'x'.repeat(33)]) { const { r, asked } = await ask(path); assert.equal(r.status, 404, path); assert.equal(asked.length, 0, path); }
+  const shut = await ask('/api/find/two%20words', { pass: false }); assert.equal(shut.r.status, 429); assert.equal(shut.asked.length, 0);
 });

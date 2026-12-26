@@ -8,12 +8,20 @@
   const picture = v => typeof v === 'string' && /^\/api\/[\w/-]+(?:\.\w+)?$/.test(v) ? v : null;      // pictures come from this site only
   const PLAYED = ['premier', 'competitive', 'wingman'], DAY = 864e5, WEEK = 7 * DAY;
 
-  // A SteamID64, a profile link or the name at the end of one. Returns the path the server is asked with, or null.
+  // A SteamID64 or a profile link. Returns the path the server is asked with, or null.
   function who(typed) {
     const s = String(typed || '').trim().replace(/^https?:\/\//i, '').replace(/^(?:www\.)?steamcommunity\.com\//i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
-    const id = s.match(/^(?:profiles\/)?(7656119\d{10})$/), name = s.match(/^(?:id\/)?([\w-]{2,32})$/);
+    const id = s.match(/^(?:profiles\/)?(7656119\d{10})$/), name = s.match(/^id\/([\w-]{2,32})$/);
     return id ? 'id/' + id[1] : name ? 'name/' + name[1] : null;
   }
+
+  // Anything else is a name to look for, as long as it is no address. The players found are checked like every other answer.
+  function name(typed) {
+    const s = text(typed, 200).replace(/\p{C}/gu, ''), size = [...s].length;
+    return size >= 2 && size <= 32 && /[\p{L}\p{N}]/u.test(s) && !/^https?:|steamcommunity\.com|^(?:id|profiles)\//i.test(s) ? 'find/' + encodeURIComponent(s) : null;
+  }
+  const found = raw => !raw || !Array.isArray(raw.found) ? null : { more: raw.more === true, list: raw.found.filter(x => x && /^7656119\d{10}$/.test(x.id)).slice(0, 8)
+    .map(x => ({ id: x.id, name: text(x.name, 32) || x.id, custom: /^[\w-]{2,32}$/.test(x.custom) ? x.custom : null, avatar: picture(x.avatar) })) };
 
   // Every value is checked on the way in. No medals (null) means the inventory is closed, no matches (null) that they cannot be
   // read now. A level is there only if the server has one: today it has not, and place() works it out.
@@ -75,6 +83,6 @@
   // Matches of an average until the weekly threshold.
   const toCap = (xp, base) => xp >= C.WEEK_CAP || !(base > 0) ? 0 : Math.ceil((C.toBase(C.WEEK_CAP) - C.toBase(xp)) / base - 1e-9);
 
-  const api = { who, clean, sum, gained, own, place, tier, toCap };
+  const api = { who, name, found, clean, sum, gained, own, place, tier, toCap };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MedalPlayer = api;
 })(globalThis);

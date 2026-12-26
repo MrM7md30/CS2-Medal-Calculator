@@ -1,5 +1,6 @@
 /* The small server behind My Stats, a Cloudflare Worker on lvlcs2.com/api/*. It only reads, and only these:
    /api/player/id/<SteamID64> and /api/player/name/<custom name>   a public Steam profile, its medals and its matches on Leetify
+   /api/find/<text>                                                players whose Steam name is like the text
    /api/picture/avatar/<hash>.jpg and /api/picture/item/<icon>.png  the pictures of that answer, so no visitor is sent to Steam for them
    Every address it asks is built here from a checked value. It keeps no list of who was looked up. The key is the secret LEETIFY_KEY. */
 const STEAM = 'https://steamcommunity.com', LEETIFY = 'https://api-public.cs-prod.leetify.com';
@@ -28,6 +29,26 @@ export function profile(xml) {
   if (!/^7656119\d{10}$/.test(id)) return null;
   const face = tag('avatarFull').match(/\/([0-9a-f]{40})_full\.jpg$/), since = tag('memberSince').match(/\b(20\d\d)$/);
   return { id, name: tag('steamID'), avatar: face ? '/api/picture/avatar/' + face[1] + '.jpg' : null, since: since ? +since[1] : null };
+}
+// Steam's own player search. A row gives the number behind the ID, the picture, the name and, if there is one, the custom name.
+const plain = s => s.replace(/&#(x[\da-f]{1,6}|\d{1,7});/gi, (_, c) => { const v = /^x/i.test(c) ? parseInt(c.slice(1), 16) : +c; return v && v <= 0x10ffff ? String.fromCodePoint(v) : ''; }).replace(/&(quot|apos|lt|gt|nbsp|amp);/g, (_, c) => ({ quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', amp: '&' })[c]).trim();
+export function people(html) {
+  return html.split('<div class="search_row"').slice(1).map(row => {
+    const account = row.match(/data-miniprofile="(\d{1,10})"/), who = row.match(/class="searchPersonaName" href="https:\/\/steamcommunity\.com\/(?:profiles\/\d{17}|id\/([\w-]{2,32}))\/?">([^<]*)<\/a>/), face = row.match(/steamstatic\.com\/([0-9a-f]{40})_medium\.jpg/);
+    return account && who ? { id: String(76561197960265728n + BigInt(account[1])), name: plain(who[2]), custom: who[1] || null, avatar: face ? '/api/picture/avatar/' + face[1] + '.jpg' : null } : null;
+  }).filter(Boolean);
+}
+async function find(text) {
+  const pass = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');       // Steam wants the same word twice, any word
+  const [rows, page] = await Promise.all([
+    quiet(get(STEAM + '/search/SearchCommunityAjax?text=' + encodeURIComponent(text) + '&filter=users&sessionid=' + pass + '&steamid_user=false&page=1', { cookie: 'sessionid=' + pass })),
+    /^[\w-]{2,32}$/.test(text) ? quiet(get(STEAM + '/id/' + text + '/?xml=1')) : { status: 0 }]);
+  let raw = null; if (rows.status === 200) try { raw = JSON.parse(words(rows)); } catch { /* said below */ }
+  const own = page.status === 200 ? profile(words(page)) : null, read = raw?.success === 1 && typeof raw.html === 'string';
+  if (!read && !own) return sorry(502);
+  // The owner of exactly this custom name comes first.
+  const all = [...(own ? [{ id: own.id, name: own.name, custom: text, avatar: own.avatar }] : []), ...(read ? people(raw.html).filter(x => x.id !== own?.id) : [])];
+  return json({ found: all.slice(0, 8), more: all.length > 8 }, 200, read ? FRESH : 60);
 }
 // Steam does not name the tier of a service medal, but its picture does: the icon is the picture's path with every byte turned
 // by a fixed key, "…service_medal_2026_lvl2…". Read here: the year's third and fourth digit, and the tier.
@@ -94,6 +115,12 @@ async function player(kind, value, env) {
   return json({ ...who, updated: Date.now(), ...(open ? collection(list) : { medals: null, shelf: [] }), matches: history }, 200, whole ? FRESH : 60);
 }
 
+// A name as Steam allows it: 2 to 32 signs with a letter or digit among them.
+function wanted(path) {
+  const m = path.match(/^\/api\/find\/([^/]{2,300})$/); let text; try { text = m && decodeURIComponent(m[1]).trim(); } catch { return null; }
+  return text && [...text].length >= 2 && [...text].length <= 32 && /[\p{L}\p{N}]/u.test(text) && !/[\p{C}]/u.test(text) ? text : null;
+}
+
 async function picture(kind, name) {
   const url = kind === 'avatar' ? 'https://avatars.fastly.steamstatic.com/' + name + '_full.jpg' : 'https://community.akamai.steamstatic.com/economy/image/' + name + '/192fx144f';
   const got = await quiet(get(url, {}, PICTURE));
@@ -108,13 +135,14 @@ export default {
     if (from && from !== 'same-origin' && from !== 'none') return sorry(403);    // other sites cannot use it for their visitors
     const { origin, pathname } = new URL(request.url);
     const asked = pathname.match(/^\/api\/player\/(?:(id)\/(7656119\d{10})|(name)\/([\w-]{2,32}))$/), shown = pathname.match(/^\/api\/picture\/(?:(avatar)\/([0-9a-f]{40})\.jpg|(item)\/([\w-]{60,400})\.png)$/);
-    if (!asked && !shown) return sorry(404);
+    const sought = asked || shown ? null : wanted(pathname);
+    if (!asked && !shown && !sought) return sorry(404);
     // What was read a moment ago is handed out again. The question mark and all behind it are left out, so they cannot force a new reading.
-    const key = new Request(origin + (asked ? pathname.toLowerCase() : pathname)), cache = caches.default, had = await cache.match(key);
+    const key = new Request(origin + (asked || sought ? pathname.toLowerCase() : pathname)), cache = caches.default, had = await cache.match(key);
     if (had) return had;
-    const gate = asked ? env.PLAYERS : env.PICTURES;
+    const gate = asked || sought ? env.PLAYERS : env.PICTURES;
     if (!gate || !(await gate.limit({ key: request.headers.get('cf-connecting-ip') || 'none' })).success) return sorry(429);
-    const answer = asked ? await player(asked[1] || asked[3], asked[2] || asked[4], env) : await picture(shown[1] || shown[3], shown[2] || shown[4]);
+    const answer = sought ? await find(sought) : asked ? await player(asked[1] || asked[3], asked[2] || asked[4], env) : await picture(shown[1] || shown[3], shown[2] || shown[4]);
     if (/max-age/.test(answer.headers.get('cache-control'))) ctx.waitUntil(cache.put(key, answer.clone()));
     return answer;
   }
