@@ -49,7 +49,7 @@ globalThis.LVL_I18N = {
     next: 'Next', finish: 'Got it', howTo: 'How it works', supportLink: 'Support the project',
     close: 'Close', tourStep: '{n} of 3', tour1: 'Pick your medals', tour1Text: 'Choose the medal you have and the one you want, then a date or your daily hours.',
     tour2: 'Read your answer', tour2Text: 'This is the time a day your medal needs, and the date you get it.', tour3: 'Track your week', tour3Text: 'Log your matches in the Weekly Tracker, then share your progress with a Profile Card.',
-    supportText: 'If the calculator helped you, you can buy us a coffee or share it with friends. Your support is optional and helps us keep the project going. Thank you!', coffee: 'Buy us a coffee', cardThanks: 'Did the calculator help you?', star: 'Star on GitHub', steamGuides: 'CS2 guides on Steam',
+    supportText: 'If the calculator helped you, you can buy us a coffee or share it with friends. Your support is optional and helps us keep the project going. Thank you!', coffee: 'Buy us a coffee', cardThanks: 'Did the calculator help you?', steamGuides: 'Our CS2 guide on Steam',
     shareSite: 'Share this site', copyLink: 'Copy site link', linkCopied: 'Link copied. It’s ready to share.', shareText: 'Plan your CS2 Service Medal with playtime and match estimates.',
     toLight: 'Switch to light mode', toDark: 'Switch to dark mode',
     modes: {}
@@ -105,7 +105,7 @@ globalThis.LVL_I18N = {
     next: 'التالي', finish: 'فهمت', howTo: 'طريقة الاستخدام', supportLink: 'ادعم المشروع',
     close: 'إغلاق', tourStep: '{n} من 3', tour1: 'اختر ميدالياتك', tour1Text: 'حدّد الميدالية التي عندك والتي تريدها، ثم موعداً أو ساعات لعبك اليومية.',
     tour2: 'اقرأ الجواب', tour2Text: 'هذا الوقت الذي تحتاجه ميداليتك كل يوم، والتاريخ الذي تستلمها فيه.', tour3: 'تابع أسبوعك', tour3Text: 'سجّل مبارياتك في المتتبع الأسبوعي، ثم شارك تقدّمك ببطاقة اللاعب.',
-    supportText: 'إذا أفادتك الحاسبة، يمكنك دعم استمرار المشروع بشراء كوب قهوة لنا أو بمشاركة الموقع مع أصدقائك. الدعم اختياري، وشكرًا لوقتك.', coffee: 'اشترِ لنا كوب قهوة', cardThanks: 'أفادتك الحاسبة؟', star: 'ضع نجمة على GitHub', steamGuides: 'أدلة CS2 على Steam',
+    supportText: 'إذا أفادتك الحاسبة، يمكنك دعم استمرار المشروع بشراء كوب قهوة لنا أو بمشاركة الموقع مع أصدقائك. الدعم اختياري، وشكرًا لوقتك.', coffee: 'اشترِ لنا كوب قهوة', cardThanks: 'أفادتك الحاسبة؟', steamGuides: 'دليلنا عن CS2 على Steam',
     shareSite: 'شارك الموقع', copyLink: 'انسخ رابط الموقع', linkCopied: 'نُسخ الرابط. يمكنك الآن مشاركته مع أصدقائك.', shareText: 'احسب وقت اللعب وعدد المباريات التي تحتاجها لميدالية الخدمة في CS2.',
     toLight: 'المظهر الفاتح', toDark: 'المظهر الداكن',
     modes: {}
@@ -159,7 +159,7 @@ globalThis.LVL_I18N = {
     next: 'Siguiente', finish: 'Entendido', howTo: 'Cómo funciona', supportLink: 'Apoyar el proyecto',
     close: 'Cerrar', tourStep: '{n} de 3', tour1: 'Elige tus medallas', tour1Text: 'Elige la medalla que tienes y la que quieres, y luego una fecha o tus horas diarias.',
     tour2: 'Mira el resultado', tour2Text: 'Este es el tiempo diario que pide tu medalla y la fecha en que la consigues.', tour3: 'Sigue tu semana', tour3Text: 'Registra tus partidas en Semana y comparte tu progreso con tu Tarjeta.',
-    supportText: 'Si te sirvió la calculadora, puedes ayudarnos a mantener el proyecto invitándonos a un café o compartiéndola con tus amigos. El apoyo es voluntario. ¡Gracias!', coffee: 'Invítanos a un café', cardThanks: '¿Te ayudó la calculadora?', star: 'Dar una estrella en GitHub', steamGuides: 'Guías de CS2 en Steam',
+    supportText: 'Si te sirvió la calculadora, puedes ayudarnos a mantener el proyecto invitándonos a un café o compartiéndola con tus amigos. El apoyo es voluntario. ¡Gracias!', coffee: 'Invítanos a un café', cardThanks: '¿Te ayudó la calculadora?', steamGuides: 'Nuestra guía de CS2 en Steam',
     shareSite: 'Compartir el sitio', copyLink: 'Copiar enlace', linkCopied: 'Ya puedes compartir el enlace que copiaste.', shareText: 'Planifica tu medalla de servicio en CS2 con estimaciones de partidas y tiempo de juego.',
     toLight: 'Cambiar al tema claro', toDark: 'Cambiar al tema oscuro',
     modes: { competitive: 'Competitivo', wingman: 'Compañero', deathmatch: 'A muerte', retakes: 'Retomas', arms: 'Armamentos' }
@@ -213,7 +213,7 @@ globalThis.LVL_I18N = {
     next: 'Próximo', finish: 'Entendi', howTo: 'Como funciona', supportLink: 'Apoiar o projeto',
     close: 'Fechar', tourStep: '{n} de 3', tour1: 'Escolha suas medalhas', tour1Text: 'Escolha a medalha que você tem e a que quer, depois uma data ou suas horas diárias.',
     tour2: 'Veja o resultado', tour2Text: 'Este é o tempo por dia que sua medalha pede e a data em que você a recebe.', tour3: 'Acompanhe sua semana', tour3Text: 'Registre suas partidas em Semana e compartilhe seu progresso com o seu Cartão.',
-    supportText: 'Se a calculadora foi útil, você pode ajudar a manter o projeto pagando um café para a gente ou compartilhando o site com amigos. O apoio é opcional. Obrigado!', coffee: 'Pague um café para nós', cardThanks: 'A calculadora ajudou você?', star: 'Dar uma estrela no GitHub', steamGuides: 'Guias de CS2 no Steam',
+    supportText: 'Se a calculadora foi útil, você pode ajudar a manter o projeto pagando um café para a gente ou compartilhando o site com amigos. O apoio é opcional. Obrigado!', coffee: 'Pague um café para nós', cardThanks: 'A calculadora ajudou você?', steamGuides: 'Nosso guia de CS2 no Steam',
     shareSite: 'Compartilhar o site', copyLink: 'Copiar link', linkCopied: 'O link foi copiado. Você já pode compartilhá-lo.', shareText: 'Planeje sua medalha de serviço no CS2 com estimativas de partidas e tempo de jogo.',
     toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro',
     modes: { competitive: 'Competitivo', wingman: 'Braço Direito', deathmatch: 'Mata-mata', retakes: 'Retomada', arms: 'Corrida Arm.' }
@@ -267,7 +267,7 @@ globalThis.LVL_I18N = {
     next: 'Далее', finish: 'Понятно', howTo: 'Как это работает', supportLink: 'Поддержать проект',
     close: 'Закрыть', tourStep: '{n} из 3', tour1: 'Выберите медали', tour1Text: 'Укажите медаль, которая есть, и ту, которую хотите, затем дату или часы игры в день.',
     tour2: 'Посмотрите ответ', tour2Text: 'Столько нужно играть в день, и вот когда вы получите медаль.', tour3: 'Следите за неделей', tour3Text: 'Записывайте матчи в разделе «Неделя» и делитесь прогрессом в разделе «Карточка».',
-    supportText: 'Если калькулятор пригодился, вы можете поддержать проект, угостив нас кофе или поделившись сайтом с друзьями. Поддержка добровольная. Спасибо!', coffee: 'Угостить нас кофе', cardThanks: 'Калькулятор вам помог?', star: 'Поставить звезду на GitHub', steamGuides: 'Руководства по CS2 в Steam',
+    supportText: 'Если калькулятор пригодился, вы можете поддержать проект, угостив нас кофе или поделившись сайтом с друзьями. Поддержка добровольная. Спасибо!', coffee: 'Угостить нас кофе', cardThanks: 'Калькулятор вам помог?', steamGuides: 'Наше руководство по CS2 в Steam',
     shareSite: 'Поделиться сайтом', copyLink: 'Скопировать ссылку', linkCopied: 'Ссылка скопирована. Теперь ею можно поделиться.', shareText: 'Рассчитайте время игры и число матчей для медали за службу в CS2.',
     toLight: 'Включить светлую тему', toDark: 'Включить тёмную тему',
     modes: { premier: 'Премьер', competitive: 'Соревнов.', wingman: 'Напарники', casual: 'Обычный', deathmatch: 'Бой насмерть', retakes: 'Перехват', arms: 'Гонка вооруж.' }
@@ -320,7 +320,7 @@ globalThis.LVL_I18N = {
     next: 'İleri', finish: 'Anladım', howTo: 'Nasıl çalışır?', supportLink: 'Projeye destek ol',
     close: 'Kapat', tourStep: '{n} / 3', tour1: 'Madalyalarını seç', tour1Text: 'Elindeki ve istediğin madalyayı, sonra bir tarih ya da günlük saatini seç.',
     tour2: 'Cevabı oku', tour2Text: 'Madalyan için günde gereken süre ve onu alacağın tarih burada.', tour3: 'Haftanı takip et', tour3Text: 'Maçlarını Haftalık Takip’e kaydet, ilerlemeni Profil Kartı ile paylaş.',
-    supportText: 'Hesaplayıcı işine yaradıysa bize bir kahve ısmarlayarak ya da siteyi arkadaşlarınla paylaşarak projeye destek olabilirsin. Destek tamamen isteğe bağlı. Teşekkürler!', coffee: 'Bize bir kahve ısmarla', cardThanks: 'Hesaplayıcı işine yaradı mı?', star: 'GitHub’da yıldız ver', steamGuides: 'Steam’de CS2 rehberleri',
+    supportText: 'Hesaplayıcı işine yaradıysa bize bir kahve ısmarlayarak ya da siteyi arkadaşlarınla paylaşarak projeye destek olabilirsin. Destek tamamen isteğe bağlı. Teşekkürler!', coffee: 'Bize bir kahve ısmarla', cardThanks: 'Hesaplayıcı işine yaradı mı?', steamGuides: 'Steam’deki CS2 rehberimiz',
     shareSite: 'Siteyi paylaş', copyLink: 'Site bağlantısını kopyala', linkCopied: 'Bağlantı kopyalandı. Artık paylaşabilirsin.', shareText: 'CS2 Hizmet Madalyası için gereken oyun süresini ve maç sayısını hesapla.',
     toLight: 'Açık temaya geç', toDark: 'Koyu temaya geç',
     modes: {}
@@ -373,7 +373,7 @@ globalThis.LVL_I18N = {
     next: 'Weiter', finish: 'Alles klar', howTo: 'So funktioniert es', supportLink: 'Projekt unterstützen',
     close: 'Schließen', tourStep: '{n} von 3', tour1: 'Medaillen wählen', tour1Text: 'Wähle deine jetzige und deine Wunschmedaille, dann ein Datum oder deine tägliche Spielzeit.',
     tour2: 'Ergebnis ablesen', tour2Text: 'So viel Zeit braucht deine Medaille am Tag, und an diesem Datum bekommst du sie.', tour3: 'Woche verfolgen', tour3Text: 'Trage deine Matches im Wochentracker ein und teile deinen Fortschritt mit deiner Profilkarte.',
-    supportText: 'Wenn der Rechner dir geholfen hat, kannst du uns einen Kaffee spendieren oder die Seite mit Freunden teilen. Deine Unterstützung ist freiwillig und hält das Projekt am Laufen. Danke!', coffee: 'Kaffee spendieren', cardThanks: 'Hat dir der Rechner geholfen?', star: 'Stern auf GitHub', steamGuides: 'CS2-Guides auf Steam',
+    supportText: 'Wenn der Rechner dir geholfen hat, kannst du uns einen Kaffee spendieren oder die Seite mit Freunden teilen. Deine Unterstützung ist freiwillig und hält das Projekt am Laufen. Danke!', coffee: 'Kaffee spendieren', cardThanks: 'Hat dir der Rechner geholfen?', steamGuides: 'Unser CS2-Guide auf Steam',
     shareSite: 'Seite teilen', copyLink: 'Link kopieren', linkCopied: 'Link kopiert.', shareText: 'Plane deine CS2-Dienstmedaille mit Zeit- und Spielschätzung.',
     toLight: 'Helles Design', toDark: 'Dunkles Design',
     modes: {}
@@ -426,7 +426,7 @@ globalThis.LVL_I18N = {
     next: 'Dalej', finish: 'Jasne', howTo: 'Jak to działa', supportLink: 'Wesprzyj projekt',
     close: 'Zamknij', tourStep: '{n} z 3', tour1: 'Wybierz medale', tour1Text: 'Wskaż medal, który masz, i ten, który chcesz, a potem datę albo czas gry na dzień.',
     tour2: 'Sprawdź wynik', tour2Text: 'Tyle czasu dziennie wymaga twój medal i tego dnia go zdobędziesz.', tour3: 'Śledź swój tydzień', tour3Text: 'Zapisuj mecze w zakładce Tydzień i pochwal się postępem na Karcie gracza.',
-    supportText: 'Jeśli kalkulator Ci się przydał, możesz wesprzeć rozwój projektu, stawiając nam kawę lub udostępniając stronę znajomym. Wsparcie jest dobrowolne. Dziękujemy!', coffee: 'Postaw nam kawę', cardThanks: 'Kalkulator się przydał?', star: 'Gwiazdka na GitHubie', steamGuides: 'Poradniki do CS2 na Steam',
+    supportText: 'Jeśli kalkulator Ci się przydał, możesz wesprzeć rozwój projektu, stawiając nam kawę lub udostępniając stronę znajomym. Wsparcie jest dobrowolne. Dziękujemy!', coffee: 'Postaw nam kawę', cardThanks: 'Kalkulator się przydał?', steamGuides: 'Nasz poradnik do CS2 na Steam',
     shareSite: 'Udostępnij stronę', copyLink: 'Kopiuj link', linkCopied: 'Skopiowano link.', shareText: 'Zaplanuj medal za służbę w CS2. Sprawdź czas i liczbę meczów.',
     toLight: 'Włącz jasny motyw', toDark: 'Włącz ciemny motyw',
     modes: {}

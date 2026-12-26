@@ -806,9 +806,9 @@ select option { background: var(--pop); color: var(--white); }
 .support .gold { min-height: 54px; font-size: 16px; }
 .support .gold svg { width: 23px; height: 23px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.pair:not(.send) .btn { min-height: 58px; color: var(--sky); font-size: 14px; }
-.pair:not(.send) .btn::before { background: rgb(var(--sky-c) / .08); border-color: rgb(var(--sky-c) / .32); }
-.pair:not(.send) .btn:hover::before { background: rgb(var(--sky-c) / .17); border-color: var(--sky); }
+.support .guide { min-height: 58px; color: var(--sky); font-size: 14px; }
+.support .guide::before { background: rgb(var(--sky-c) / .08); border-color: rgb(var(--sky-c) / .32); }
+.support .guide:hover::before { background: rgb(var(--sky-c) / .17); border-color: var(--sky); }
 .pair.send { grid-template-columns: 1fr 54px; }
 .said { color: var(--gold); font-size: 13.5px; font-weight: 600; }
 .said:empty { display: none; }
