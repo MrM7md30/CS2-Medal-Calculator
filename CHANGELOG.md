@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.6.1 · 2026-12-26
+
+- The support window opens [our guide on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3863169750) instead of the list of all guides. The GitHub button is gone.
+
 ## 3.6.0 · 2026-12-24
 
 - **A code for your plan:** Advanced settings show a code such as `LV01-…-…CS`. Copy it, paste it on another device, and your medal, goal, level, XP and mode are there. Codes keep working after every update, and a code with a typo is refused. Logged matches still travel in the file.
