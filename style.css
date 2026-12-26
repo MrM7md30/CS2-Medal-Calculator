@@ -88,9 +88,9 @@ h1, h2 { font-family: var(--head); font-weight: 900; color: var(--white); line-h
 .logo { flex: none; padding: 6px 0; }
 .logo img { width: 148px; height: 28px; }
 /* --bare: what the header needs in its widest language before the tabs get any air. The rest of the window is shared out between them. */
-.tabs { --bare: 1215px; display: flex; align-self: stretch; margin-inline-start: 18px; }
+.tabs { --bare: 1310px; display: flex; align-self: stretch; margin-inline-start: 18px; }
 .tabs [role=tablist] { display: contents; }
-.tabs :is(button, a) { position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; padding: 0 clamp(4px, calc((100vw - var(--bare)) / 8), 26px); color: var(--muted); font: 800 14.5px/1 var(--head); text-decoration: none; transition: color .2s; white-space: nowrap; }
+.tabs :is(button, a) { position: relative; isolation: isolate; display: flex; align-items: center; gap: 10px; padding: 0 clamp(4px, calc((100vw - var(--bare)) / 10), 26px); color: var(--muted); font: 800 14.5px/1 var(--head); text-decoration: none; transition: color .2s; white-space: nowrap; }
 .tabs svg { width: 17px; height: 17px; }
 .tabs :is(button, a)::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .25s;
   background: rgb(var(--sky-c) / .1); border-bottom: 3px solid var(--sky); }
@@ -348,7 +348,7 @@ select option { background: var(--pop); color: var(--white); }
 /* Wide screens carry it in the top bar, where it takes no room from the answer. */
 .top-chip { margin-inline-end: 4px; }
 @media (max-width: 1659px) { .top-chip { display: none; } }
-@media (min-width: 1660px) { .tabs { --bare: 1510px; } .lead .reset-chip { display: none; } }
+@media (min-width: 1660px) { .tabs { --bare: 1605px; } .lead .reset-chip { display: none; } }
 .about { position: relative; z-index: 1; flex: none; color: var(--text); font: 600 14.5px/1.5 var(--body); text-transform: none !important; letter-spacing: 0 !important; }
 .medal { --s: min(70cqh, 50cqw); position: absolute; inset-inline-start: 1cqw; top: calc(45.5% - var(--s) / 2); width: var(--s); height: var(--s); }
 #medalImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: hover 7s ease-in-out infinite; }
@@ -726,6 +726,62 @@ select option { background: var(--pop); color: var(--white); }
 .empty { flex: 1; display: grid; place-content: center; padding: 26px 22px; color: var(--muted); text-align: center; }
 #feed:empty { display: none; }
 
+/* ---------- my stats ---------- */
+.stats .setup .dock-body { justify-content: flex-start; gap: 20px; }
+#sMe { display: grid; gap: 14px; }
+.me { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; align-items: center; }
+.me :is(img, .face) { width: 92px; height: 92px; border: 1px solid var(--line-2); border-radius: var(--r); object-fit: cover; }
+.face { display: grid; place-items: center; background: var(--node); color: var(--sky); font: 900 40px/1 var(--head); }
+.me h1 { font-size: 23px; font-weight: 900; line-height: 1.25; color: var(--white); text-transform: none !important; overflow-wrap: anywhere; }
+.me p { color: var(--muted); font-size: 13.5px; }
+.steam-id { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--well); color: var(--white); font-size: 16.5px; transition: border-color .2s; }
+.steam-id:hover { border-color: var(--on-line); }
+.steam-id svg { width: 16px; height: 16px; color: var(--sky); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pair .btn { min-height: 42px; padding: 0 8px; font-size: 13.5px; white-space: normal; text-align: center; }
+#sMe + hr:has(+ .shelf:empty) { display: none; }
+.shelf h2 { margin-bottom: 12px; font-size: 16px; }
+.shelf ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
+.shelf li { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; line-height: 1.3; text-align: center; }
+.shelf img { width: 100%; max-width: 76px; height: auto; }
+.stats .facts img { width: 34px; height: 26px; align-self: center; }
+.levels { display: grid; grid-template-columns: repeat(40, 1fr); gap: 3px; height: 22px; margin: 10px 3px 2px; }
+.levels i { border-radius: 1px; background: linear-gradient(var(--to), var(--gold) var(--f), rgb(var(--lift) / .1) var(--f)); transform: skewX(var(--lean)); }
+.scores { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; padding: 8px 18px 0; }
+.scores span { display: block; color: var(--text); font-size: 14px; }
+.scores b { display: block; font: 400 66px/1.05 var(--fig); color: var(--white); }
+.scores p + p b { font-size: 40px; line-height: 1.3; color: var(--text); }
+.form { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: 6px; height: 112px; margin: 16px 18px 0; border-bottom: 1px solid var(--line-2); }
+.form i { position: relative; height: calc(var(--v) * 84px); border-radius: 2px 2px 0 0; background: rgb(var(--lift) / .18); }
+.form b { position: absolute; inset: auto 0 100%; font: 400 15px/1.5 var(--num); color: var(--muted); text-align: center; }
+.form .w { background: var(--sky); } .form .w b { color: var(--white); }
+.keys { display: flex; gap: 18px; padding: 8px 18px 14px; color: var(--muted); font-size: 13px; }
+.keys span { display: flex; align-items: center; gap: 7px; }
+.keys span::before { content: ""; width: 10px; height: 10px; border-radius: 1px; background: rgb(var(--lift) / .18); }
+.keys .w::before { background: var(--sky); }
+.games { border-top: 1px solid var(--line-2); }
+.games li { display: grid; grid-template-columns: 24px minmax(0, 1fr) 74px 74px; align-items: center; gap: 12px; min-height: 56px; padding: 6px 18px; border-bottom: 1px solid var(--line); }
+.games svg { width: 22px; height: 22px; color: var(--muted); }
+.games .end { color: var(--muted); font-size: 20px; text-align: center; }
+.games .w .end { color: var(--sky); }
+.games .got small { color: var(--muted); font: 400 13px/1.3 var(--body); }
+.told, .from { padding: 12px 18px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.from { margin-top: auto; padding-bottom: 14px; }
+.from a { color: var(--text); text-underline-offset: 3px; }
+/* Before an account is named there is only the question, beside the medal. */
+.stats.blank { grid-template-columns: minmax(0, 1fr); }
+.stats.blank > .arena { width: 100%; max-width: 1080px; margin-inline: auto; grid-template-rows: minmax(480px, 1fr); }
+.stats.blank :is(.dock, .console) { display: none; }
+.ask-who { gap: 12px; }
+.ask-who h2 { margin-bottom: 0; }
+.ask-who > p { color: var(--text); font-size: 15.5px; }
+.ask-who input { width: 100%; height: 50px; margin-top: 6px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--well); color: var(--white); font-size: 16px; }
+.ask-who input::placeholder { color: var(--muted); opacity: 1; }
+.ask-who .btn { margin-inline: 5px; }
+.ask-who small { color: var(--muted); font-size: 13.5px; }
+.ask-who .said { min-height: 22px; color: var(--bad); font-size: 14px; }
+.ask-who .said:empty { display: none; }
+
 /* ---------- card ---------- */
 /* A small preview, about the size a chat shows it, with its few controls beside it. The box keeps its size when the shape changes. */
 .studio { display: grid; grid-template-columns: minmax(0, 660px) 300px; justify-content: center; align-content: center; align-items: center; gap: 60px; padding-block: 24px 88px; }
@@ -788,7 +844,7 @@ select option { background: var(--pop); color: var(--white); }
 .cup span, #cupTop { display: none; }
 .asking #cup { visibility: hidden; }
 @media (hover: hover) { .cup:hover::before { background: var(--gold-rim); } }
-@media (min-width: 1840px) { .tabs { --bare: 1665px; } .cup { padding-inline: 18px; } .cup span { display: inline; } }
+@media (min-width: 1840px) { .tabs { --bare: 1745px; } .cup { padding-inline: 18px; } .cup span { display: inline; } }
 .support { width: min(440px, calc(100vw / var(--z) - 28px)); max-height: calc(100dvh / var(--z) - 28px); padding: 0; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--pop); color: var(--text); }
 .support[open] { animation: rise .4s var(--out); }
 .support::backdrop { background: var(--veil); }
@@ -894,19 +950,21 @@ select option { background: var(--pop); color: var(--white); }
   .quest { grid-row: 1 / -1; border-bottom: 0; border-inline-end: 1px solid var(--line); }
   #feed { flex: none; max-height: 300px; }
 }
-@media (max-width: 1280px) {
-  .tabs { --bare: 1092px; margin-inline-start: 4px; }
+@media (max-width: 1360px) {
+  .tabs { --bare: 1160px; margin-inline-start: 4px; }
   .tabs svg { display: none; }
 }
-/* Four names need the room of the cup, which then stands beside the weekly reset. */
-@media (max-width: 1140px) { #cup { display: none; } #cupTop { display: flex; } }
-@media (min-width: 941px) and (max-width: 1140px) { .top { gap: 10px; } .tools { gap: 8px; } .tabs { --bare: 956px; } .tabs :is(button, a) { font-size: 13.5px; } }
-@media (min-width: 941px) and (max-width: 1000px) { .top { gap: 8px; padding-inline: 12px; } .tools { gap: 6px; } .tabs { --bare: 911px; } .logo img { width: 127px; height: 24px; } }
+/* Five names need the room of the cup, which then stands beside the weekly reset. */
+@media (max-width: 1200px) { #cup { display: none; } #cupTop { display: flex; } }
+@media (min-width: 941px) and (max-width: 1200px) { .top { gap: 10px; } .tools { gap: 8px; } .tabs { --bare: 1020px; } .tabs :is(button, a) { font-size: 13.5px; } }
+@media (min-width: 941px) and (max-width: 1000px) { .top { gap: 8px; padding-inline: 12px; } .tools { gap: 6px; } .logo img { width: 127px; height: 24px; } }
+/* Below this a long name takes a second line, as it does on phones. */
+@media (min-width: 941px) and (max-width: 1110px) { .tabs { min-width: 0; } .tabs :is(button, a) { padding-inline: 8px; line-height: 1.2; text-align: center; white-space: normal; } }
 @media (max-width: 940px) {
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .tabs { position: fixed; z-index: 45; inset: auto 0 0; margin: 0; height: calc(62px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line-2); background: var(--bar); overflow: hidden; }
-  /* Four equal places. The signs stand in one line, and a long name takes a second line instead of its neighbour's room. */
-  .tabs { display: grid; grid-template: 1fr auto auto 1fr / repeat(4, minmax(min-content, 1fr)); }
+  /* Five equal places. The signs stand in one line, and a long name takes a second line instead of its neighbour's room. */
+  .tabs { display: grid; grid-template: 1fr auto auto 1fr / repeat(5, minmax(min-content, 1fr)); }
   .tabs :is(button, a) { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; justify-items: center; gap: 0; padding: 0 4px; font-size: 12.5px; line-height: 1.15; text-align: center; white-space: normal; }
   .tabs svg { display: block; grid-row: 2; width: 19px; height: 19px; }
   .tabs span { grid-row: 3; margin-top: 5px; }
@@ -925,6 +983,7 @@ select option { background: var(--pop); color: var(--white); }
   .calc { container: arena / inline-size; }
   .calc > .arena { display: contents; container: none; }
   .acts .gold { flex: 1 1 100%; }
+  .stats:not(.blank) .setup { order: 0; border-top: 0; }
   .scene { order: 1; } .setup { order: 2; } .console { order: 3; } .modes { order: 4; }
   .calc .beams { z-index: -1; }
   /* Fingers need more room than a pointer, and iPhones zoom into any field set smaller than 16px. */
@@ -983,6 +1042,8 @@ select option { background: var(--pop); color: var(--white); }
   .medal { --s: min(50vw, 232px); position: relative; inset: auto; top: auto; margin: 8px auto 0; }
   .inspect { top: 110%; }
   .scene .verdict { display: block; margin: 74px 0 0; padding: 0; text-align: center; }
+  .scene .ask-who { display: grid; }
+  .scene .ask-who[hidden] { display: none; }
   .verdict h2 { font-size: 25px; margin-bottom: 8px; }
   .verdict .big { --size: clamp(58px, 19vw, 84px); --room: 100cqw; justify-content: safe center; }
   .verdict .big.word { font-size: 31px; }
@@ -1049,6 +1110,8 @@ select option { background: var(--pop); color: var(--white); }
   .mini em { margin-inline-start: auto; font-style: normal; font-weight: 700; color: var(--gold); }
 }
 @media (max-width: 380px) {
+  .tabs :is(button, a) { padding: 0 1px; letter-spacing: -.02em; }
+  [dir=rtl] .tabs :is(button, a) { letter-spacing: 0; }
   .c-rate { width: 16%; }
   :root:lang(ar) .c-rate { width: 19%; }
   .c-value { width: 28%; }

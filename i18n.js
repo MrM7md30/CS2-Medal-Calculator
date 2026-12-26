@@ -52,6 +52,12 @@ globalThis.LVL_I18N = {
     supportText: 'If the calculator helped you, you can buy us a coffee or share it with friends. Your support is optional and helps us keep the project going. Thank you!', coffee: 'Buy us a coffee', cardThanks: 'Did the calculator help you?', steamGuides: 'Our CS2 guide on Steam',
     shareSite: 'Share this site', copyLink: 'Copy site link', linkCopied: 'Link copied. It’s ready to share.', shareText: 'Plan your CS2 Service Medal with playtime and match estimates.',
     toLight: 'Switch to light mode', toDark: 'Switch to dark mode',
+    tabStats: 'My Stats', stTitle: 'Player profile', stLead: 'Your Steam account', stText: 'See your level, medals and matches in one place, and plan with your real numbers.', stHow: 'A profile link, the custom name at the end of it, or your SteamID64. No password, no sign-in.', stShow: 'Show my stats',
+    stLoading: 'Loading…', stBad: 'This is not a Steam profile link, custom name or SteamID64.', stNone: 'No CS2 data found for this account. Its profile may be private.', stBusy: 'The data cannot be reached right now. Try again in a minute.', stChange: 'Change account', stSteam: 'Steam page',
+    stCopy: 'Copy ID', stCopied: 'ID copied', stSince: 'On Steam since {y}', stUpdated: 'Updated {t}', stShelf: 'Medals', stLeft: 'XP left',
+    stWay: 'Progress', stStarts: 'Season start', stPace: 'At your average', stEach: 'What one of your matches gives at each multiplier.', stCap: '{x} XP left until XP Overload, about {m} at your average.', stUse: 'Plan with my numbers',
+    stUsed: 'The calculator now uses your numbers', stAll: 'All six medals are yours', stPlay: 'Your matches', stFrom: 'From your last {m}', stAvg: 'Rounds won a match', stWin: 'Win rate',
+    stWon: 'Win', stLost: 'Loss or draw', stNoPlay: 'No Premier or Competitive matches found.', stNote: 'XP is worked out from the scores of these matches. Other modes and the weekly mission are not in it.',
     modes: {}
   },
   ar: {
@@ -108,6 +114,12 @@ globalThis.LVL_I18N = {
     supportText: 'إذا أفادتك الحاسبة، يمكنك دعم استمرار المشروع بشراء كوب قهوة لنا أو بمشاركة الموقع مع أصدقائك. الدعم اختياري، وشكرًا لوقتك.', coffee: 'اشترِ لنا كوب قهوة', cardThanks: 'أفادتك الحاسبة؟', steamGuides: 'دليلنا عن CS2 على Steam',
     shareSite: 'شارك الموقع', copyLink: 'انسخ رابط الموقع', linkCopied: 'نُسخ الرابط. يمكنك الآن مشاركته مع أصدقائك.', shareText: 'احسب وقت اللعب وعدد المباريات التي تحتاجها لميدالية الخدمة في CS2.',
     toLight: 'المظهر الفاتح', toDark: 'المظهر الداكن',
+    tabStats: 'إحصائياتي', stTitle: 'ملف اللاعب', stLead: 'حسابك في Steam', stText: 'شاهد مستواك وميدالياتك ومبارياتك في مكان واحد، وخطط بأرقامك الحقيقية.', stHow: 'رابط ملفك، أو الاسم المخصص في آخره، أو رقم SteamID64. بدون كلمة مرور أو تسجيل دخول.', stShow: 'اعرض إحصائياتي',
+    stLoading: 'جارٍ التحميل…', stBad: 'هذا ليس رابط ملف Steam ولا اسماً مخصصاً ولا رقم SteamID64.', stNone: 'لا توجد بيانات CS2 لهذا الحساب. قد يكون ملفه خاصاً.', stBusy: 'تعذر الوصول إلى البيانات الآن. حاول بعد دقيقة.', stChange: 'تغيير الحساب', stSteam: 'صفحة Steam',
+    stCopy: 'انسخ الرقم', stCopied: 'نُسخ الرقم', stSince: 'على Steam منذ {y}', stUpdated: 'آخر تحديث {t}', stShelf: 'الميداليات', stLeft: 'الخبرة المتبقية',
+    stWay: 'التقدم', stStarts: 'بداية الموسم', stPace: 'بمتوسطك', stEach: 'ما تعطيه مباراة واحدة من مبارياتك عند كل مضاعف.', stCap: 'بقي {x} XP حتى XP Overload، نحو {m} بمتوسطك.', stUse: 'خطط بأرقامي',
+    stUsed: 'الحاسبة تستخدم أرقامك الآن', stAll: 'الميداليات الست كلها عندك', stPlay: 'مبارياتك', stFrom: 'من آخر {m}', stAvg: 'جولات فوزك في المباراة', stWin: 'نسبة الفوز',
+    stWon: 'فوز', stLost: 'خسارة أو تعادل', stNoPlay: 'لا توجد مباريات Premier أو Competitive.', stNote: 'حُسبت الخبرة من نتائج هذه المباريات. لا تشمل الأطوار الأخرى ولا المهمة الأسبوعية.',
     modes: {}
   },
   es: {
@@ -162,6 +174,12 @@ globalThis.LVL_I18N = {
     supportText: 'Si te sirvió la calculadora, puedes ayudarnos a mantener el proyecto invitándonos a un café o compartiéndola con tus amigos. El apoyo es voluntario. ¡Gracias!', coffee: 'Invítanos a un café', cardThanks: '¿Te ayudó la calculadora?', steamGuides: 'Nuestra guía de CS2 en Steam',
     shareSite: 'Compartir el sitio', copyLink: 'Copiar enlace', linkCopied: 'Ya puedes compartir el enlace que copiaste.', shareText: 'Planifica tu medalla de servicio en CS2 con estimaciones de partidas y tiempo de juego.',
     toLight: 'Cambiar al tema claro', toDark: 'Cambiar al tema oscuro',
+    tabStats: 'Mis datos', stTitle: 'Perfil del jugador', stLead: 'Tu cuenta de Steam', stText: 'Mira tu nivel, medallas y partidas en un solo lugar y planifica con tus números reales.', stHow: 'El enlace de tu perfil, el nombre personalizado del final o tu SteamID64. Sin contraseña ni inicio de sesión.', stShow: 'Ver mis datos',
+    stLoading: 'Cargando…', stBad: 'Esto no es un enlace de perfil de Steam, un nombre personalizado ni un SteamID64.', stNone: 'No hay datos de CS2 de esta cuenta. Puede que su perfil sea privado.', stBusy: 'No se puede acceder a los datos ahora. Inténtalo en un minuto.', stChange: 'Cambiar cuenta', stSteam: 'Página de Steam',
+    stCopy: 'Copiar ID', stCopied: 'ID copiado', stSince: 'En Steam desde {y}', stUpdated: 'Actualizado {t}', stShelf: 'Medallas', stLeft: 'XP restante',
+    stWay: 'Progreso', stStarts: 'Inicio de temporada', stPace: 'Con tu media', stEach: 'Lo que da una de tus partidas con cada multiplicador.', stCap: 'Faltan {x} XP para XP Overload, unas {m} con tu media.', stUse: 'Planificar con mis números',
+    stUsed: 'La calculadora usa ahora tus números', stAll: 'Ya tienes las seis medallas', stPlay: 'Tus partidas', stFrom: 'De tus últimas {m}', stAvg: 'Rondas ganadas por partida', stWin: 'Victorias',
+    stWon: 'Victoria', stLost: 'Derrota o empate', stNoPlay: 'No hay partidas de Premier ni Competitive.', stNote: 'La XP se calcula con los resultados de estas partidas. No incluye otros modos ni la misión semanal.',
     modes: { competitive: 'Competitivo', wingman: 'Compañero', deathmatch: 'A muerte', retakes: 'Retomas', arms: 'Armamentos' }
   },
   pt: {
@@ -216,6 +234,12 @@ globalThis.LVL_I18N = {
     supportText: 'Se a calculadora foi útil, você pode ajudar a manter o projeto pagando um café para a gente ou compartilhando o site com amigos. O apoio é opcional. Obrigado!', coffee: 'Pague um café para nós', cardThanks: 'A calculadora ajudou você?', steamGuides: 'Nosso guia de CS2 no Steam',
     shareSite: 'Compartilhar o site', copyLink: 'Copiar link', linkCopied: 'O link foi copiado. Você já pode compartilhá-lo.', shareText: 'Planeje sua medalha de serviço no CS2 com estimativas de partidas e tempo de jogo.',
     toLight: 'Mudar para o tema claro', toDark: 'Mudar para o tema escuro',
+    tabStats: 'Meus dados', stTitle: 'Perfil do jogador', stLead: 'Sua conta Steam', stText: 'Veja seu nível, medalhas e partidas em um só lugar e planeje com seus números reais.', stHow: 'O link do perfil, o nome personalizado no final dele ou seu SteamID64. Sem senha e sem login.', stShow: 'Ver meus dados',
+    stLoading: 'Carregando…', stBad: 'Isto não é um link de perfil Steam, nome personalizado ou SteamID64.', stNone: 'Nenhum dado de CS2 encontrado para esta conta. O perfil pode ser privado.', stBusy: 'Não foi possível acessar os dados agora. Tente de novo em um minuto.', stChange: 'Trocar conta', stSteam: 'Página Steam',
+    stCopy: 'Copiar ID', stCopied: 'ID copiado', stSince: 'Na Steam desde {y}', stUpdated: 'Atualizado {t}', stShelf: 'Medalhas', stLeft: 'XP restante',
+    stWay: 'Progresso', stStarts: 'Início da temporada', stPace: 'Com sua média', stEach: 'O que uma das suas partidas dá em cada multiplicador.', stCap: 'Faltam {x} XP para o XP Overload, cerca de {m} com sua média.', stUse: 'Planejar com meus números',
+    stUsed: 'A calculadora agora usa seus números', stAll: 'As seis medalhas são suas', stPlay: 'Suas partidas', stFrom: 'Das suas últimas {m}', stAvg: 'Rodadas vencidas por partida', stWin: 'Vitórias',
+    stWon: 'Vitória', stLost: 'Derrota ou empate', stNoPlay: 'Nenhuma partida de Premier ou Competitive encontrada.', stNote: 'O XP é calculado pelos placares destas partidas. Outros modos e a missão semanal não entram.',
     modes: { competitive: 'Competitivo', wingman: 'Braço Direito', deathmatch: 'Mata-mata', retakes: 'Retomada', arms: 'Corrida Arm.' }
   },
   ru: {
@@ -270,6 +294,12 @@ globalThis.LVL_I18N = {
     supportText: 'Если калькулятор пригодился, вы можете поддержать проект, угостив нас кофе или поделившись сайтом с друзьями. Поддержка добровольная. Спасибо!', coffee: 'Угостить нас кофе', cardThanks: 'Калькулятор вам помог?', steamGuides: 'Наше руководство по CS2 в Steam',
     shareSite: 'Поделиться сайтом', copyLink: 'Скопировать ссылку', linkCopied: 'Ссылка скопирована. Теперь ею можно поделиться.', shareText: 'Рассчитайте время игры и число матчей для медали за службу в CS2.',
     toLight: 'Включить светлую тему', toDark: 'Включить тёмную тему',
+    tabStats: 'Статистика', stTitle: 'Профиль игрока', stLead: 'Ваш аккаунт Steam', stText: 'Уровень, медали и матчи в одном месте, а план — по вашим реальным числам.', stHow: 'Ссылка на профиль, личное имя в её конце или SteamID64. Без пароля и входа.', stShow: 'Показать',
+    stLoading: 'Загрузка…', stBad: 'Это не ссылка на профиль Steam, не личное имя и не SteamID64.', stNone: 'Данных CS2 для этого аккаунта нет. Возможно, профиль закрыт.', stBusy: 'Данные сейчас недоступны. Попробуйте через минуту.', stChange: 'Сменить аккаунт', stSteam: 'Страница Steam',
+    stCopy: 'Скопировать ID', stCopied: 'ID скопирован', stSince: 'В Steam с {y} года', stUpdated: 'Обновлено {t}', stShelf: 'Медали', stLeft: 'Осталось XP',
+    stWay: 'Прогресс', stStarts: 'Начало сезона', stPace: 'С вашим средним', stEach: 'Сколько даёт один ваш матч при каждом множителе.', stCap: 'До XP Overload осталось {x} XP, при вашем среднем это {m}.', stUse: 'План по моим числам',
+    stUsed: 'Калькулятор считает по вашим числам', stAll: 'Все шесть медалей ваши', stPlay: 'Ваши матчи', stFrom: 'Последние игры: {m}', stAvg: 'Выиграно раундов за матч', stWin: 'Победы',
+    stWon: 'Победа', stLost: 'Поражение или ничья', stNoPlay: 'Матчей Premier и Competitive не найдено.', stNote: 'XP рассчитан по счёту этих матчей. Другие режимы и задание недели не учтены.',
     modes: { premier: 'Премьер', competitive: 'Соревнов.', wingman: 'Напарники', casual: 'Обычный', deathmatch: 'Бой насмерть', retakes: 'Перехват', arms: 'Гонка вооруж.' }
   },
   tr: {
@@ -323,6 +353,12 @@ globalThis.LVL_I18N = {
     supportText: 'Hesaplayıcı işine yaradıysa bize bir kahve ısmarlayarak ya da siteyi arkadaşlarınla paylaşarak projeye destek olabilirsin. Destek tamamen isteğe bağlı. Teşekkürler!', coffee: 'Bize bir kahve ısmarla', cardThanks: 'Hesaplayıcı işine yaradı mı?', steamGuides: 'Steam’deki CS2 rehberimiz',
     shareSite: 'Siteyi paylaş', copyLink: 'Site bağlantısını kopyala', linkCopied: 'Bağlantı kopyalandı. Artık paylaşabilirsin.', shareText: 'CS2 Hizmet Madalyası için gereken oyun süresini ve maç sayısını hesapla.',
     toLight: 'Açık temaya geç', toDark: 'Koyu temaya geç',
+    tabStats: 'Verilerim', stTitle: 'Oyuncu profili', stLead: 'Steam hesabın', stText: 'Seviyeni, madalyalarını ve maçlarını tek yerde gör, planını gerçek sayılarınla yap.', stHow: 'Profil bağlantın, sonundaki özel ad veya SteamID64 numaran. Şifre ve giriş gerekmez.', stShow: 'Verilerimi göster',
+    stLoading: 'Yükleniyor…', stBad: 'Bu bir Steam profil bağlantısı, özel ad veya SteamID64 değil.', stNone: 'Bu hesap için CS2 verisi bulunamadı. Profili gizli olabilir.', stBusy: 'Verilere şu an ulaşılamıyor. Bir dakika sonra tekrar dene.', stChange: 'Hesabı değiştir', stSteam: 'Steam sayfası',
+    stCopy: 'Kimliği kopyala', stCopied: 'Kimlik kopyalandı', stSince: '{y} yılından beri Steam’de', stUpdated: 'Güncellendi: {t}', stShelf: 'Madalyalar', stLeft: 'Kalan XP',
+    stWay: 'İlerleme', stStarts: 'Sezon başlangıcı', stPace: 'Ortalamanla', stEach: 'Bir maçının her çarpanda verdiği XP.', stCap: 'XP Overload için {x} XP kaldı, ortalamanla yaklaşık {m}.', stUse: 'Sayılarımla planla',
+    stUsed: 'Hesaplayıcı artık senin sayılarını kullanıyor', stAll: 'Altı madalyanın hepsi sende', stPlay: 'Maçların', stFrom: 'Son {m}', stAvg: 'Maç başına kazanılan raund', stWin: 'Galibiyet oranı',
+    stWon: 'Galibiyet', stLost: 'Mağlubiyet veya beraberlik', stNoPlay: 'Premier veya Competitive maçı bulunamadı.', stNote: 'XP bu maçların skorlarından hesaplanır. Diğer modlar ve haftalık görev dahil değildir.',
     modes: {}
   },
   de: {
@@ -376,6 +412,12 @@ globalThis.LVL_I18N = {
     supportText: 'Wenn der Rechner dir geholfen hat, kannst du uns einen Kaffee spendieren oder die Seite mit Freunden teilen. Deine Unterstützung ist freiwillig und hält das Projekt am Laufen. Danke!', coffee: 'Kaffee spendieren', cardThanks: 'Hat dir der Rechner geholfen?', steamGuides: 'Unser CS2-Guide auf Steam',
     shareSite: 'Seite teilen', copyLink: 'Link kopieren', linkCopied: 'Link kopiert.', shareText: 'Plane deine CS2-Dienstmedaille mit Zeit- und Spielschätzung.',
     toLight: 'Helles Design', toDark: 'Dunkles Design',
+    tabStats: 'Meine Werte', stTitle: 'Spielerprofil', stLead: 'Dein Steam-Konto', stText: 'Sieh Level, Medaillen und Matches an einem Ort und plane mit deinen echten Zahlen.', stHow: 'Ein Profillink, der eigene Name am Ende davon oder deine SteamID64. Ohne Passwort, ohne Anmeldung.', stShow: 'Werte anzeigen',
+    stLoading: 'Lädt…', stBad: 'Das ist kein Steam-Profillink, kein eigener Name und keine SteamID64.', stNone: 'Keine CS2-Daten zu diesem Konto gefunden. Das Profil ist vielleicht privat.', stBusy: 'Die Daten sind gerade nicht erreichbar. Versuch es in einer Minute noch einmal.', stChange: 'Konto wechseln', stSteam: 'Steam-Seite',
+    stCopy: 'ID kopieren', stCopied: 'ID kopiert', stSince: 'Auf Steam seit {y}', stUpdated: 'Aktualisiert {t}', stShelf: 'Medaillen', stLeft: 'Fehlende XP',
+    stWay: 'Fortschritt', stStarts: 'Saisonstart', stPace: 'Mit deinem Schnitt', stEach: 'Was eines deiner Matches bei jedem Multiplikator gibt.', stCap: 'Noch {x} XP bis XP Overload, mit deinem Schnitt etwa {m}.', stUse: 'Mit meinen Zahlen planen',
+    stUsed: 'Der Rechner nutzt jetzt deine Zahlen', stAll: 'Alle sechs Medaillen gehören dir', stPlay: 'Deine Matches', stFrom: 'Aus den letzten {m}', stAvg: 'Gewonnene Runden pro Match', stWin: 'Siegquote',
+    stWon: 'Sieg', stLost: 'Niederlage oder Remis', stNoPlay: 'Keine Matches in Premier oder Competitive gefunden.', stNote: 'Die XP sind aus den Ergebnissen dieser Matches berechnet. Andere Modi und die Wochenmission fehlen darin.',
     modes: {}
   },
   pl: {
@@ -429,6 +471,12 @@ globalThis.LVL_I18N = {
     supportText: 'Jeśli kalkulator Ci się przydał, możesz wesprzeć rozwój projektu, stawiając nam kawę lub udostępniając stronę znajomym. Wsparcie jest dobrowolne. Dziękujemy!', coffee: 'Postaw nam kawę', cardThanks: 'Kalkulator się przydał?', steamGuides: 'Nasz poradnik do CS2 na Steam',
     shareSite: 'Udostępnij stronę', copyLink: 'Kopiuj link', linkCopied: 'Skopiowano link.', shareText: 'Zaplanuj medal za służbę w CS2. Sprawdź czas i liczbę meczów.',
     toLight: 'Włącz jasny motyw', toDark: 'Włącz ciemny motyw',
+    tabStats: 'Moje dane', stTitle: 'Profil gracza', stLead: 'Twoje konto Steam', stText: 'Zobacz poziom, medale i mecze w jednym miejscu i planuj na swoich prawdziwych liczbach.', stHow: 'Link do profilu, własna nazwa z jego końca albo SteamID64. Bez hasła i logowania.', stShow: 'Pokaż moje dane',
+    stLoading: 'Wczytywanie…', stBad: 'To nie jest link do profilu Steam, własna nazwa ani SteamID64.', stNone: 'Brak danych CS2 dla tego konta. Profil może być prywatny.', stBusy: 'Dane są teraz niedostępne. Spróbuj za minutę.', stChange: 'Zmień konto', stSteam: 'Strona Steam',
+    stCopy: 'Kopiuj ID', stCopied: 'Skopiowano ID', stSince: 'Na Steam od {y}', stUpdated: 'Aktualizacja: {t}', stShelf: 'Medale', stLeft: 'Brakujące XP',
+    stWay: 'Postęp', stStarts: 'Początek sezonu', stPace: 'Przy twojej średniej', stEach: 'Ile daje jeden twój mecz przy każdym mnożniku.', stCap: 'Do XP Overload brakuje {x} XP, przy twojej średniej to około {m}.', stUse: 'Planuj z moimi liczbami',
+    stUsed: 'Kalkulator używa teraz twoich liczb', stAll: 'Masz wszystkie sześć medali', stPlay: 'Twoje mecze', stFrom: 'Ostatnie rozgrywki: {m}', stAvg: 'Wygrane rundy na mecz', stWin: 'Wygrane',
+    stWon: 'Wygrana', stLost: 'Porażka lub remis', stNoPlay: 'Nie znaleziono meczów Premier ani Competitive.', stNote: 'XP obliczono z wyników tych meczów. Inne tryby i misja tygodnia nie są wliczone.',
     modes: {}
   }
 };

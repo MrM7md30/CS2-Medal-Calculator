@@ -81,7 +81,7 @@ test('every file the pages ask for is in the site', () => {
     assert.ok(fs.existsSync(path.join(root, page.match(/og:image" content="https:\/\/lvlcs2\.com\/([^"?]+)/)[1])), folder + ' share picture');
   }
   // The address changes with the language, so a script must not ask for a file by a relative path.
-  for (const file of ['app.js', 'stage.js', 'card.js', 'medals/medals.js', 'medals/medal.js']) assert.doesNotMatch(read(file), /(?:src|srcset|href)="(?:\.\.?\/|assets|medals|calculator)|(?:fetch|new URL)\('(?!\/|https?:)[a-z.]|[=:] '(?:\.\.\/|assets\/(?!medal-' \+ y))/, file);
+  for (const file of ['app.js', 'stage.js', 'stats.js', 'card.js', 'medals/medals.js', 'medals/medal.js']) assert.doesNotMatch(read(file), /(?:src|srcset|href)="(?:\.\.?\/|assets|medals|calculator)|(?:fetch|new URL)\('(?!\/|https?:)[a-z.]|[=:] '(?:\.\.\/|assets\/(?!medal-' \+ y))/, file);
   for (const m of read('style.css').matchAll(/url\((assets\/[^)]+)\)/g)) assert.ok(fs.existsSync(path.join(root, m[1])), m[1]);
   for (const m of read('404.html').matchAll(/(?:src="|url\(')\/(assets\/[^"']+)/g)) assert.ok(fs.existsSync(path.join(root, m[1])), m[1]);
   for (const year of [2026, 2027]) for (let tier = 1; tier <= 6; tier++) for (const hd of ['', '-hd']) {

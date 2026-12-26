@@ -67,6 +67,8 @@
 <script defer fetchpriority="high" src="/medals/medal.js?v=3.6.2"></script>
 <script defer fetchpriority="high" src="/stage.js?v=3.6.2"></script>
 <script defer fetchpriority="high" src="/card.js?v=3.6.2"></script>
+<script defer src="/engine/player.js?v=3.6.2"></script>
+<script defer src="/stats.js?v=3.6.2"></script>
 <script defer fetchpriority="high" src="/app.js?v=3.6.2"></script>
 <script defer src="/analytics.js?v=3.6.2"></script>
 <script src="/boot.js?v=3.6.2"></script>
@@ -118,6 +120,7 @@
     <a href="/de/" data-home><svg aria-hidden="true"><use href="#i-medal"/></svg><span data-t="tabMedal">Dienst­medaille</span></a>
     <div role="tablist" aria-label="LVL CS2">
       <button type="button" role="tab" id="tab-calc" aria-controls="view-calc" data-tab="calc"><svg aria-hidden="true"><use href="#i-calc"/></svg><span data-t="tabCalc">Rechner</span></button>
+      <button type="button" role="tab" id="tab-stats" aria-controls="view-stats" data-tab="stats"><svg aria-hidden="true"><use href="#i-goal"/></svg><span data-t="tabStats">Meine Werte</span></button>
       <button type="button" role="tab" id="tab-week" aria-controls="view-week" data-tab="week"><svg aria-hidden="true"><use href="#i-week"/></svg><span data-t="tabWeek">Wochen­tracker</span></button>
       <button type="button" role="tab" id="tab-card" aria-controls="view-card" data-tab="card"><svg aria-hidden="true"><use href="#i-card"/></svg><span data-t="tabCard">Profil­karte</span></button>
     </div>
@@ -303,6 +306,44 @@
       </table>
       <div class="tune" id="tune"></div>
     </aside>
+  </section>
+
+  <!-- My Stats: filled in by stats.js. The medal of the calculator stands in its scene while it is open. -->
+  <section id="view-stats" class="view calc stats blank" role="tabpanel" aria-labelledby="tab-stats" hidden>
+    <aside class="dock setup" aria-labelledby="sTitle">
+      <header class="dock-head"><h2 id="sTitle" data-t="stTitle">Spielerprofil</h2></header>
+      <div class="dock-body"><div id="sMe"></div><hr><div class="shelf" id="sShelf"></div></div>
+    </aside>
+    <section class="arena">
+      <div class="scene" id="sScene">
+        <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="verdict" id="sAnswer" hidden>
+          <h2 id="sName"></h2>
+          <p class="ask" id="sAsk"></p>
+          <p class="big" id="sBig"></p>
+          <dl class="facts" id="sFacts"></dl>
+        </div>
+        <form class="verdict ask-who" id="sForm" novalidate>
+          <h2 data-t="stLead">Dein Steam-Konto</h2>
+          <p data-t="stText">Sieh Level, Medaillen und Matches an einem Ort und plane mit deinen echten Zahlen.</p>
+          <input type="text" id="sWho" dir="ltr" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go">
+          <button type="submit" class="btn gold" id="sGo"><span data-t="stShow">Werte anzeigen</span></button>
+          <p class="said" id="sSaid" role="status"></p>
+          <small data-t="stHow">Ein Profillink, der eigene Name am Ende davon oder deine SteamID64. Ohne Passwort, ohne Anmeldung.</small>
+        </form>
+      </div>
+      <div class="console">
+        <div id="sLevel"></div>
+        <div class="week">
+          <div class="strip-head"><h2 data-t="weekNow">Match-XP diese Woche</h2><p><b class="num" id="sWeekXP"></b></p></div>
+          <p class="hint" id="sEach" data-t="stEach">Was eines deiner Matches bei jedem Multiplikator gibt.</p>
+          <div class="stairs tall" id="sStairs"></div>
+          <p class="cap-line" id="sLeft"></p>
+        </div>
+        <div class="acts"><button type="button" class="btn gold" data-stats="use"><span data-t="stUse">Mit meinen Zahlen planen</span></button></div>
+      </div>
+    </section>
+    <aside class="dock modes" id="sPlay"></aside>
   </section>
 
   <!-- Weekly tracker -->
