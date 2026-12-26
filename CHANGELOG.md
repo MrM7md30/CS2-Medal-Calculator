@@ -1,5 +1,10 @@
 # LVL CS2 release notes
 
+## 3.6.3 · 2026-12-27
+
+- **Weekly share in XP:** the weekly tracker counted every match of your mode as one of the plan’s matches, so a match with 1 round won moved it as much as a win. It now compares the XP you logged this week, from any mode, with the XP the plan needs, and says about how many average matches are left.
+- The quick “+1 win” buttons say how many rounds won they add.
+
 ## 3.6.2 · 2026-12-26
 
 - The footer no longer links to GitHub.

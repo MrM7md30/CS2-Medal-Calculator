@@ -302,3 +302,14 @@ test('claiming each projected medal starts at level 1 with its surplus XP',()=>{
   const result=estimate(plan({current:1,target:2,start:'2026-12-31',level:39,xp:4900,weekXP:7500}),MODES[1],32);
   assert.deepEqual([result.medals,result.level,result.levelXP],[2,1,200]);
 });
+
+test('a match counts in the weekly share for the XP it gave, not as one match', () => {
+  const C = require('../engine/calculator'), share = C.weekShare, unit = 240, plan = 62 * 8;                              // 62 matches a week of 8 rounds won
+  const fresh = share(0, plan, 8, unit); assert.equal(fresh.more, 62); assert.equal(fresh.aim, Math.round(C.fromBase(62 * unit)));
+  const one = C.nextXP({ ...C.MODES[1], value: 1 }, 0), win = C.nextXP({ ...C.MODES[1], value: 13 }, 0);
+  assert.equal(one, 120); assert.equal(win, 1560);
+  assert.equal(share(one, plan, 8, unit, fresh.aim).more, 62, 'one round won is not a whole match of the plan');
+  assert.equal(share(win * 2, plan, 8, unit, fresh.aim).more, 59, 'two wins are more than two average matches');
+  assert.equal(share(fresh.aim, 1, 1, unit, fresh.aim).more, 0); assert.equal(share(0, 0, 0, unit).more, 1);
+  assert.equal(share(4499, 1, 1, unit, 4500).more, 1);
+});

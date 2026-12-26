@@ -122,6 +122,14 @@
     return Math.floor(fromBase(toBase(used) + baseXP(mode)) - used + 1e-7);
   }
 
+  // This week's share of a plan, in XP, and the average matches still missing from it. Every match counts for the XP it gave,
+  // so one lost early moves it less than a win, whatever its mode. `count` matches are left in the plan, over `weeks`.
+  function weekShare(earned, count, weeks, unit, fixed) {
+    const own = weekBalance(earned), played = toBase(own) / unit;
+    const aim = fixed ?? Math.round(fromBase(Math.max(1, Math.ceil((count + played) / Math.max(1, weeks) - 1e-9)) * unit));
+    return { aim, more: own >= aim ? 0 : Math.max(1, Math.ceil((toBase(aim) - toBase(own)) / unit - 1e-6)) };
+  }
+
   const isoDay = date => Date.parse(date + 'T00:00:00Z') / DAY;
   const toISO = day => new Date(day * DAY).toISOString().slice(0, 10);
 
@@ -274,7 +282,7 @@
     return dates;
   }
 
-  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, weekOf, planWeekXP, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, fromBase, toBase, calendar, estimate, forecastRank, leadingModes, milestones, weekCount };
+  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, weekOf, planWeekXP, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, weekShare, fromBase, toBase, calendar, estimate, forecastRank, leadingModes, milestones, weekCount };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MedalCalc = api;
 })(globalThis);
