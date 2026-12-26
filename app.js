@@ -746,17 +746,17 @@
     const line = $('planLine'), planned = plan.ok && !season().over;
     line.hidden = !planned;
     if (planned) {
-      // This week's matches go back into the share, so the aim holds still while the week is played.
-      const done = weekLog().filter(e => !e.demo && e.key === plan.mode.key).length;
-      const weeks = Math.max(1, ((plan.arrive ?? planEnd()) - season().start + 1) / 7), aim = Math.max(1, plan.quad ? plan.perWeek : Math.ceil((plan.r.count + done) / weeks));
+      // It is measured in XP: a match counts for what it gave. What this week gave goes back into the share, so the aim holds still.
+      const own = ownXP(), weeks = ((plan.arrive ?? planEnd()) - season().start + 1) / 7, { aim, more } = C.weekShare(own, plan.r.count, weeks, C.baseXP(plan.mode), plan.quad ? C.STAGES[0] : undefined);
       const time = plan.quad ? t('perWeek', { n: span(plan.weekly) }) : t('aDay', { t: span(plan.daily) });
       paint(line, '<p><b>' + esc(T.planNow) + ': ' + esc(medalName(p.target)) + '</b><span>' + digits(esc(time)) + '</span></p>' +
-        '<p><span>' + esc(modeName(plan.mode)) + '</span><span><b class="num">' + n(done) + ' / ' + n(aim) + '</b> ' + esc(T.planWeek) + '</span></p><i style="--p:' + Math.min(100, done / aim * 100).toFixed(1) + '%"></i>');
+        '<p><span>' + esc(T.weekNow) + '</span><span><b class="num">' + n(own) + ' / ' + n(aim) + '</b> XP</span></p><i style="--p:' + Math.min(100, own / aim * 100).toFixed(1) + '%"></i>' +
+        '<p class="more-to-go">' + digits(esc(more ? t('planMore', { m: count('matches', more), mode: modeName(plan.mode), r: plan.mode.type === 'rounds' ? count('wonRounds', average(plan.mode)) : n(average(plan.mode)) + ' ' + unitLabel(plan.mode) }) : T.planDone)) + '</p>');
     }
 
     // The buttons stay in place between taps; only the XP they would add is rewritten.
     const quick = quickModes();
-    paint($('wins'), quick.map(m => '<button type="button" data-quick="' + m.key + '">' + icon('m-' + m.key) + '<span><b>' + digits(esc(m.type === 'rounds' ? T.plusWin : T.plusGame)) + '</b> ' + esc(modeName(m)) + '</span><em class="num"></em></button>').join(''));
+    paint($('wins'), quick.map(m => '<button type="button" data-quick="' + m.key + '">' + icon('m-' + m.key) + '<span><b>' + digits(esc(m.type === 'rounds' ? T.plusWin : T.plusGame)) + '</b> ' + esc(modeName(m)) + '<small>' + digits(esc(m.type === 'rounds' ? count('wonRounds', winOf(m)) : n(winOf(m)) + ' ' + unitLabel(m))) + '</small></span><em class="num"></em></button>').join(''));
     quick.forEach((m, i) => { const b = $('wins').children[i], add = quickXP(m); paint(b.lastChild, '+' + n(add)); b.disabled = top40 || add < 1; });
 
     // Columns follow the player's own calendar, so a match after midnight lands on the day the feed shows.
