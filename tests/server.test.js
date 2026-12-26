@@ -1,0 +1,75 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const ID = '76561190000000001', KEY = 'test-key', real = globalThis.fetch;
+// The bytes a service medal's icon has at the place that names its year and tier, as in Steam's own pictures.
+const icon = (year, tier) => Buffer.concat([Buffer.alloc(60, 7), Buffer.from('e04463fd84f1d554e2451cfda1c4b0', 'hex'), Buffer.from([year[2].charCodeAt(0) ^ 0x9d, year[3].charCodeAt(0) ^ 0x42]), Buffer.from('64e3e4a2', 'hex'), Buffer.from([String(tier).charCodeAt(0) ^ 8]), Buffer.alloc(40, 9)]).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+const item = (name, pic, day) => ({ appid: 730, classid: '1', instanceid: '0', icon_url: pic, descriptions: [{ type: 'html', value: 'About "it"', name: 'description' }, ...(day ? [{ type: 'html', value: 'Date of Issue: ' + day + ' GMT', name: 'attr: issue date' }] : [])], tradable: 0, name, name_color: 'D2D2D2', type: 'Extraordinary Collectible', market_name: name });
+const inventory = JSON.stringify({ assets: [{ appid: 730, contextid: '2', assetid: '1', classid: '1' }], descriptions: [item('Cologne 2026 Silver Coin', 'A'.repeat(100)), { ...item('MP9 | Pine', 'B'.repeat(100)), type: 'Consumer Grade SMG' }, item('2027 Service Medal', icon('2027', 3), 'Jan 14, 2027'), item('2026 Service Medal', icon('2026', 1), 'Sep 24, 2026')], total_inventory_count: 4, success: 1 });
+const xml = '<?xml version="1.0"?><profile><steamID64>' + ID + '</steamID64><steamID><![CDATA[<b>Me</b>]]></steamID><avatarFull><![CDATA[https://avatars.example/' + 'a'.repeat(40) + '_full.jpg]]></avatarFull><memberSince>October 7, 2016</memberSince></profile>';
+const played = { recent_matches: [
+  { finished_at: '2027-01-15T10:00:00.000Z', data_source: 'matchmaking', rank_type: 11, outcome: 'loss', map_name: 'de_dust2', score: [13, 6] },
+  { finished_at: '2027-01-16T10:00:00.000Z', data_source: 'matchmaking_competitive', outcome: 'win', map_name: 'de_nuke', score: [4, 13] },
+  { finished_at: '2027-01-16T11:00:00.000Z', data_source: 'matchmaking_wingman', outcome: 'tie', map_name: 'de_vertigo', score: [8, 8] },
+  { finished_at: '2027-01-16T12:00:00.000Z', data_source: 'faceit', outcome: 'win', map_name: 'de_nuke', score: [13, 2] },
+  { finished_at: 'x', data_source: 'matchmaking', outcome: 'win', score: [13, 2] }, { finished_at: '2027-01-16T12:00:00.000Z', data_source: 'matchmaking', outcome: '?', score: [13, 2] }, null] };
+
+async function ask(path, { answers = {}, headers = {}, method = 'GET', pass = true, env = {}, kept = new Map() } = {}) {
+  const { default: worker } = await import('../server/worker.mjs'), asked = [], waits = [];
+  globalThis.caches = { default: { match: async k => kept.get(k.url)?.clone(), put: async (k, v) => { kept.set(k.url, v); } } };
+  globalThis.fetch = async (url, options) => {
+    asked.push({ url, options });
+    const kind = url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : 'image';
+    const a = answers[kind] ?? { page: xml, items: inventory, games: JSON.stringify(played), image: 'png' }[kind];
+    return typeof a === 'number' ? new Response('', { status: a }) : new Response(a, { headers: { 'content-type': kind === 'image' ? answers.type || 'image/png' : 'text/plain' } });
+  };
+  const gate = { limit: async () => ({ success: pass }) };
+  try {
+    const r = await worker.fetch(new Request('https://lvlcs2.com' + path, { method, headers }), { PLAYERS: gate, PICTURES: gate, LEETIFY_KEY: KEY, ...env }, { waitUntil: p => waits.push(p) });
+    await Promise.all(waits); return { r, asked, kept, body: r.headers.get('content-type')?.includes('json') ? await r.clone().json() : null };
+  } finally { globalThis.fetch = real; delete globalThis.caches; }
+}
+
+test('the server answers with a profile the page accepts', async () => {
+  const { r, body, asked } = await ask('/api/player/id/' + ID), P = require('../engine/player');
+  assert.equal(r.status, 200); assert.equal(asked.length, 3);
+  const p = P.clean(body);
+  assert.equal(p.name, '<b>Me</b>', 'the page writes it as text'); assert.equal(p.since, 2016); assert.equal(p.avatar, '/api/picture/avatar/' + 'a'.repeat(40) + '.jpg');
+  assert.deepEqual(p.medals, { 2026: { tier: 1, at: Date.parse('2026-09-24T00:00:00Z') }, 2027: { tier: 3, at: Date.parse('2027-01-14T00:00:00Z') } });
+  assert.deepEqual(p.shelf.map(x => x.name), ['2027 Service Medal', '2026 Service Medal', 'Cologne 2026 Silver Coin']);
+  assert.deepEqual(p.matches.map(m => [m.mode, m.map, m.won, m.lost]), [['wingman', 'Vertigo', 8, 8], ['competitive', 'Nuke', 13, 4], ['premier', 'Dust II', 6, 13]]);
+  assert.ok(!JSON.stringify([...r.headers]).includes(KEY) && !JSON.stringify(body).includes(KEY));
+  for (const a of asked) { assert.equal(a.options.redirect, 'manual'); assert.equal(a.options.headers._leetify_key, a.url.startsWith('https://api-public.cs-prod.leetify.com/') ? KEY : undefined); }
+});
+
+test('a custom name is looked up first, and a second question is answered from the cache', async () => {
+  const one = await ask('/api/player/name/Some_Name-1'); assert.equal(one.r.status, 200); assert.equal(one.asked[0].url, 'https://steamcommunity.com/id/Some_Name-1/?xml=1');
+  const two = await ask('/api/player/name/some_name-1?again=1', { kept: one.kept, pass: false }); assert.equal(two.r.status, 200); assert.equal(two.asked.length, 0);
+});
+
+test('what cannot be read is said, never invented', async () => {
+  const id = '/api/player/id/' + ID;
+  assert.equal((await ask(id, { answers: { page: '<response><error>none</error></response>' } })).r.status, 404);
+  assert.equal((await ask(id, { answers: { page: 503 } })).r.status, 502);
+  const closed = await ask(id, { answers: { items: 403, games: 404 } }); assert.equal(closed.body.medals, null); assert.deepEqual(closed.body.matches, []); assert.match(closed.r.headers.get('cache-control'), /=600$/);
+  const down = await ask(id, { answers: { items: 429, games: 500 } }); assert.equal(down.body.medals, null); assert.equal(down.body.matches, null); assert.match(down.r.headers.get('cache-control'), /=60$/);
+  const keyless = await ask(id, { env: { LEETIFY_KEY: undefined } }); assert.equal(keyless.body.matches, null); assert.ok(keyless.asked.every(a => !a.url.includes('leetify')));
+});
+
+test('nothing but the known addresses is asked for', async () => {
+  for (const path of ['/', '/api/', '/api/player/id/1', '/api/player/id/' + ID + '/x', '/api/player/name/a%2f..%2fb', '/api/player/name/..', '/api/player/name/' + 'x'.repeat(33), '/api/picture/avatar/evil.jpg', '/api/picture/item/' + 'a'.repeat(60) + '%2f.png', '/api/picture/item/https:evil.png', '/api/player/https://example.com']) {
+    const { r, asked } = await ask(path); assert.equal(r.status, 404, path); assert.equal(asked.length, 0, path);
+  }
+  for (const method of ['POST', 'PUT', 'DELETE', 'OPTIONS']) assert.equal((await ask('/api/player/id/' + ID, { method })).r.status, 405);
+  const other = await ask('/api/player/id/' + ID, { headers: { 'sec-fetch-site': 'cross-site' } }); assert.equal(other.r.status, 403); assert.equal(other.asked.length, 0);
+  const many = await ask('/api/player/id/' + ID, { pass: false }); assert.equal(many.r.status, 429); assert.equal(many.asked.length, 0);
+  assert.equal((await ask('/api/player/id/' + ID, { env: { PLAYERS: undefined } })).r.status, 429, 'without its limit it stays shut');
+});
+
+test('a picture is handed on only if it is one', async () => {
+  const path = '/api/picture/item/' + 'a'.repeat(100) + '.png', good = await ask(path);
+  assert.equal(good.r.status, 200); assert.equal(good.r.headers.get('content-type'), 'image/png'); assert.equal(good.r.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(good.asked[0].url, 'https://community.akamai.steamstatic.com/economy/image/' + 'a'.repeat(100) + '/192fx144f');
+  for (const type of ['text/html', 'image/svg+xml']) assert.equal((await ask(path, { answers: { type } })).r.status, 502);
+  assert.equal((await ask(path, { answers: { image: 'x'.repeat(1e6 + 1) } })).r.status, 502);
+});

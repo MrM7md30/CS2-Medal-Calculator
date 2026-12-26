@@ -334,13 +334,22 @@
       </div>
       <div class="console">
         <div id="sLevel"></div>
-        <div class="week">
+        <form class="own" id="sOwn" novalidate hidden>
+          <p data-t="stTell">Wpisz poziom i XP raz. Późniejsze mecze dodadzą się same.</p>
+          <div class="own-fields">
+            <label><span data-t="level">Poziom</span><input type="number" id="sOwnLevel" min="1" max="40" step="1" inputmode="numeric"></label>
+            <label><span data-t="levelXP">XP na poziomie</span><input type="number" id="sOwnXP" min="0" max="4999" step="1" inputmode="numeric"></label>
+            <label id="sOwnTierBox"><span data-t="current">Medal, który masz</span><select id="sOwnTier"></select></label>
+          </div>
+          <div class="pair"><button type="submit" class="btn gold"><span data-t="stSave">Zapisz</span></button><button type="button" class="btn" id="sBack" data-stats="back"><span data-t="cancel">Anuluj</span></button></div>
+        </form>
+        <div class="week" id="sWeek">
           <div class="strip-head"><h2 data-t="weekNow">XP z meczów w tym tygodniu</h2><p><b class="num" id="sWeekXP"></b></p></div>
           <p class="hint" id="sEach" data-t="stEach">Ile daje jeden twój mecz przy każdym mnożniku.</p>
           <div class="stairs tall" id="sStairs"></div>
           <p class="cap-line" id="sLeft"></p>
         </div>
-        <div class="acts"><button type="button" class="btn gold" data-stats="use"><span data-t="stUse">Planuj z moimi liczbami</span></button></div>
+        <div class="acts"><button type="button" class="btn gold" id="sUse" data-stats="use"><span data-t="stUse">Planuj z moimi liczbami</span></button></div>
       </div>
     </section>
     <aside class="dock modes" id="sPlay"></aside>

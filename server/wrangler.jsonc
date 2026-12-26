@@ -1,0 +1,15 @@
+// How the Worker is set up on Cloudflare. The key is not here: it is the secret LEETIFY_KEY, typed in by the owner on Cloudflare.
+{
+  "name": "lvlcs2-api",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "lvlcs2.com/api/*", "zone_name": "lvlcs2.com" }],
+  "observability": { "enabled": false },
+  // Readings for one address in a minute. What the cache holds is not counted.
+  "ratelimits": [
+    { "name": "PLAYERS", "namespace_id": "3701", "simple": { "limit": 12, "period": 60 } },
+    { "name": "PICTURES", "namespace_id": "3702", "simple": { "limit": 90, "period": 60 } }
+  ]
+}

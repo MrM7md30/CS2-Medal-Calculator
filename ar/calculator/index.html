@@ -334,13 +334,22 @@
       </div>
       <div class="console">
         <div id="sLevel"></div>
-        <div class="week">
+        <form class="own" id="sOwn" novalidate hidden>
+          <p data-t="stTell">اكتب مستواك وخبرتك مرة واحدة، وتُضاف مبارياتك بعدها تلقائياً.</p>
+          <div class="own-fields">
+            <label><span data-t="level">المستوى</span><input type="number" id="sOwnLevel" min="1" max="40" step="1" inputmode="numeric"></label>
+            <label><span data-t="levelXP">خبرة المستوى</span><input type="number" id="sOwnXP" min="0" max="4999" step="1" inputmode="numeric"></label>
+            <label id="sOwnTierBox"><span data-t="current">الميدالية التي عندك</span><select id="sOwnTier"></select></label>
+          </div>
+          <div class="pair"><button type="submit" class="btn gold"><span data-t="stSave">احفظ</span></button><button type="button" class="btn" id="sBack" data-stats="back"><span data-t="cancel">إلغاء</span></button></div>
+        </form>
+        <div class="week" id="sWeek">
           <div class="strip-head"><h2 data-t="weekNow">خبرة المباريات هذا الأسبوع</h2><p><b class="num" id="sWeekXP"></b></p></div>
           <p class="hint" id="sEach" data-t="stEach">ما تعطيه مباراة واحدة من مبارياتك عند كل مضاعف.</p>
           <div class="stairs tall" id="sStairs"></div>
           <p class="cap-line" id="sLeft"></p>
         </div>
-        <div class="acts"><button type="button" class="btn gold" data-stats="use"><span data-t="stUse">خطط بأرقامي</span></button></div>
+        <div class="acts"><button type="button" class="btn gold" id="sUse" data-stats="use"><span data-t="stUse">خطط بأرقامي</span></button></div>
       </div>
     </section>
     <aside class="dock modes" id="sPlay"></aside>

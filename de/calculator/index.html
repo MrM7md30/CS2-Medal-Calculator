@@ -334,13 +334,22 @@
       </div>
       <div class="console">
         <div id="sLevel"></div>
-        <div class="week">
+        <form class="own" id="sOwn" novalidate hidden>
+          <p data-t="stTell">Trag Stufe und XP einmal ein. Deine Matches danach kommen von selbst dazu.</p>
+          <div class="own-fields">
+            <label><span data-t="level">Stufe</span><input type="number" id="sOwnLevel" min="1" max="40" step="1" inputmode="numeric"></label>
+            <label><span data-t="levelXP">XP in der Stufe</span><input type="number" id="sOwnXP" min="0" max="4999" step="1" inputmode="numeric"></label>
+            <label id="sOwnTierBox"><span data-t="current">Deine Medaille</span><select id="sOwnTier"></select></label>
+          </div>
+          <div class="pair"><button type="submit" class="btn gold"><span data-t="stSave">Speichern</span></button><button type="button" class="btn" id="sBack" data-stats="back"><span data-t="cancel">Abbrechen</span></button></div>
+        </form>
+        <div class="week" id="sWeek">
           <div class="strip-head"><h2 data-t="weekNow">Match-XP diese Woche</h2><p><b class="num" id="sWeekXP"></b></p></div>
           <p class="hint" id="sEach" data-t="stEach">Was eines deiner Matches bei jedem Multiplikator gibt.</p>
           <div class="stairs tall" id="sStairs"></div>
           <p class="cap-line" id="sLeft"></p>
         </div>
-        <div class="acts"><button type="button" class="btn gold" data-stats="use"><span data-t="stUse">Mit meinen Zahlen planen</span></button></div>
+        <div class="acts"><button type="button" class="btn gold" id="sUse" data-stats="use"><span data-t="stUse">Mit meinen Zahlen planen</span></button></div>
       </div>
     </section>
     <aside class="dock modes" id="sPlay"></aside>
