@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.6.2 · 2026-12-26
+
+- The footer no longer links to GitHub.
+
 ## 3.6.1 · 2026-12-26
 
 - The support window opens [our guide on Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3863169750) instead of the list of all guides. The GitHub button is gone.
