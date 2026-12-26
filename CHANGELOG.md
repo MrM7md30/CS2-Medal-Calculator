@@ -1,5 +1,10 @@
 # LVL CS2 release notes
 
+## 3.7.0 · 2026-12-27
+
+- **A calmer calculator:** level and XP sit on one row, the weekly XP and the season line fold into “Plan details”, and the mode comparison starts with the four fastest modes. The main button starts the plan.
+- **A calmer weekly tracker:** one form logs a match, with your average and a win one tap away. The plan’s progress sits beside this week’s XP, and the countdown is one short line. The day chart is gone: the match list already adds up each day.
+
 ## 3.6.3 · 2026-12-27
 
 - **Weekly share in XP:** the weekly tracker counted every match of your mode as one of the plan’s matches, so a match with 1 round won moved it as much as a win. It now compares the XP you logged this week, from any mode, with the XP the plan needs, and says about how many average matches are left.
