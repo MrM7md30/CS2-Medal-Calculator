@@ -4,6 +4,11 @@
   const kept = key => { try { return localStorage.getItem(key); } catch { return null; } };                       // storage may be blocked
   const keptJSON = key => { try { return JSON.parse(kept(key)); } catch { return null; } };
 
+  // The short link to a profile, /p/<SteamID64>, is this same page (server/worker.mjs). My Stats opens the profile, and the address becomes the usual
+  // one before anything can count the visit, so whose profile it was is not written down.
+  globalThis.LVL_LINK = /^\/p\/(7656119\d{10})\/?$/.exec(location.pathname)?.[1] || null;
+  if (globalThis.LVL_LINK) history.replaceState(null, '', '/calculator/' + (query.has('lang') ? '?lang=' + encodeURIComponent(query.get('lang')) : '') + '#stats');
+
   // Until version 3.2 the calculator lived at the address of the home page. Old links to a plan, a season or one of its tabs still open it.
   const moves = root.dataset.page === 'home' && (query.has('want') || query.has('season') || ['#calculator', '#tracker', '#profile'].includes(location.hash));
   if (moves) location.replace((root.dataset.lang ? '/' + root.dataset.lang : '') + '/calculator/' + location.search + location.hash);

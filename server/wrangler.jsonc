@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "lvlcs2.com/api/*", "zone_name": "lvlcs2.com" }],
+  "routes": [{ "pattern": "lvlcs2.com/api/*", "zone_name": "lvlcs2.com" }, { "pattern": "lvlcs2.com/p/*", "zone_name": "lvlcs2.com" }],
   "observability": { "enabled": false },
   // Readings for one address in a minute. What the cache holds is not counted.
   "ratelimits": [
