@@ -1,5 +1,12 @@
 # LVL CS2 release notes
 
+## 3.14.0 · 2026-12-27
+
+- **Your progress, week by week:** the weekly tracker keeps the level each week ended on and shows it as a column in the colour of the medal you were working on. Pick a week to read its level and how much XP it added. It stays in your browser, and the backup file carries it.
+- **A picture of the duel:** the comparison with another player can be copied, saved or shared as a square picture with both names, the score and every line.
+- **Plan mark:** its words no longer stand on a multiplier when the week's share is small.
+- The privacy policy names both.
+
 ## 3.13.0 · 2026-12-27
 
 - **Everything opens in motion:** advanced settings, plan details, the list of modes and the badges you lack open and close smoothly, and pressing again half way turns them round. They all look the same now: a bar with its name, what it holds and an arrow.

@@ -147,13 +147,32 @@ globalThis.LvlStats = {
     const share = g => g.total ? Math.round(g.have / g.total * 100) : 0;
 
     // The visitor's profile against the player looked at, scored like a match: a point for every line that is higher.
+    let duel = null;                                    // the duel as it stands, for its picture
     function drawVersus(T) {
       const on = facing && home && me && !mine(); $('sVs').hidden = !on; if (!on) return paint($('sVs'), '');
       const v = P.versus(home.p, player, monday(), ui.now(), ui.weekXP()), two = x => new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 }).format(x);
       const NAME = { rounds: T.stAvg, share: T.stWin, week: T.weekNow, streak: T.stRun, service: T.stShelf, all: T.stCase }, say = (key, x) => x === null ? '–' : key === 'share' ? x + '%' : key === 'rounds' ? two(x) : n(x);
       const side = (p, c) => '<div class="' + c + '">' + portrait(p, 64) + '<b><bdi>' + esc(p.name) + '</bdi></b></div>';
       paint($('sVs'), '<h2 id="sVsTitle">' + esc(T.stVs) + '</h2><div class="board">' + side(home.p, 'us') + '<p class="score"><b' + (v.a >= v.b ? ' class="up"' : '') + '>' + v.a + '</b><i aria-hidden="true">:</i><b' + (v.b >= v.a ? ' class="up"' : '') + '>' + v.b + '</b></p>' + side(player, 'them') + '</div><ul class="lines">' +
-        v.rows.map(r => { const top = Math.max(r.a || 0, r.b || 0) || 1, cell = (x, y, c) => '<b class="' + c + (x !== null && y !== null && x > y ? ' up' : '') + '" dir="ltr" style="--f:' + Math.round((x || 0) / top * 100) + '%">' + say(r.key, x) + '</b>'; return '<li>' + cell(r.a, r.b, 'us') + '<span>' + esc(NAME[r.key]) + '</span>' + cell(r.b, r.a, 'them') + '</li>'; }).join('') + '</ul>');
+        v.rows.map(r => { const top = Math.max(r.a || 0, r.b || 0) || 1, cell = (x, y, c) => '<b class="' + c + (x !== null && y !== null && x > y ? ' up' : '') + '" dir="ltr" style="--f:' + Math.round((x || 0) / top * 100) + '%">' + say(r.key, x) + '</b>'; return '<li>' + cell(r.a, r.b, 'us') + '<span>' + esc(NAME[r.key]) + '</span>' + cell(r.b, r.a, 'them') + '</li>'; }).join('') + '</ul><div class="acts">' + (canShare() ? button('duel-share', 'i-share', T.stVsShare, ' gold') : button('duel-copy', 'i-copy', T.copyImage, ' gold')) + button('duel-save', 'i-save', T.download) + '</div>');
+      duel = { rtl: T.dir === 'rtl', lang: document.documentElement.lang, title: T.stVs, score: [v.a, v.b], us: home.p, them: player, head: getComputedStyle(document.documentElement).getPropertyValue('--head').trim(), rows: v.rows.map(r => ({ name: NAME[r.key], a: r.a, b: r.b, says: [say(r.key, r.a), say(r.key, r.b)] })) };
+    }
+    // A phone hands the picture to its apps; elsewhere it is copied or saved. Only names and figures already on the page are in it.
+    const canShare = () => { try { return matchMedia('(pointer: coarse)').matches && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] }); } catch { return false; } };
+    const face64 = async p => { if (!p.avatar) return null; const i = new Image(); i.src = p.avatar; try { await i.decode(); return i; } catch { return null; } };
+    async function duelBlob() {
+      const d = duel, c = document.createElement('canvas'), [a, b] = await Promise.all([face64(d.us), face64(d.them)]);
+      await globalThis.LvlCard.duel(c, { ...d, us: { name: d.us.name, face: a }, them: { name: d.them.name, face: b } });
+      return new Promise((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error('no picture')), 'image/png'));
+    }
+    async function duelOut(way) {
+      const T = ui.T();
+      try {
+        if (way === 'copy') { await navigator.clipboard.write([new ClipboardItem({ 'image/png': duelBlob() })]); return ui.toast(T.imageCopied); }
+        const blob = await duelBlob();
+        if (way === 'share') return await navigator.share({ files: [new File([blob], 'lvl-cs2-duel.png', { type: 'image/png' })] });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'lvl-cs2-duel.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); ui.toast(T.stVsSaved);
+      } catch (x) { if (x.name === 'AbortError') return; way === 'save' ? ui.toast(T.copyFail) : ui.toast(T.copyFail, T.download, () => duelOut('save')); }
     }
 
     // The year behind the answer: how many matches a week the next medal takes at this player's average.
@@ -265,6 +284,7 @@ globalThis.LvlStats = {
         turn++; player = who = null; fixing = facing = false; state = 'ask'; opened.clear(); store.set('player', null); ui.render(); $('sWho').value = ''; $('sWho').focus({ preventScroll: true }); scrollTo({ top: 0 }); if (say) say();
       }
       if (b.dataset.stats === 'claim') { const say = me && regret(ui.T().stYours + ': ' + player.name); claim(); take(player); ui.render(); if (say) say(); }
+      if (b.dataset.stats.startsWith('duel-')) duelOut(b.dataset.stats.slice(5));
       if (b.dataset.stats === 'face') { b.disabled = true; await face(); b.disabled = false; }
       if (b.dataset.stats === 'keep') { if (isSaved(player.id)) { saved = saved.filter(x => x.id !== player.id); store.set('saved', saved); } else keep(); render(); $('sMe').querySelector('[data-stats=keep]').focus(); }
       if (b.dataset.stats === 'fold') {

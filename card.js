@@ -85,5 +85,37 @@
 
     g.strokeStyle = '#3A4456'; g.lineWidth = 1; g.strokeRect(.5, .5, W - 1, H - 1);
   }
-  root.LvlCard = { draw, SIZES, SCALE };
+
+  // Two players head to head, square so that a chat and a feed both show all of it. Blue is the visitor, gold the other, as on the page.
+  async function duel(canvas, d) {
+    const W = 1080, H = 1080, S = 1.5, g = canvas.getContext('2d'), rtl = d.rtl, X = v => rtl ? W - v : v, says = 'lvlcs2.com :–%' + JSON.stringify([d.title, d.score, d.us.name, d.them.name, d.rows]);
+    await Promise.all(['40px LVL', '40px "LVL Text"', '900 40px "LVL Text"', ...(d.head.includes('Kufi') ? ['900 40px Kufi', '600 40px Kufi'] : [])].map(f => document.fonts.load(f, says))).catch(() => {});
+    canvas.width = W * S; canvas.height = H * S; canvas.lang = d.lang; g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingQuality = 'high'; g.textBaseline = 'alphabetic';
+    const words = (weight, px) => weight + ' ' + px + 'px ' + d.head, own = s => /[\u0590-\u08FF]/.test(s) ? 'rtl' : 'ltr';
+    // Set smaller when it would not fit, never cut. `side` is where the text stands at x: -1 starts there, 0 is centred, 1 ends there, seen from the left.
+    const line = (s, font, c, x, y, max, side = 0) => { g.save(); g.font = font; g.fillStyle = c; g.direction = own(s); g.textAlign = side ? side < 0 ? 'left' : 'right' : 'center'; const k = Math.min(1, max / g.measureText(s).width); g.translate(x, y); g.scale(k, k); g.fillText(s, 0, 0); g.restore(); };
+    const strip = (mid, w, c, alpha) => { const lean = H / 2 * LEAN; g.globalAlpha = alpha; g.fillStyle = c; g.beginPath(); g.moveTo(mid - w / 2 + lean, 0); g.lineTo(mid + w / 2 + lean, 0); g.lineTo(mid + w / 2 - lean, H); g.lineTo(mid - w / 2 - lean, H); g.fill(); g.globalAlpha = 1; };
+    g.fillStyle = FACE; g.fillRect(0, 0, W, H);
+    strip(X(250), 330, SKY, .09); strip(X(250), 220, SKY, .08); strip(X(830), 330, GOLD, .09); strip(X(830), 220, GOLD, .08);
+    const lx = rtl ? W - 64 - LOGO_W : 64;
+    for (const [c, path, ox, shear] of LOGO) { g.save(); g.translate(lx, 48); g.transform(1, 0, shear, 1, ox, 0); g.fillStyle = c; g.fill(new Path2D(path)); g.restore(); }
+    line('lvlcs2.com', words(600, 30), MUTED, X(1016), 80, 300, rtl ? -1 : 1);
+    for (const [p, mid, c] of [[d.us, X(230), SKY], [d.them, X(850), GOLD]]) {
+      if (p.face) g.drawImage(p.face, mid - 95, 150, 190, 190); else { g.fillStyle = RULE; g.fillRect(mid - 95, 150, 190, 190); line([...p.name.trim() || '?'][0], words(900, 100), WHITE, mid, 282, 160); }
+      g.strokeStyle = c; g.lineWidth = 5; g.strokeRect(mid - 97.5, 147.5, 195, 195); line(p.name, words(900, 40), WHITE, mid, 402, 400);
+    }
+    line(d.title, words(700, 30), MUTED, W / 2, 180, 300);
+    const [a, b] = d.score; line(String(a), '170px LVL', a >= b ? SKY : MUTED, X(462), 326, 130); line(':', '90px LVL', MUTED, W / 2, 300, 40); line(String(b), '170px LVL', b >= a ? GOLD : MUTED, X(618), 326, 130);
+    const step = Math.min(96, 560 / d.rows.length), top = 456;
+    d.rows.forEach((r, i) => {
+      const y = top + i * step, most = Math.max(r.a || 0, r.b || 0) || 1, wins = (x, z) => x !== null && z !== null && x > z;
+      g.fillStyle = RULE; g.fillRect(64, y, W - 128, 1); line(r.name, words(600, 30), TEXT, W / 2, y + step / 2 + 10, 330);
+      for (const [x, z, s, c, left] of [[r.a, r.b, r.says[0], SKY, !rtl], [r.b, r.a, r.says[1], GOLD, rtl]]) {
+        line(s, '46px "LVL Text", ' + d.head, wins(x, z) ? WHITE : MUTED, left ? 64 : W - 64, y + step / 2 + 14, 280, left ? -1 : 1);
+        const w = Math.max(0, x || 0) / most * 280; g.fillStyle = wins(x, z) ? c : '#3A4456'; g.fillRect(left ? 64 : W - 64 - w, y + step / 2 + 28, w, 7);
+      }
+    });
+    g.strokeStyle = '#3A4456'; g.lineWidth = 1; g.strokeRect(.5, .5, W - 1, H - 1);
+  }
+  root.LvlCard = { draw, duel, SIZES, SCALE };
 })(globalThis);
