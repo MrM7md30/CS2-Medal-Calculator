@@ -17,12 +17,18 @@ globalThis.LvlStats = {
     let own = me && P.own(store.get('standing'), me.id);  // the level of the visitor's own account, the same one the calculator and the tracker show
     let player = null, fixing = false, state = who ? 'loading' : 'ask', readAt = -Infinity, turn = 0;
 
+    // Steam now and then fails for a moment (502). The same question is asked once more before anyone is told.
+    async function ask(path, signal) {
+      const get = () => fetch('/api/' + path, { mode: 'same-origin', credentials: 'omit', signal }), r = await get();
+      if (r.status !== 502) return r;
+      await new Promise(done => setTimeout(done, 2500)); return get();
+    }
     async function load(next = who) {
       const now = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
       if (next !== who) { player = null; facing = false; }
       if (!player) { state = 'loading'; ui.render(); }
       try {
-        const r = await fetch('/api/player/' + next, { mode: 'same-origin', credentials: 'omit', signal: stop.signal });
+        const r = await ask('player/' + next, stop.signal);
         const found = r.ok ? P.clean(await r.json()) : null;
         if (now !== turn) return;
         if (found) { player = found; who = next; state = 'shown'; readAt = Date.now(); store.set('player', who); if (!me && P.own(store.get('standing'), found.id) || mine()) claim(); if (mine()) take(found); if (isSaved(found.id)) keep(); }
@@ -35,7 +41,7 @@ globalThis.LvlStats = {
       const now = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
       people = null; state = 'loading'; ui.render();
       try {
-        const r = await fetch('/api/' + path, { mode: 'same-origin', credentials: 'omit', signal: stop.signal }), got = r.ok ? P.found(await r.json()) : null;
+        const r = await ask(path, stop.signal), got = r.ok ? P.found(await r.json()) : null;
         if (now !== turn) return;
         if (got?.list.length === 1) return load('id/' + got.list[0].id);
         people = got?.list.length ? got : null; state = people ? 'pick' : got || r.status === 404 ? 'none' : 'busy';
@@ -62,7 +68,7 @@ globalThis.LvlStats = {
     }
     async function readOwn() {
       const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
-      try { const r = await fetch('/api/player/id/' + me.id, { mode: 'same-origin', credentials: 'omit', signal: stop.signal }); return r.ok ? P.clean(await r.json()) : null; } catch { return null; } finally { clearTimeout(timer); }
+      try { const r = await ask('player/id/' + me.id, stop.signal); return r.ok ? P.clean(await r.json()) : null; } catch { return null; } finally { clearTimeout(timer); }
     }
     const mine = () => !!player && me?.id === player.id;
     const visitor = () => !me && !!linked && linked === player?.id;        // a friend's profile, opened by someone without one of their own
