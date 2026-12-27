@@ -1,5 +1,5 @@
 /* My Stats: a player's medals and matches, read from the site's own server (/api/player/…) once they name their account, and the
-   level that follows from them. Where it does not follow, or is not right, the player writes it down once and it is counted on.
+   level: the player writes it down once, and the matches after that are counted on.
    app.js hands over its helpers, and moves the medal of the calculator here while this view is open. */
 globalThis.LvlStats = {
   create({ C, store, $, ui }) {
@@ -83,7 +83,7 @@ globalThis.LvlStats = {
       const day = at.since && date(Math.floor(at.since / 864e5), 'short');
       paint($('sLevel'), '<div class="strip-head"><h2>' + esc(T.level) + ' ' + fig(at.level) + ' ' + digits(esc(t('of', { n: 40 }))) + '</h2><p>' + fig(n(at.xp) + ' / ' + n(C.LEVEL)) + ' XP</p></div><div class="levels" aria-hidden="true">' +
         Array.from({ length: 40 }, (_, i) => '<i style="--f:' + (full || i < at.level - 1 ? 100 : i === at.level - 1 ? Math.round(at.xp / C.LEVEL * 100) : 0) + '%"></i>').join('') + '</div>' +
-        (day ? '<p class="how">' + digits(esc(t(at.by === 'medal' ? 'stGuess' : 'stTold', { d: day }))) + ' <button type="button" data-stats="fix">' + esc(T.stFix) + '</button></p>' : ''));
+        (day ? '<p class="how">' + digits(esc(t('stTold', { d: day }))) + ' <button type="button" data-stats="fix">' + esc(T.stFix) + '</button></p>' : ''));
     }
 
     function drawWeek(T, s) {

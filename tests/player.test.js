@@ -47,20 +47,16 @@ test('the multiplier starts again with every week', () => {
   assert.equal(P.gained(list(...many, one), W0 - 7 * DAY + 9.5, W0, W0 + 2), P.gained(list(...many), 0, W0, W0) - P.gained(list(...many.slice(0, 9)), 0, W0, W0) + 1200, 'a match counts at its place in the week');
 });
 
-test('the level is counted on from the last service medal, or from what the player wrote down', () => {
+test('the level is counted on from what the player wrote down, never guessed', () => {
   const now = W0 + 6 * DAY, issued = Date.parse('2027-01-14T00:00:00Z'), old = game(issued - 5 * DAY), m = [old, game(issued + 2 * DAY), game(issued + 3 * DAY)];
   const p = { ...base, medals: { 2026: { tier: 1, at: issued - 90 * DAY }, 2027: { tier: 1, at: issued } }, matches: list(...m) };
-  assert.deepEqual(P.place(p, null, W0, now), { level: 1, xp: 2400, by: 'medal', since: issued });
-  assert.equal(P.place({ ...p, matches: list(...m.slice(1)) }, null, W0, now), null, 'the matches do not reach back to the medal');
-  assert.equal(P.place({ ...p, matches: null }, null, W0, now), null); assert.equal(P.place({ ...p, medals: null }, null, W0, now), null); assert.equal(P.place({ ...p, medals: {} }, null, W0, now), null);
+  assert.equal(P.place(p, null, W0, now), null, 'missions and other modes are not among the matches');
   const told = P.own({ id: ID, level: 9, xp: 4000, at: issued + 2.5 * DAY, year: 2027, tier: 1 }, ID);
   assert.deepEqual(P.place(p, told, W0, now), { level: 10, xp: 200, by: 'told', since: told.at });
   assert.deepEqual(P.place({ ...p, matches: null }, told, W0, now), { level: 9, xp: 4000, by: 'told', since: told.at }, 'without matches it stays as written');
-  assert.equal(P.place(p, { ...told, at: issued - DAY, level: 39 }, W0, now).by, 'medal', 'a newer medal starts again at level 1');
-  assert.equal(P.place(p, { ...told, at: issued + 1, level: 40, xp: 0 }, W0, now).by, 'medal');
+  assert.equal(P.place(p, { ...told, at: issued - DAY, level: 39 }, W0, now), null, 'a newer medal starts again at level 1');
+  assert.equal(P.place(p, { ...told, at: issued + 1, level: 40, xp: 0 }, W0, now), null);
   assert.deepEqual(P.place(p, { ...told, level: 39, xp: 4999 }, W0, now), { level: 40, xp: 0, by: 'told', since: told.at });
-  const lots = Array.from({ length: 1500 }, (_, i) => game(issued - 80 * DAY + i * 1.4 * 36e5, 13));
-  assert.equal(P.place({ ...base, medals: { 2026: { tier: 1, at: issued - 79 * DAY } }, matches: list(...lots) }, null, W0, now), null, 'a full level is never a guess');
   assert.equal(P.place({ ...p, level: 5, xp: 6 }, told, W0, now).by, 'server');
 });
 

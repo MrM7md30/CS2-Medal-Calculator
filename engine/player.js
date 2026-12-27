@@ -24,7 +24,7 @@
     .map(x => ({ id: x.id, name: text(x.name, 32) || x.id, custom: /^[\w-]{2,32}$/.test(x.custom) ? x.custom : null, avatar: picture(x.avatar) })) };
 
   // Every value is checked on the way in. No medals (null) means the inventory is closed, no matches (null) that they cannot be
-  // read now. A level is there only if the server has one: today it has not, and place() works it out.
+  // read now. A level is there only if the server has one: today it has not, and place() counts on from what the player wrote.
   function clean(raw) {
     if (!raw || typeof raw !== 'object' || !/^7656119\d{10}$/.test(raw.id)) return null;
     const medals = raw.medals && typeof raw.medals === 'object' ? {} : null, list = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
@@ -67,17 +67,15 @@
     return raw && typeof raw === 'object' && raw.id === id && whole(raw.level, 1, 40) && whole(raw.xp, 0, C.LEVEL - 1) && whole(raw.at, 1, 1e14) && whole(raw.year, 2000, 2100) && whole(raw.tier, 0, 6)
       ? { id, level: raw.level, xp: raw.level === 40 ? 0 : raw.xp, at: raw.at, year: raw.year, tier: raw.tier } : null;
   }
-  // Level and XP now: from the server if it knows them, else counted on from the last moment they were known. That is what the player
-  // wrote down, or the day of the last service medal, because taking one starts again at level 1. Null: the player has to say it once.
+  // Level and XP now: from the server if it knows them, else what the player wrote down and the matches after it. Null: the player has
+  // to say it once. Matches alone are never enough: missions and the other modes are not among them, and a player who was asked had
+  // twice the XP they gave. What was written before a newer service medal is over, because taking one starts again at level 1.
   function place(player, told, from, now) {
     if (player.level) return { level: player.level, xp: player.xp, by: 'server', since: null };
-    const issued = Math.max(0, ...Object.values(player.medals || {}).map(m => m.at || 0)), after = issued + DAY;   // Steam gives the day only
-    const mine = told && (!issued || told.at >= after || told.at >= issued && told.level < 40), since = mine ? told.at : after;
-    if (!mine && (!issued || !player.matches?.some(m => m.at <= since))) return null;                       // matches between are missing
-    const total = (mine ? (told.level - 1) * C.LEVEL + told.xp : 0) + (player.matches ? gained(player.matches, since, from, now) : 0);
-    if (!mine && total >= C.MEDAL) return null;                                                                // too much to be left to a guess
-    const all = Math.min(C.MEDAL, Math.round(total));
-    return { level: Math.floor(all / C.LEVEL) + 1, xp: all % C.LEVEL, by: mine ? 'told' : 'medal', since: mine ? told.at : issued };
+    const issued = Math.max(0, ...Object.values(player.medals || {}).map(m => m.at || 0));                      // Steam gives the day only
+    if (!told || issued && told.at < issued + DAY && !(told.at >= issued && told.level < 40)) return null;
+    const all = Math.min(C.MEDAL, Math.round((told.level - 1) * C.LEVEL + told.xp + (player.matches ? gained(player.matches, told.at, from, now) : 0)));
+    return { level: Math.floor(all / C.LEVEL) + 1, xp: all % C.LEVEL, by: 'told', since: told.at };
   }
   const tier = (player, told, year) => player.medals ? player.medals[year]?.tier || 0 : told?.year === year ? told.tier : 0;
   // Matches of an average until the weekly threshold.
