@@ -272,7 +272,7 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .code-in .chips button { padding: 4px 16px; }
 .data .aside { margin: 8px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .import-ask p { margin-bottom: 8px; color: var(--gold); font-size: 13.5px; }
-.more-body { display: grid; gap: 14px; padding: 8px 0 2px; }
+.more-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 8px 0 2px; }
 
 /* Answered by the plan, not asked of the player */
 .given :is(.date, .bar) { opacity: .55; }
@@ -384,9 +384,10 @@ select option { background: var(--pop); color: var(--white); }
 .big b { font-weight: 400; direction: ltr; unicode-bidi: isolate; }
 .big i { font: 900 .33em/1 var(--head); color: var(--text); margin-inline-end: .3em; }
 .big i:last-child { margin-inline-end: 0; }
-/* Rolling figures. The plain text is invisible but stays readable and gives the true width. */
+/* Rolling figures. The plain text is invisible but stays readable and gives the true width. The digits waiting below the window are
+   cut off as well as masked, or the page could be scrolled down to them. */
 .plain { position: absolute; top: 0; inset-inline-start: 0; display: flex; align-items: baseline; column-gap: .12em; white-space: nowrap; opacity: 0; pointer-events: none; }
-.odo { display: inline-flex; direction: ltr; unicode-bidi: isolate; line-height: 1; white-space: nowrap; user-select: none; padding: .08em .34em; margin: -.08em -.34em;
+.odo { overflow: clip; display: inline-flex; direction: ltr; unicode-bidi: isolate; line-height: 1; white-space: nowrap; user-select: none; padding: .08em .34em; margin: -.08em -.34em;
   -webkit-mask: linear-gradient(transparent, #000 11%, #000 86%, transparent); mask: linear-gradient(transparent, #000 11%, #000 86%, transparent); }
 /* Only the count of letter sizes is eased, so a digit never lags behind when the headline changes size. */
 .reel, .sign { position: relative; flex: none; width: calc(var(--w) * 1em); transition: --w .45s var(--out), opacity .3s; }
@@ -704,6 +705,8 @@ select option { background: var(--pop); color: var(--white); }
 /* ---------- my stats ---------- */
 .stats .setup .dock-body { justify-content: flex-start; gap: 20px; }
 #sMe { display: grid; gap: 14px; }
+.trial { color: var(--text); font-size: 13.5px; line-height: 1.5; }
+.trial .tag { display: inline-block; margin-inline-end: 6px; }
 .me { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; align-items: center; }
 .me :is(img, .face) { width: 92px; height: 92px; border: 1px solid var(--line-2); border-radius: var(--r); object-fit: cover; }
 .face { display: grid; place-items: center; background: var(--node); color: var(--sky); font: 900 40px/1 var(--head); }
@@ -900,12 +903,11 @@ select option { background: var(--pop); color: var(--white); }
 .dots .on { background: var(--sky); }
 
 /* ---------- one screen on desktop, stacked below ---------- */
-@media (min-width: 901px) { .studio { min-height: calc(100dvh / var(--z) - var(--top)); } }
+@media (min-width: 901px) { .studio { min-height: calc(100dvh / var(--z) - var(--top)); } .stats.blank { min-height: calc(100dvh / var(--z) - var(--top) - 50px); } }
 @media (min-width: 1340px) and (min-height: 850px) {
-  .calc, .tracker { height: calc(100dvh / var(--z) - var(--top)); grid-template-rows: minmax(0, 1fr); }
-  .arena { min-height: 0; }
-  .setup .dock-body, .log .dock-body { overflow: hidden auto; scrollbar-width: none; }
-  .setup .dock-body:has(.more[open]) { scrollbar-width: thin; }
+  /* The page is the only thing that scrolls. When the left side is longer than the screen, the medal and the right side stay in view. */
+  .calc, .tracker { --screen: calc(100dvh / var(--z) - var(--top)); min-height: var(--screen); }
+  :is(.calc, .tracker) > :is(.arena, .modes, .feed) { position: sticky; top: calc(var(--top) + 16px); align-self: start; height: calc(var(--screen) - 36px); min-height: 0; }
   .log .dock-body:has(.care:not([hidden])) { gap: 13px; }
   .setup .dock-body { gap: clamp(7px, 1.2dvh, 18px); padding-block: 12px 14px; }
 }

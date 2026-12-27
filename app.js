@@ -1011,7 +1011,7 @@
     toast(T.resetDone, T.undo, () => { plans[y] = old; render(); });
   };
   $('toCard').onclick = () => { show('card'); scrollTo({ top: 0 }); };
-  $('more').addEventListener('toggle', () => { if (prefs.more !== $('more').open) { prefs.more = $('more').open; save(); if (prefs.more) { const column = $('more').parentElement; column.scrollTop = column.scrollHeight; } } });
+  $('more').addEventListener('toggle', () => { if (prefs.more !== $('more').open) { prefs.more = $('more').open; save(); } });
   $('info').addEventListener('keydown', e => { if (e.key === 'Escape' && $('info').open) { $('info').open = false; $('info').querySelector('summary').focus(); } });
   $('turn').onclick = () => { if (stage) stage.turn(); };
   $('mini').onclick = () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
