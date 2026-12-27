@@ -101,3 +101,32 @@ test('two players are scored line by line, and an unknown figure gives no point'
   assert.ok(v.rows[2].a > v.rows[2].b); assert.deepEqual([v.a, v.b], [5, 0]);
   assert.deepEqual(P.versus(player({ medals: null, matches: null }), player({}), now - 864e5, now), { rows: [{ key: 'week', a: null, b: 0 }, { key: 'service', a: null, b: 0 }, { key: 'all', a: null, b: 0 }], a: 0, b: 0 });
 });
+
+test('matches of the account join the week that is logged by hand, each once', () => {
+  const now = W0 + 6 * DAY, a = game(W0 - DAY), b = game(W0 + DAY), c = game(W0 + 2 * DAY, 6), run = more => P.follow({ log: [], matches: list(a, b, c), since: Infinity, seen: [], from: W0, now, ...more });
+  const first = run();
+  assert.deepEqual(first.log.map(e => [e.m, e.value, e.rate]), [[b.at, b.won, 4], [c.at, 6, 4]], 'only this week, and nothing twice');
+  assert.ok(first.added.every(x => !x.counts), 'the level written down has them in it'); assert.equal(first.added.length, 2);
+  assert.equal(run({ log: first.log, seen: first.seen }).added.length, 0);
+  assert.equal(run({ log: first.log.slice(1), seen: first.seen }).added.length, 0, 'a match taken out stays out');
+  const hand = { t: c.at + 18e5, key: 'premier', value: 6, xp: 700, rate: 4 }, known = run({ log: [hand], since: 0 });
+  assert.deepEqual(known.log.find(e => e.m === c.at), { ...hand, m: c.at }, 'logged by hand: the same match, with the XP that was typed');
+  assert.deepEqual(known.added.map(x => [x.entry.m, x.counts]), [[a.at, true], [b.at, true]], 'played after the level was written: it counts, whatever the week');
+  assert.equal(run({ log: [{ ...hand, demo: true }] }).log.some(e => e.demo), false, 'sample matches give way');
+  const late = run({ log: [{ t: W0 + 5e5, key: 'rush', value: 8, xp: 4600, rate: 4 }] });
+  assert.equal(late.log.find(e => e.m === b.at).rate, 2, 'other modes logged by hand are in the week too');
+});
+
+test('the mission of the week is read from the matches on its map and in its mode', () => {
+  const mission = { mode: 'Competitive', map: 'Dust 2', objective: 'roundWins', goals: [5, 11, 18], payouts: [1, 2, 3] }, now = W0 + 6 * DAY, on = (h, won, map = 'Dust II', mode = 'competitive') => ({ at: W0 + h * 36e5, mode, map, won, lost: 7 });
+  const m = [on(1, 6), on(2, 13, 'Office'), on(3, 13, 'Dust II', 'premier'), on(4, 13), on(-1, 13)];
+  assert.deepEqual(P.goals(mission, m, W0, now), [m[0].at, m[3].at, m[3].at]);
+  assert.deepEqual(P.goals({ ...mission, map: '', objective: 'matchWins', goals: [1, 2, 9] }, m, W0, now), [m[1].at, m[3].at]);
+  assert.deepEqual(P.goals({ ...mission, objective: 'dmPoints' }, m, W0, now), []); assert.deepEqual(P.goals(null, m, W0, now), []);
+});
+
+test('a level that is kept up to date does not count its matches again', () => {
+  const now = W0 + 6 * DAY, told = { id: ID, level: 9, xp: 4000, at: W0, year: 2027, tier: 0, seen: [W0 + DAY], rounds: 9.5 };
+  assert.deepEqual(P.own(told, ID), told); assert.deepEqual(P.own({ ...told, seen: 'x', rounds: 99 }, ID), { id: ID, level: 9, xp: 4000, at: W0, year: 2027, tier: 0 });
+  assert.deepEqual(P.place({ ...base, medals: {}, matches: list(game(W0 + DAY)) }, told, W0, now), { level: 9, xp: 4000, by: 'told', since: W0 });
+});

@@ -1,5 +1,12 @@
 # LVL CS2 release notes
 
+## 3.12.0 · 2026-12-27
+
+- **One level everywhere:** once you name your own Steam profile, the calculator, the weekly tracker, My Stats and the card share one level, one XP and one week. Change it in one place and it changes in all.
+- **Matches come in by themselves:** new Premier, Competitive and Wingman matches are added to the week and the level when the page opens, when you come back to it, and every ten minutes while it is open. A match you logged by hand is not counted twice.
+- **The mission counts along:** rounds and wins of your matches tick off the weekly mission and add its XP.
+- **Your own average:** the plan takes the rounds you win on average, until you type another number.
+
 ## 3.11.1 · 2026-12-27
 
 - **My Stats no longer overlaps:** on tall screens the medal and the matches slid over the badges when scrolling down. They now stay above them.

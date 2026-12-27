@@ -81,13 +81,14 @@
   }
 
   // Two players side by side. No streak can also mean that csxp.gg has not seen one. A figure that is not known on one side gives nobody a point, and one that neither has is left out.
-  function versus(a, b, from, now) {
+  // `week` is the first one's week as the tracker has it.
+  function versus(a, b, from, now, week) {
     const read = p => {
       const s = sum(p.matches || [], from, now), open = p.medals !== null, played = s.count > 0;
       return { rounds: played ? Math.round(s.average * 100) / 100 : null, share: played ? Math.round(s.share * 100) : null, week: p.matches ? Math.round(s.xp) : null, streak: p.streak || null,
         service: open ? kinds(p.shelf).find(g => g.kind === 'service')?.items.length || 0 : null, all: open ? p.shelf.length : null };
     };
-    const x = read(a), y = read(b), rows = ['rounds', 'share', 'week', 'streak', 'service', 'all'].map(key => ({ key, a: x[key], b: y[key] })).filter(r => r.a !== null || r.b !== null);
+    const x = { ...read(a), ...(week === undefined ? {} : { week }) }, y = read(b), rows = ['rounds', 'share', 'week', 'streak', 'service', 'all'].map(key => ({ key, a: x[key], b: y[key] })).filter(r => r.a !== null || r.b !== null);
     const known = rows.filter(r => r.a !== null && r.b !== null);
     return { rows, a: known.filter(r => r.a > r.b).length, b: known.filter(r => r.b > r.a).length };
   }
@@ -115,10 +116,46 @@
     return xp;
   }
 
-  // What the player wrote down: { id, level, xp, at, year, tier }.
+  // The matches of the visitor's own account, put into the week they log by hand. `log` holds { t, key, value, xp, rate } and, for a match
+  // of the account, its time as `m`. A match logged by hand is known again by its mode, its rounds and its time, and is not counted twice.
+  // Only what was played after `since` still raises the level: what the player wrote down then had the rest in it. `seen` keeps out what was removed.
+  function follow({ log, matches, since, seen, from, now }) {
+    const out = log.filter(e => !e.demo), done = new Set([...seen, ...out.map(e => e.m).filter(Boolean)]), added = [];
+    const start = t => from + Math.floor((t - from) / WEEK) * WEEK;
+    for (const m of [...matches].sort((a, b) => a.at - b.at)) {
+      if (done.has(m.at) || m.at > now) continue;
+      done.add(m.at);
+      if (m.at <= since && m.at < from) continue;
+      const twins = out.filter(e => !e.m && e.key === m.mode && (e.value === null || e.value === m.won) && e.t > m.at - 6e5 && e.t < m.at + 12 * 36e5).sort((a, b) => a.t - b.t);
+      if (twins.length) { out[out.indexOf(twins[0])] = { ...twins[0], m: m.at }; continue; }
+      const week = start(m.at), had = C.weekBalance(out.filter(e => e.t >= week && e.t < m.at).reduce((s, e) => s + e.xp, 0));
+      const xp = C.nextXP({ ...C.MODES.find(x => x.key === m.mode), value: m.won }, had); if (xp < 1) continue;
+      let t = m.at; while (out.some(e => e.t === t)) t++;
+      const e = { t, key: m.mode, value: m.won, xp, rate: C.weeklyProgress(had).rate, m: m.at };
+      out.push(e); added.push({ entry: e, counts: m.at > since });
+    }
+    const oldest = Math.min(...matches.map(m => m.at));
+    return { log: out.sort((a, b) => a.t - b.t), added, seen: [...done].filter(at => at >= oldest).sort((a, b) => a - b) };
+  }
+  // When each goal of a week's mission was reached, as far as the account's matches show it. Deathmatch is not among them.
+  const spot = s => s.toLowerCase().replace(/\bii\b/, '2').replace(/[^a-z0-9]/g, '');
+  function goals(mission, matches, from, now) {
+    const count = { roundWins: m => m.won, matchWins: m => +(m.won > m.lost) }[mission?.objective], out = []; let sum = 0;
+    if (!count) return out;
+    for (const m of [...matches].sort((a, b) => a.at - b.at)) {
+      if (m.at < from || m.at > now || C.MODES.find(x => x.key === m.mode).name !== mission.mode || mission.map && spot(mission.map) !== spot(m.map)) continue;
+      sum += count(m); while (out.length < mission.goals.length && sum >= mission.goals[out.length]) out.push(m.at);
+    }
+    return out;
+  }
+
+  // What the player wrote down: { id, level, xp, at, year, tier }. With `seen`, the matches already counted, the level is kept up to date by
+  // follow(). `rounds` is the average the plan last took from the account.
   function own(raw, id) {
+    const more = raw && Array.isArray(raw.seen) ? { seen: raw.seen.filter(x => whole(x, 1, 1e14)).slice(-400) } : {};
+    if (raw && typeof raw.rounds === 'number' && raw.rounds >= 1 && raw.rounds <= 16) more.rounds = raw.rounds;
     return raw && typeof raw === 'object' && raw.id === id && whole(raw.level, 1, 40) && whole(raw.xp, 0, C.LEVEL - 1) && whole(raw.at, 1, 1e14) && whole(raw.year, 2000, 2100) && whole(raw.tier, 0, 6)
-      ? { id, level: raw.level, xp: raw.level === 40 ? 0 : raw.xp, at: raw.at, year: raw.year, tier: raw.tier } : null;
+      ? { id, level: raw.level, xp: raw.level === 40 ? 0 : raw.xp, at: raw.at, year: raw.year, tier: raw.tier, ...more } : null;
   }
   // Level and XP now: from the server if it knows them, else what the player wrote down and the matches after it. Null: the player has
   // to say it once. Matches alone are never enough: missions and the other modes are not among them, and a player who was asked had
@@ -127,13 +164,13 @@
     if (player.level) return { level: player.level, xp: player.xp, by: 'server', since: null };
     const issued = Math.max(0, ...Object.values(player.medals || {}).map(m => m.at || 0));                      // Steam gives the day only
     if (!told || issued && told.at < issued + DAY && !(told.at >= issued && told.level < 40)) return null;
-    const all = Math.min(C.MEDAL, Math.round((told.level - 1) * C.LEVEL + told.xp + (player.matches ? gained(player.matches, told.at, from, now) : 0)));
+    const all = Math.min(C.MEDAL, Math.round((told.level - 1) * C.LEVEL + told.xp + (player.matches && !told.seen ? gained(player.matches, told.at, from, now) : 0)));
     return { level: Math.floor(all / C.LEVEL) + 1, xp: all % C.LEVEL, by: 'told', since: told.at };
   }
   const tier = (player, told, year) => player.medals ? player.medals[year]?.tier || 0 : told?.year === year ? told.tier : 0;
   // Matches of an average until the weekly threshold.
   const toCap = (xp, base) => xp >= C.WEEK_CAP || !(base > 0) ? 0 : Math.ceil((C.toBase(C.WEEK_CAP) - C.toBase(xp)) / base - 1e-9);
 
-  const api = { who, name, found, clean, kinds, tally, versus, sum, gained, own, place, tier, toCap };
+  const api = { who, name, found, clean, kinds, tally, versus, sum, gained, follow, goals, own, place, tier, toCap };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MedalPlayer = api;
 })(globalThis);

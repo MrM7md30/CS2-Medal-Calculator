@@ -14,7 +14,8 @@ globalThis.LvlStats = {
     let saved = (Array.isArray(store.get('saved')) ? store.get('saved') : []).map(x => globalThis.LVL_ME.check(x)).filter(Boolean).slice(0, 24);
     let home = null, facing = false;                    // the visitor's own answer, and whether it stands against the player looked at
     let people = null;                                  // the players found under a name
-    let player = null, told = null, fixing = false, state = who ? 'loading' : 'ask', readAt = -Infinity, turn = 0;
+    let own = me && P.own(store.get('standing'), me.id);  // the level of the visitor's own account, the same one the calculator and the tracker show
+    let player = null, fixing = false, state = who ? 'loading' : 'ask', readAt = -Infinity, turn = 0;
 
     async function load(next = who) {
       const now = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
@@ -24,7 +25,7 @@ globalThis.LvlStats = {
         const r = await fetch('/api/player/' + next, { mode: 'same-origin', credentials: 'omit', signal: stop.signal });
         const found = r.ok ? P.clean(await r.json()) : null;
         if (now !== turn) return;
-        if (found) { player = found; told = P.own(store.get('standing'), found.id); who = next; state = 'shown'; readAt = Date.now(); store.set('player', who); if (told && !me || mine()) claim(); if (mine()) home = { p: found, at: readAt }; if (isSaved(found.id)) keep(); }
+        if (found) { player = found; who = next; state = 'shown'; readAt = Date.now(); store.set('player', who); if (!me && P.own(store.get('standing'), found.id) || mine()) claim(); if (mine()) take(found); if (isSaved(found.id)) keep(); }
         else if (!player) state = r.ok || r.status === 404 ? 'none' : 'busy';
       } catch { if (now !== turn) return; if (!player) state = 'busy'; } finally { clearTimeout(timer); }
       ui.render();
@@ -42,35 +43,61 @@ globalThis.LvlStats = {
       ui.render(); if (people) $('sFound').querySelector('button').focus();
     }
 
+    // The own account's answer goes into every section at once. New matches are said in a line.
+    function take(p) {
+      home = { p, at: Date.now() };
+      const got = ui.follow(p, own); setOwn(got.own && { ...got.own, id: me.id });
+      if (got.xp > 0 && got.matches) ui.toast(ui.t('stNew', { m: ui.count('matches', got.matches), x: n(got.xp) }), undefined, undefined, 6000);
+    }
+    function setOwn(next) { if (next || own) { own = next; store.set('standing', own); } }
+    // A level typed in anywhere is the level from now on. XP added to it keeps the moment it was typed.
+    function tell({ level, xp }, typed) { if (me) setOwn({ tier: ui.current(), year: ui.year(), seen: [], ...own, id: me.id, level, xp, at: typed || !own ? ui.now() : own.at }); }
+    let asking = false;
+    async function sync() {
+      if (!me || asking || document.hidden || !/^https?:$/.test(location.protocol) || home && Date.now() - home.at < FRESH || turn && state === 'loading' && who === 'id/' + me.id) return;
+      asking = true; const id = me.id, p = await readOwn(); asking = false;
+      if (!p || me?.id !== id) return;
+      if (player?.id === id) { player = p; readAt = Date.now(); }
+      take(p); claimLook(p); ui.render();
+    }
+    async function readOwn() {
+      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
+      try { const r = await fetch('/api/player/id/' + me.id, { mode: 'same-origin', credentials: 'omit', signal: stop.signal }); return r.ok ? P.clean(await r.json()) : null; } catch { return null; } finally { clearTimeout(timer); }
+    }
     const mine = () => !!player && me?.id === player.id;
     const visitor = () => !me && !!linked && linked === player?.id;        // a friend's profile, opened by someone without one of their own
-    function claim() { me = { id: player.id, name: player.name, avatar: player.avatar }; store.set('me', me); globalThis.LVL_ME.draw(); }
+    function claimLook(p) { me = { id: p.id, name: p.name, avatar: p.avatar }; store.set('me', me); globalThis.LVL_ME.draw(); }
+    // Another account's level and matches do not go over to this one.
+    function claim() { if (me?.id !== player.id) { own = me ? null : P.own(store.get('standing'), player.id); if (me) ui.leave(); home = null; } claimLook(player); }
     const isSaved = id => saved.some(x => x.id === id);
     // Saved, or its name and picture brought up to date. The newest stands first, and the list ends at 24.
     function keep() { const x = { id: player.id, name: player.name, avatar: player.avatar }, at = saved.findIndex(y => y.id === x.id); if (at < 0) saved = [x, ...saved].slice(0, 24); else saved[at] = x; store.set('saved', saved); }
     async function face() {
       const now = turn;
       if (!home || home.p.id !== me.id || Date.now() - home.at > FRESH) {
-        let p = null; const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
-        try { const r = await fetch('/api/player/id/' + me.id, { mode: 'same-origin', credentials: 'omit', signal: stop.signal }); p = r.ok ? P.clean(await r.json()) : null; } catch { p = null; } finally { clearTimeout(timer); }
+        const p = await readOwn();
         if (now !== turn) return;
         if (!p) return ui.toast(ui.T().stBusy);
-        home = { p, at: Date.now() };
+        take(p);
       }
       facing = true; render(); $('sVs').focus({ preventScroll: true }); $('sVs').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
     // The own profile and its level are written once by hand, so a slip that replaces or removes them can be taken back.
     function regret(text) {
-      const had = me, level = store.get('standing');
+      const had = me, level = own, back = ui.mark();
       return () => ui.toast(text, ui.T().undo, () => {
-        me = had; home = null; store.set('me', me); store.set('standing', level); globalThis.LVL_ME.draw();
-        if (player) { told = P.own(level, player.id); ui.render(); } else load('id/' + me.id);
+        me = had; home = null; own = level; store.set('me', me); store.set('standing', own); back(); globalThis.LVL_ME.draw();
+        if (player) ui.render(); else load('id/' + me.id);
       });
     }
-    const tier = () => player ? P.tier(player, told, ui.year()) : 0;
+    const tier = () => player ? P.tier(player, mine() ? own : null, ui.year()) : 0;
     const monday = () => ui.week().next - 7 * 864e5;
-    const place = () => P.place(player, told, monday(), ui.now());
-    const summary = () => P.sum(player.matches || [], monday(), ui.now());
+    const place = () => P.place(player, mine() ? own : null, monday(), ui.now());
+    // The own week is the tracker's: matches of the account and those logged by hand.
+    const summary = () => {
+      const s = P.sum(player.matches || [], monday(), ui.now()); if (!mine()) return s;
+      const logged = ui.logged(); return { ...s, xp: ui.weekXP(), week: (player.matches || []).filter(m => logged.has(m.at) && m.at >= monday()).map(m => ({ ...m, gain: logged.get(m.at).xp, rate: logged.get(m.at).rate })) };
+    };
     const row = (name, value) => '<div><dt>' + esc(name) + '</dt><dd>' + value + '</dd></div>';
     const button = (id, sign, text, more = '') => '<button type="button" class="btn' + more + '" data-stats="' + id + '">' + (sign ? icon(sign) : '') + '<span>' + esc(text) + '</span></button>';
     function ago(at) {
@@ -114,7 +141,7 @@ globalThis.LvlStats = {
     // The visitor's profile against the player looked at, scored like a match: a point for every line that is higher.
     function drawVersus(T) {
       const on = facing && home && me && !mine(); $('sVs').hidden = !on; if (!on) return paint($('sVs'), '');
-      const v = P.versus(home.p, player, monday(), ui.now()), two = x => new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 }).format(x);
+      const v = P.versus(home.p, player, monday(), ui.now(), ui.weekXP()), two = x => new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 }).format(x);
       const NAME = { rounds: T.stAvg, share: T.stWin, week: T.weekNow, streak: T.stRun, service: T.stShelf, all: T.stCase }, say = (key, x) => x === null ? '–' : key === 'share' ? x + '%' : key === 'rounds' ? two(x) : n(x);
       const side = (p, c) => '<div class="' + c + '">' + portrait(p, 64) + '<b><bdi>' + esc(p.name) + '</bdi></b></div>';
       paint($('sVs'), '<h2 id="sVsTitle">' + esc(T.stVs) + '</h2><div class="board">' + side(home.p, 'us') + '<p class="score"><b' + (v.a >= v.b ? ' class="up"' : '') + '>' + v.a + '</b><i aria-hidden="true">:</i><b' + (v.b >= v.a ? ' class="up"' : '') + '>' + v.b + '</b></p>' + side(player, 'them') + '</div><ul class="lines">' +
@@ -153,7 +180,7 @@ globalThis.LvlStats = {
     }
 
     function drawWeek(T, s) {
-      $('sWeek').hidden = !player.matches?.length;
+      $('sWeek').hidden = !player.matches?.length && !s.xp;
       const g = C.weeklyProgress(s.xp), base = C.baseXP({ ...ui.mode('competitive'), value: s.average }), more = P.toCap(s.xp, base);
       paint($('sWeekXP'), n(Math.round(s.xp)) + ' XP');
       ui.stairs($('sStairs'), { xp: s.xp, stage: g.stage });
@@ -171,7 +198,7 @@ globalThis.LvlStats = {
         '<div class="form" dir="ltr" aria-hidden="true">' + last.map(m => '<i' + (m.won > m.lost ? ' class="w"' : '') + ' style="--v:' + (m.won / top).toFixed(3) + '"><b>' + m.won + '</b></i>').join('') + '</div>' +
         '<p class="keys" aria-hidden="true"><span class="w">' + esc(T.stWon) + '</span><span>' + esc(T.stLost) + '</span></p>' +
         '<ol class="games">' + player.matches.slice(0, 6).map(m => { const g = gains.get(m.at); return '<li' + (m.won > m.lost ? ' class="w"' : '') + '>' + icon('m-' + m.mode) + '<span class="what"><b><bdi>' + esc(m.map || ui.modeName(m.mode)) + '</bdi></b><small>' + esc(ui.modeName(m.mode)) + '</small></span><span class="end num" dir="ltr">' + m.won + '–' + m.lost + '</span><span class="got num" dir="ltr">' + (g ? '+' + n(g.gain) + '<em>' + rate(g.rate) + '</em>' : '<small>' + esc(date(Math.floor(m.at / 864e5), 'short')) + '</small>') + '</span></li>'; }).join('') + '</ol>' +
-        '<p class="told">' + esc(T.stNote) + '</p><p class="from" dir="ltr">Data Provided by <a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">Leetify</a> · <a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
+        '<p class="told">' + esc(mine() ? T.stAuto : T.stNote) + '</p><p class="from" dir="ltr">Data Provided by <a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">Leetify</a> · <a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
     }
 
     function render() {
@@ -202,11 +229,11 @@ globalThis.LvlStats = {
     $('sWho').addEventListener('input', e => { e.target.dir = e.target.value ? 'auto' : ui.T().dir; });
     $('sOwn').onsubmit = e => {
       e.preventDefault();
-      const level = +$('sOwnLevel').value, next = P.own({ id: player.id, level, xp: level === 40 ? 0 : +$('sOwnXP').value, at: ui.now(), year: ui.year(), tier: player.medals ? tier() : +$('sOwnTier').value }, player.id);
+      const level = +$('sOwnLevel').value, next = P.own({ ...(mine() ? own : null), seen: mine() && own?.seen || [], id: player.id, level, xp: level === 40 ? 0 : +$('sOwnXP').value, at: ui.now(), year: ui.year(), tier: player.medals ? tier() : +$('sOwnTier').value }, player.id);
       const wrong = !$('sOwnLevel').value || !(level >= 1 && level <= 40) ? $('sOwnLevel') : !next ? $('sOwnXP') : null;
       for (const x of [$('sOwnLevel'), $('sOwnXP')]) x.setAttribute('aria-invalid', x === wrong);
       if (wrong) return wrong.focus();
-      told = next; fixing = false; store.set('standing', told); claim(); ui.render();
+      claim(); setOwn(next); fixing = false; ui.setLevel(next.level, next.xp); if (!player.medals) ui.setTier(next.tier); take(player); ui.render();
     };
     // The form starts from what is shown, so a small difference is quick to put right.
     function fix() {
@@ -224,21 +251,21 @@ globalThis.LvlStats = {
       }
       if (b.dataset.stats === 'change' || b.dataset.stats === 'forget') {
         const say = b.dataset.stats === 'forget' && regret(ui.T().stGone);
-        if (say) { me = home = null; store.set('me', null); store.set('standing', null); globalThis.LVL_ME.draw(); }
-        turn++; player = told = who = null; fixing = false; state = 'ask'; opened.clear(); store.set('player', null); ui.render(); $('sWho').value = ''; $('sWho').focus(); if (say) say();
+        if (say) { me = home = null; setOwn(null); store.set('me', null); globalThis.LVL_ME.draw(); }
+        turn++; player = who = null; fixing = false; state = 'ask'; opened.clear(); store.set('player', null); ui.render(); $('sWho').value = ''; $('sWho').focus(); if (say) say();
       }
-      if (b.dataset.stats === 'claim') { const say = me && regret(ui.T().stYours + ': ' + player.name); if (told === null) store.set('standing', null); claim(); ui.render(); if (say) say(); }
+      if (b.dataset.stats === 'claim') { const say = me && regret(ui.T().stYours + ': ' + player.name); claim(); take(player); ui.render(); if (say) say(); }
       if (b.dataset.stats === 'face') { b.disabled = true; await face(); b.disabled = false; }
       if (b.dataset.stats === 'keep') { if (isSaved(player.id)) { saved = saved.filter(x => x.id !== player.id); store.set('saved', saved); } else keep(); render(); $('sMe').querySelector('[data-stats=keep]').focus(); }
       if (b.dataset.stats === 'fold') { const kind = b.dataset.kind; opened.has(kind) ? opened.delete(kind) : opened.add(kind); render(); $('sCase').querySelector('[data-kind=' + kind + ']')?.focus(); }
       if (b.dataset.stats === 'pick') { opened.clear(); load('id/' + b.dataset.id); scrollTo({ top: 0 }); }
       if (b.dataset.stats === 'fix') fix();
       if (b.dataset.stats === 'back') { fixing = false; render(); }
-      if (b.dataset.stats === 'use') { const s = summary(), at = place(); ui.use({ current: Math.min(5, tier()), level: at.level, xp: at.xp, ...(s.count ? { rounds: Math.min(16, Math.max(1, Math.round(s.average * 2) / 2)) } : {}) }); }
+      if (b.dataset.stats === 'use') { ui.show('calc'); scrollTo({ top: 0 }); }
     });
     // The picture in the header leads to the visitor's own profile, whoever was looked at last.
     $('mine').addEventListener('click', () => { if (!me) return; ui.show('stats'); scrollTo({ top: 0 }); if (!mine()) { opened.clear(); load('id/' + me.id); } });
     // Opened: what is kept is shown at once, and read again when it is older than a few minutes.
-    return { render, open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
+    return { render, sync, tell, own: () => own, linked: () => !!me && !(home && !home.p.matches?.length), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
   }
 };
