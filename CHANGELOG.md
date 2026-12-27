@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.15.1 · 2026-12-28
+
+- **A calmer page under the hand:** pictures and buttons can no longer be dragged off the page, and the words of the first page are not marked while you turn the medal.
+
 ## 3.15.0 · 2026-12-28
 
 - **One layout in every language:** choosing Arabic no longer turns the site round. Everything keeps its place and only the words change; Arabic lines still read from the right. The player card and the picture of a duel follow the same layout.

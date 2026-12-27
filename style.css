@@ -63,6 +63,9 @@ html { background: var(--bg); scrollbar-color: var(--thumb) transparent; -webkit
 body { zoom: var(--z); margin: 0; min-height: calc(100dvh / var(--z)); color: var(--text); font: 400 14px/1.55 var(--body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 h1, h2, h3, p, ol, ul, dl, dd, fieldset, legend { margin: 0; padding: 0; border: 0; }
 ol, ul { list-style: none; }
+/* Pictures, links and buttons belong to the interface: they are neither pulled off the page nor marked. boot.js does the same for Firefox. */
+img, a { -webkit-user-drag: none; } img { -webkit-touch-callout: none; }
+img, svg, canvas, button, .btn, .top { -webkit-user-select: none; user-select: none; }
 button, input, select { font: inherit; color: inherit; letter-spacing: inherit; }
 button { background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button:disabled { cursor: not-allowed; }

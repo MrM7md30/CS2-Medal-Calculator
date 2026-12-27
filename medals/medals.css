@@ -25,6 +25,9 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 .btn.quiet { color: var(--text); padding-inline: 18px; }
 .btn.quiet::before { background: none; border-color: transparent; }
 .btn.quiet svg { width: 10px; height: 10px; color: var(--sky); }
+/* The page is a show, so its words are not marked while the medal is turned. Fields stay as they are. */
+.tale { -webkit-user-select: none; user-select: none; }
+.tale :is(input, textarea) { -webkit-user-select: text; user-select: text; }
 html:lang(ar) .tale main h2 { line-height: 1.36; }
 
 /* ---------- the medal and its light ---------- */
