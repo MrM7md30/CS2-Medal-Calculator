@@ -782,7 +782,7 @@ select option { background: var(--pop); color: var(--white); }
 }
 .case h3 { padding-bottom: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--line); font: 700 15px/1.4 var(--body); color: var(--text); text-transform: none; }
 .case :is(h2, h3) .num, .shelf h2 .num { margin-inline-start: 5px; color: var(--gold); font-weight: 400; }
-.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 26px 34px; margin-top: 24px; }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 420px), 30%), 1fr)); gap: 26px 34px; margin-top: 24px; }
 .groups .tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 .groups .quiet-link { margin-top: 10px; }
 .stats .facts img { width: 34px; height: 26px; align-self: center; }
@@ -970,7 +970,8 @@ select option { background: var(--pop); color: var(--white); }
 @media (min-width: 1340px) and (min-height: 850px) {
   /* The page is the only thing that scrolls. When the left side is longer than the screen, the medal and the right side stay in view. */
   .calc, .tracker { --screen: calc(100dvh / var(--z) - var(--top)); min-height: var(--screen); }
-  :is(.calc, .tracker) > :is(.arena, .modes, .feed) { position: sticky; top: calc(var(--top) + 16px); align-self: start; height: calc(var(--screen) - 36px); min-height: 0; }
+  /* Not in My Stats: there the badges follow below, and columns that stay in view would slide over them. */
+  :is(.calc:not(.stats), .tracker) > :is(.arena, .modes, .feed) { position: sticky; top: calc(var(--top) + 16px); align-self: start; height: calc(var(--screen) - 36px); min-height: 0; }
   .log .dock-body:has(.care:not([hidden])) { gap: 13px; }
   .setup .dock-body { gap: clamp(7px, 1.2dvh, 18px); padding-block: 12px 14px; }
 }
@@ -1055,6 +1056,7 @@ select option { background: var(--pop); color: var(--white); }
   .calc > .arena { display: contents; container: none; }
   .acts .gold { flex: 1 1 100%; }
   .stats:not(.blank) .setup { order: 0; border-top: 0; }
+  .stats.other:not(.blank) .scene { display: none; }          /* another player's level is not known, so the medal has nothing to say here */
   .scene { order: 1; } .setup { order: 2; } .console { order: 3; } .modes { order: 4; }
   .calc .beams { z-index: -1; }
   /* Fingers need more room than a pointer, and iPhones zoom into any field set smaller than 16px. */

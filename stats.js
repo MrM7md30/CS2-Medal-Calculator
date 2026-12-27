@@ -59,6 +59,14 @@ globalThis.LvlStats = {
       }
       facing = true; render(); $('sVs').focus({ preventScroll: true }); $('sVs').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
+    // The own profile and its level are written once by hand, so a slip that replaces or removes them can be taken back.
+    function regret(text) {
+      const had = me, level = store.get('standing');
+      return () => ui.toast(text, ui.T().undo, () => {
+        me = had; home = null; store.set('me', me); store.set('standing', level); globalThis.LVL_ME.draw();
+        if (player) { told = P.own(level, player.id); ui.render(); } else load('id/' + me.id);
+      });
+    }
     const tier = () => player ? P.tier(player, told, ui.year()) : 0;
     const monday = () => ui.week().next - 7 * 864e5;
     const place = () => P.place(player, told, monday(), ui.now());
@@ -130,12 +138,12 @@ globalThis.LvlStats = {
       else if (done || full) { ui.halt(big); big.textContent = done ? T.stAll : T.ready; paint($('sAsk'), ''); }
       else { const left = C.MEDAL - owned; paint($('sAsk'), esc(T.stLeft)); ui.roll(big, left, [[n(left), 'XP', 'xp']]); }
       const week = !at || done || full ? null : pace(s, at);
-      paint($('sFacts'), row(T.current, now ? ui.medalPic(now) + esc(T.medals[now]) : esc(T.medals[0])) + (done || !at ? '' : row(T.stWay, fig(Math.floor(owned / C.MEDAL * 100) + '%'))) +
+      paint($('sFacts'), (!at && !player.medals ? '' : row(T.current, now ? ui.medalPic(now) + esc(T.medals[now]) : esc(T.medals[0]))) + (done || !at ? '' : row(T.stWay, fig(Math.floor(owned / C.MEDAL * 100) + '%'))) +
         (over ? '' : row(soon ? T.stStarts : T.seasonEnd, digits(esc(date(soon ? first : last, 'parts'))))) + (week ? row(T.stPace, digits(esc(t('perWeek', { n: count('matches', week) })))) : ''));
       const asks = !at || fixing;
-      const other = !at && !mine() && (me || visitor());                                                 // only the player knows their level, so nobody is asked for another's
+      const other = !at && !mine() && !!(me || visitor());                                                 // only the player knows their level, so nobody is asked for another's
       $('sLevel').hidden = asks; $('sOwn').hidden = !asks || other; $('sBack').hidden = !at; $('sOwnTierBox').hidden = !!player.medals;
-      $('sUse').hidden = !at;
+      $('sUse').hidden = !at; $('view-stats').classList.toggle('other', other && !done);
       if (asks && $('sOwnTier').lang !== T.locale) { const had = $('sOwnTier').value; $('sOwnTier').lang = T.locale; $('sOwnTier').innerHTML = T.medals.map((m, i) => '<option value="' + i + '">' + esc(m) + '</option>').join(''); $('sOwnTier').value = had || tier(); }
       if (!at) return;
       const day = at.since && date(Math.floor(at.since / 864e5), 'short');
@@ -215,10 +223,11 @@ globalThis.LvlStats = {
         ui.toast(await ui.copy(url) ? T.stShared : T.copyFail);
       }
       if (b.dataset.stats === 'change' || b.dataset.stats === 'forget') {
-        if (b.dataset.stats === 'forget') { me = home = null; store.set('me', null); store.set('standing', null); globalThis.LVL_ME.draw(); }
-        turn++; player = told = who = null; fixing = false; state = 'ask'; opened.clear(); store.set('player', null); ui.render(); $('sWho').value = ''; $('sWho').focus();
+        const say = b.dataset.stats === 'forget' && regret(ui.T().stGone);
+        if (say) { me = home = null; store.set('me', null); store.set('standing', null); globalThis.LVL_ME.draw(); }
+        turn++; player = told = who = null; fixing = false; state = 'ask'; opened.clear(); store.set('player', null); ui.render(); $('sWho').value = ''; $('sWho').focus(); if (say) say();
       }
-      if (b.dataset.stats === 'claim') { if (told === null) store.set('standing', null); claim(); ui.render(); }
+      if (b.dataset.stats === 'claim') { const say = me && regret(ui.T().stYours + ': ' + player.name); if (told === null) store.set('standing', null); claim(); ui.render(); if (say) say(); }
       if (b.dataset.stats === 'face') { b.disabled = true; await face(); b.disabled = false; }
       if (b.dataset.stats === 'keep') { if (isSaved(player.id)) { saved = saved.filter(x => x.id !== player.id); store.set('saved', saved); } else keep(); render(); $('sMe').querySelector('[data-stats=keep]').focus(); }
       if (b.dataset.stats === 'fold') { const kind = b.dataset.kind; opened.has(kind) ? opened.delete(kind) : opened.add(kind); render(); $('sCase').querySelector('[data-kind=' + kind + ']')?.focus(); }
