@@ -22,8 +22,8 @@ async function ask(path, { answers = {}, headers = {}, method = 'GET', pass = tr
   globalThis.caches = { default: { match: async k => kept.get(k.url)?.clone(), put: async (k, v) => { kept.set(k.url, v); } } };
   globalThis.fetch = async (url, options) => {
     asked.push({ url, options });
-    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : 'image';
-    const a = answers[kind] ?? { search: rows(2), page: xml, items: inventory, games: JSON.stringify(played), image: 'png' }[kind];
+    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : url.startsWith('https://csxp.gg/api/') ? 'streak' : 'image';
+    const a = answers[kind] ?? { search: rows(2), page: xml, items: inventory, games: JSON.stringify(played), image: 'png', streak: '{"steamid64":76561190000000001,"xp_overload":3}' }[kind];
     return typeof a === 'number' ? new Response('', { status: a }) : new Response(a, { headers: { 'content-type': kind === 'image' ? answers.type || 'image/png' : 'text/plain' } });
   };
   const gate = { limit: async () => ({ success: pass }) };
@@ -35,8 +35,10 @@ async function ask(path, { answers = {}, headers = {}, method = 'GET', pass = tr
 
 test('the server answers with a profile the page accepts', async () => {
   const { r, body, asked } = await ask('/api/player/id/' + ID), P = require('../engine/player');
-  assert.equal(r.status, 200); assert.equal(asked.length, 3);
+  assert.equal(r.status, 200); assert.equal(asked.length, 4);
   const p = P.clean(body);
+  assert.equal(p.streak, 3); assert.equal(p.vac, null, 'Steam did not say'); assert.equal((await ask('/api/player/id/' + ID, { answers: { page: xml.replace('<memberSince>', '<vacBanned>1</vacBanned><memberSince>'), streak: 500 } })).body.vac, true);
+  assert.equal((await ask('/api/player/id/' + ID, { answers: { streak: '{"xp_overload":"<b>"}' } })).body.streak, null); assert.equal((await ask('/api/player/id/' + ID, { answers: { items: 403 } })).body.closed, true); assert.equal((await ask('/api/player/id/' + ID, { answers: { items: 429 } })).body.closed, false);
   assert.equal(p.name, '<b>Me</b>', 'the page writes it as text'); assert.equal(p.since, 2016); assert.equal(p.avatar, '/api/picture/avatar/' + 'a'.repeat(40) + '.jpg');
   assert.deepEqual(p.medals, { 2026: { tier: 1, at: Date.parse('2026-09-24T00:00:00Z') }, 2027: { tier: 3, at: Date.parse('2027-01-14T00:00:00Z') } });
   assert.deepEqual(p.shelf.map(x => x.name), ['2027 Service Medal', '2026 Service Medal', 'Cologne 2026 Silver Coin']);
@@ -53,7 +55,7 @@ test('a custom name is looked up first, and a second question is answered from t
 test('medals are kept for a while, so a new reading asks for the matches alone', async () => {
   const id = '/api/player/id/' + ID, one = await ask(id); one.kept.delete('https://lvlcs2.com' + id);
   const two = await ask(id, { kept: one.kept }); assert.deepEqual(two.body.medals, one.body.medals); assert.deepEqual(two.body.shelf, one.body.shelf);
-  assert.ok(two.asked.length === 2 && two.asked.every(a => !a.url.includes('/inventory/')));
+  assert.ok(two.asked.length === 3 && two.asked.every(a => !a.url.includes('/inventory/')));
   assert.equal((await ask('/api/kept/' + ID, { kept: one.kept })).r.status, 404, 'what is kept has no address outside');
   const shut = await ask(id, { answers: { items: 429 } }); assert.equal(shut.kept.size, 1, 'a failed reading is not kept');
   const star = await ask(id, { answers: { items: inventory.replace('Cologne 2026 Silver Coin', '★ Kraków Coin').replace('Cologne 2026 Silver Coin', '★ Kraków Coin') } }); assert.ok(star.body.shelf.some(x => x.name === '★ Kraków Coin'));
@@ -81,7 +83,7 @@ test('nothing but the known addresses is asked for', async () => {
 test('a picture is handed on only if it is one', async () => {
   const path = '/api/picture/item/' + 'a'.repeat(100) + '.png', good = await ask(path);
   assert.equal(good.r.status, 200); assert.equal(good.r.headers.get('content-type'), 'image/png'); assert.equal(good.r.headers.get('x-content-type-options'), 'nosniff');
-  assert.equal(good.asked[0].url, 'https://community.akamai.steamstatic.com/economy/image/' + 'a'.repeat(100) + '/192fx144f');
+  assert.equal(good.asked[0].url, 'https://community.akamai.steamstatic.com/economy/image/' + 'a'.repeat(100) + '/128fx96f');
   for (const type of ['text/html', 'image/svg+xml']) assert.equal((await ask(path, { answers: { type } })).r.status, 502);
   assert.equal((await ask(path, { answers: { image: 'x'.repeat(1e6 + 1) } })).r.status, 502);
 });

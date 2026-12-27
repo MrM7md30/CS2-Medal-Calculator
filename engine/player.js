@@ -35,8 +35,20 @@
     return {
       id: raw.id, name: text(raw.name, 32) || raw.id, avatar: picture(raw.avatar), since: whole(raw.since, 2003, 2100) ? raw.since : null,
       updated: whole(raw.updated, 1, 1e14) ? raw.updated : null, level, xp: level === null ? null : level === 40 ? 0 : raw.xp, medals, matches,
-      shelf: list(raw.shelf).map(x => ({ name: text(x.name, 60), image: picture(x.image) })).filter(x => x.name && x.image).slice(0, 12)
+      vac: typeof raw.vac === 'boolean' ? raw.vac : null, streak: whole(raw.streak, 1, 999) ? raw.streak : 0, closed: raw.closed === true,
+      shelf: list(raw.shelf).map(x => ({ name: text(x.name, 80), image: picture(x.image) })).filter(x => x.name && x.image).slice(0, 600)
     };
+  }
+
+  // The game names its medals, coins and pins in English, and the name says what each is. In the order they are shown.
+  const KINDS = [['service', /Service Medal$/], ['premier', /^Premier Season/], ['genuine', /^Genuine .*Pin$/], ['pin', /Pin$/], ['operation', /Operation|Challenge Coin/], ['trophy', /champion|finalist/i],
+    ['badge', /Veteran|Birthday|Badge$/], ['map', /\bMap\b/], ['major', /\b20\d\d\b/], ['badge', /./]];
+  const SHOWN = ['service', 'premier', 'major', 'operation', 'trophy', 'pin', 'genuine', 'map', 'badge'];
+  function kinds(shelf) {
+    const by = new Map(SHOWN.map(k => [k, []]));
+    for (const x of shelf) by.get(KINDS.find(k => k[1].test(x.name))[0]).push(x);
+    const year = x => +(x.name.match(/\b20\d\d\b/) || [0])[0];
+    return SHOWN.map(kind => ({ kind, items: by.get(kind).sort((a, b) => year(b) - year(a)) })).filter(g => g.items.length);
   }
 
   // What the matches of one week gave, each at its place in the week. Newest first, as they came in.
@@ -81,6 +93,6 @@
   // Matches of an average until the weekly threshold.
   const toCap = (xp, base) => xp >= C.WEEK_CAP || !(base > 0) ? 0 : Math.ceil((C.toBase(C.WEEK_CAP) - C.toBase(xp)) / base - 1e-9);
 
-  const api = { who, name, found, clean, sum, gained, own, place, tier, toCap };
+  const api = { who, name, found, clean, kinds, sum, gained, own, place, tier, toCap };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MedalPlayer = api;
 })(globalThis);

@@ -1,17 +1,17 @@
 /* The small server behind My Stats, a Cloudflare Worker on lvlcs2.com/api/*. It only reads, and only these:
-   /api/player/id/<SteamID64> and /api/player/name/<custom name>   a public Steam profile, its medals and its matches on Leetify
+   /api/player/id/<SteamID64> and /api/player/name/<custom name>   a public Steam profile, its medals, its matches on Leetify and its XP Overload streak on csxp.gg
    /api/find/<text>                                                players whose Steam name is like the text
    /api/picture/avatar/<hash>.jpg and /api/picture/item/<icon>.png  the pictures of that answer, so no visitor is sent to Steam for them
    Every address it asks is built here from a checked value. It keeps no list of who was looked up. The key is the secret LEETIFY_KEY. */
-const STEAM = 'https://steamcommunity.com', LEETIFY = 'https://api-public.cs-prod.leetify.com';
+const STEAM = 'https://steamcommunity.com', LEETIFY = 'https://api-public.cs-prod.leetify.com', CSXP = 'https://csxp.gg/api/';
 const FRESH = 600, SHELF = 3600, WAIT = 7000, MOST = 8e6, PICTURE = 1e6;
 const SAFE = { 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex' };
 const json = (body, status = 200, seconds = 0) => new Response(JSON.stringify(body), { status, headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8', 'cache-control': seconds ? 'public, max-age=' + seconds : 'no-store' } });
 const sorry = status => json({ error: status }, status);
 
 // One address, no redirects, a time limit and a size limit.
-async function get(url, headers = {}, most = MOST) {
-  const r = await fetch(url, { headers, redirect: 'manual', signal: AbortSignal.timeout(WAIT) });
+async function get(url, headers = {}, most = MOST, wait = WAIT) {
+  const r = await fetch(url, { headers, redirect: 'manual', signal: AbortSignal.timeout(wait) });
   if (r.status !== 200) { await r.body?.cancel(); return { status: r.status }; }
   if (+r.headers.get('content-length') > most) { await r.body?.cancel(); return { status: 413 }; }
   const bytes = new Uint8Array(await r.arrayBuffer());                            // in one go: piece by piece costs more time than a free Worker has
@@ -26,8 +26,8 @@ export function profile(xml) {
   const tag = name => (xml.match(new RegExp('<' + name + '>(?:<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>|([^<]*))</' + name + '>')) || []).slice(1).find(x => x !== undefined)?.trim() || '';
   const id = tag('steamID64');
   if (!/^7656119\d{10}$/.test(id)) return null;
-  const face = tag('avatarFull').match(/\/([0-9a-f]{40})_full\.jpg$/), since = tag('memberSince').match(/\b(20\d\d)$/);
-  return { id, name: tag('steamID'), avatar: face ? '/api/picture/avatar/' + face[1] + '.jpg' : null, since: since ? +since[1] : null };
+  const face = tag('avatarFull').match(/\/([0-9a-f]{40})_full\.jpg$/), since = tag('memberSince').match(/\b(20\d\d)$/), vac = tag('vacBanned');
+  return { id, name: tag('steamID'), avatar: face ? '/api/picture/avatar/' + face[1] + '.jpg' : null, since: since ? +since[1] : null, vac: vac === '1' ? true : vac === '0' ? false : null };
 }
 // Steam's own player search. A row gives the number behind the ID, the picture, the name and, if there is one, the custom name.
 const plain = s => s.replace(/&#(x[\da-f]{1,6}|\d{1,7});/gi, (_, c) => { const v = /^x/i.test(c) ? parseInt(c.slice(1), 16) : +c; return v && v <= 0x10ffff ? String.fromCodePoint(v) : ''; }).replace(/&(quot|apos|lt|gt|nbsp|amp);/g, (_, c) => ({ quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', amp: '&' })[c]).trim();
@@ -62,21 +62,21 @@ export function medalOf(icon) {
 // For the search every byte is one letter, which is quick and keeps the places the same.
 export function collection(bytes) {
   const text = new TextDecoder('latin1').decode(bytes); if (!text.slice(-300).includes('"success":1')) return null;
-  const medals = {}, shelf = [], start = '{"appid":730,"classid":"', sign = ' Collectible"';
+  const medals = {}, shelf = [], seen = new Set(), start = '{"appid":730,"classid":"', sign = ' Collectible"';
   for (let hit = text.indexOf(sign), next; hit >= 0; hit = next < 0 ? -1 : text.indexOf(sign, next)) {
     const at = text.lastIndexOf(start, hit); next = text.indexOf(start, hit);
     if (at < 0) continue;
     const item = new TextDecoder().decode(bytes.subarray(at, next < 0 ? at + 6000 : next));
     const pick = key => { const m = item.match(new RegExp('"' + key + '":("(?:[^"\\\\]|\\\\.)*")')); try { return m ? JSON.parse(m[1]) : ''; } catch { return ''; } };
-    const name = pick('name'), icon = pick('icon_url');
-    // "name" also names the parts of a description, so the item's own is the one that ends in what it is.
-    const own = [...item.matchAll(/"(?:market_)?name":("(?:[^"\\]|\\.)*")/g)].map(m => { try { return JSON.parse(m[1]); } catch { return ''; } }).find(x => /(?:Medal|Coin|Badge|Pin|Trophy)$/.test(x)) || name;
-    if (!/(?:Medal|Coin|Badge|Pin|Trophy)$/.test(own) || !/^[\w-]{60,400}$/.test(icon)) continue;
+    // The market name tells a genuine pin from a plain one. The same medal can be there more than once and is shown once.
+    const name = pick('market_name'), icon = pick('icon_url'), key = name + icon;
+    if (!name || !/^[\w-]{60,400}$/.test(icon) || seen.has(key)) continue;
+    seen.add(key);
     const medal = medalOf(icon), day = item.match(/Date of Issue: (\w{3} \d{1,2}, 20\d\d) GMT/), given = day ? Date.parse(day[1] + ' 00:00:00 GMT') : NaN;
-    if (medal && own.endsWith('Service Medal') && !(medals[medal.year]?.tier >= medal.tier)) medals[medal.year] = { tier: medal.tier, at: Number.isFinite(given) ? given : null };
-    shelf.push({ name: own, image: '/api/picture/item/' + icon + '.png', first: own.endsWith('Service Medal') ? 0 : 1 });
+    if (medal && name.endsWith('Service Medal') && !(medals[medal.year]?.tier >= medal.tier)) medals[medal.year] = { tier: medal.tier, at: Number.isFinite(given) ? given : null };
+    shelf.push({ name, image: '/api/picture/item/' + icon + '.png' });
   }
-  return { medals, shelf: shelf.sort((a, b) => a.first - b.first).slice(0, 12).map(({ name, image }) => ({ name, image })) };
+  return { medals, shelf: shelf.sort((a, b) => b.name.endsWith('Service Medal') - a.name.endsWith('Service Medal')).slice(0, 600) };
 }
 
 /* ---- Leetify ---- */
@@ -102,26 +102,31 @@ export function matches(raw) {
 
 // Medals change seldom and are the slow part, so they are kept for an hour. The address they are kept under cannot be asked for from outside.
 async function inventory(id, keep) {
-  const key = new Request('https://lvlcs2.com/api/kept/' + id), had = await caches.default.match(key);
+  const key = new Request('https://lvlcs2.com/api/kept/2/' + id), had = await caches.default.match(key);
   if (had) return { open: await had.json() };
   const got = await quiet(get(STEAM + '/inventory/' + id + '/730/2?l=english&count=2000')), open = got.status === 200 ? collection(got.bytes) : null;
   if (open) keep(caches.default.put(key, json(open, 200, SHELF)));
   return { open, hidden: got.status === 401 || got.status === 403 || got.status === 200 && !open };
 }
+// Weeks in a row past the XP Overload threshold, from the one address of csxp.gg that is open to all. Nothing waits long for it.
+async function overload(id) {
+  const got = await quiet(get(CSXP + id, {}, 1e5, 2500)); if (got.status !== 200) return null;
+  try { const weeks = JSON.parse(words(got)).xp_overload; return Number.isInteger(weeks) && weeks >= 0 && weeks < 1000 ? weeks : null; } catch { return null; }
+}
 async function player(kind, value, env, keep) {
   const played = id => env.LEETIFY_KEY ? quiet(get(LEETIFY + '/v3/profile?steam64_id=' + id, { _leetify_key: env.LEETIFY_KEY })) : { status: 0 };
   const page = quiet(get(STEAM + (kind === 'id' ? '/profiles/' : '/id/') + value + '/?xml=1'));
-  const early = kind === 'id' ? [inventory(value, keep), played(value)] : null;
+  const early = kind === 'id' ? [inventory(value, keep), played(value), overload(value)] : null;
   const got = await page;
   if (got.status !== 200) return sorry(502);
   const who = profile(words(got));
   if (!who) return json({ error: 404 }, 404, 300);
-  const [{ open, hidden }, games] = await Promise.all(early || [inventory(who.id, keep), played(who.id)]);
+  const [{ open, hidden }, games, streak] = await Promise.all(early || [inventory(who.id, keep), played(who.id), overload(who.id)]);
   let history = null;
   if (games.status === 200) try { history = matches(JSON.parse(words(games))); } catch { /* said below: the matches cannot be read now */ }
   if (games.status === 404) history = [];
   const whole = (open || hidden) && history;                                     // an answer with a part missing is asked for again soon
-  return json({ ...who, updated: Date.now(), ...(open || { medals: null, shelf: [] }), matches: history }, 200, whole ? FRESH : 60);
+  return json({ ...who, updated: Date.now(), ...(open || { medals: null, shelf: [], closed: !!hidden }), matches: history, streak }, 200, whole ? FRESH : 60);
 }
 
 // A name as Steam allows it: 2 to 32 signs with a letter or digit among them.
@@ -131,7 +136,7 @@ function wanted(path) {
 }
 
 async function picture(kind, name) {
-  const url = kind === 'avatar' ? 'https://avatars.fastly.steamstatic.com/' + name + '_full.jpg' : 'https://community.akamai.steamstatic.com/economy/image/' + name + '/192fx144f';
+  const url = kind === 'avatar' ? 'https://avatars.fastly.steamstatic.com/' + name + '_full.jpg' : 'https://community.akamai.steamstatic.com/economy/image/' + name + '/128fx96f';
   const got = await quiet(get(url, {}, PICTURE));
   if (got.status !== 200 || !/^image\/(?:png|jpeg|webp)$/.test(got.type)) return sorry(got.status === 404 ? 404 : 502);
   return new Response(got.bytes, { headers: { ...SAFE, 'content-type': got.type, 'cache-control': 'public, max-age=604800, immutable' } });

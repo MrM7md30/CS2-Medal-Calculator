@@ -1,5 +1,13 @@
 # LVL CS2 release notes
 
+## 3.9.0 · 2026-12-27
+
+- **Every badge in its place:** My Stats sorts medals, Major and operation coins, trophies, pins, map coins and badges into groups with a count for each and one for all.
+- **More about the account:** whether Steam lists a VAC ban, and how many weeks in a row it reached XP Overload, read from csxp.gg.
+- **“This is my profile”:** choose your account once and your Steam picture stands in the header of every page and leads back to it. Other players can be looked at without losing your own level. The privacy policy says what is kept and asked for.
+- **A slimmer week:** the weekly XP is one thin bar in My Stats and in the tracker, and the “drag to spin” hint no longer covers the level.
+- **Fixed:** the sign of My Stats was missing on the first page.
+
 ## 3.8.0 · 2026-12-27
 
 - **My Stats, as a beta:** find your Steam account by name, link or ID and see your medals, your latest matches and what each gave in XP this week. Write your level and XP down once, and your Premier, Competitive and Wingman matches are added by themselves. Missions and other modes are not seen, so compare with the game now and then. Matches come from Leetify. The privacy policy says what is asked for and kept.

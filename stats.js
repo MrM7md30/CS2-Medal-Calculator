@@ -1,41 +1,46 @@
 /* My Stats: a player's medals and matches, read from the site's own server (/api/player/…) once they name their account, and the
-   level: the player writes it down once, and the matches after that are counted on.
+   level: the player writes it down once, and the matches after that are counted on. One profile can be called one's own: its picture
+   stands in the header of every page, and only it has a level.
    app.js hands over its helpers, and moves the medal of the calculator here while this view is open. */
 globalThis.LvlStats = {
   create({ C, store, $, ui }) {
     const P = globalThis.MedalPlayer, FRESH = 5 * 6e4, WAIT = 12000;
     const { n, t, esc, fig, icon, paint, digits, count, date, rate } = ui;
     const kept = store.get('player');
-    let who = /^(?:id\/7656119\d{10}|name\/[\w-]{2,32})$/.test(kept) ? kept : null;
+    let me = globalThis.LVL_ME.get();
+    const opened = new Set();                           // groups of badges shown in full
+    let who = /^(?:id\/7656119\d{10}|name\/[\w-]{2,32})$/.test(kept) ? kept : me ? 'id/' + me.id : null;
     let people = null;                                  // the players found under a name
     let player = null, told = null, fixing = false, state = who ? 'loading' : 'ask', readAt = -Infinity, turn = 0;
 
     async function load(next = who) {
-      const mine = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
+      const now = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
       if (next !== who) player = null;
       if (!player) { state = 'loading'; ui.render(); }
       try {
         const r = await fetch('/api/player/' + next, { mode: 'same-origin', credentials: 'omit', signal: stop.signal });
         const found = r.ok ? P.clean(await r.json()) : null;
-        if (mine !== turn) return;
-        if (found) { player = found; told = P.own(store.get('standing'), found.id); who = next; state = 'shown'; readAt = Date.now(); store.set('player', who); }
+        if (now !== turn) return;
+        if (found) { player = found; told = P.own(store.get('standing'), found.id); who = next; state = 'shown'; readAt = Date.now(); store.set('player', who); if (told && !me || mine()) claim(); }
         else if (!player) state = r.ok || r.status === 404 ? 'none' : 'busy';
-      } catch { if (mine !== turn) return; if (!player) state = 'busy'; } finally { clearTimeout(timer); }
+      } catch { if (now !== turn) return; if (!player) state = 'busy'; } finally { clearTimeout(timer); }
       ui.render();
     }
 
     async function seek(path) {
-      const mine = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
+      const now = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
       people = null; state = 'loading'; ui.render();
       try {
         const r = await fetch('/api/' + path, { mode: 'same-origin', credentials: 'omit', signal: stop.signal }), got = r.ok ? P.found(await r.json()) : null;
-        if (mine !== turn) return;
+        if (now !== turn) return;
         if (got?.list.length === 1) return load('id/' + got.list[0].id);
         people = got?.list.length ? got : null; state = people ? 'pick' : got || r.status === 404 ? 'none' : 'busy';
-      } catch { if (mine !== turn) return; state = 'busy'; } finally { clearTimeout(timer); }
+      } catch { if (now !== turn) return; state = 'busy'; } finally { clearTimeout(timer); }
       ui.render(); if (people) $('sFound').querySelector('button').focus();
     }
 
+    const mine = () => !!player && me?.id === player.id;
+    function claim() { me = { id: player.id, name: player.name, avatar: player.avatar }; store.set('me', me); globalThis.LVL_ME.draw(); }
     const tier = () => player ? P.tier(player, told, ui.year()) : 0;
     const monday = () => ui.week().next - 7 * 864e5;
     const place = () => P.place(player, told, monday(), ui.now());
@@ -52,8 +57,23 @@ globalThis.LvlStats = {
       paint($('sMe'), '<div class="me">' + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" width="96" height="96">' : '<span class="face" aria-hidden="true">' + esc([...p.name][0]) + '</span>') +
         '<div><h1><bdi>' + esc(p.name) + '</bdi></h1>' + (p.since ? '<p>' + digits(esc(t('stSince', { y: p.since }))) + '</p>' : '') + (p.updated ? '<p>' + digits(esc(t('stUpdated', { t: ago(p.updated) }))) + '</p>' : '') + '</div></div>' +
         '<button type="button" class="steam-id" data-stats="copy" dir="ltr" aria-label="' + esc(T.stCopy) + ': ' + p.id + '"><span class="num">' + p.id + '</span>' + icon('i-copy') + '</button>' +
-        '<div class="pair"><a class="btn" href="https://steamcommunity.com/profiles/' + p.id + '" target="_blank" rel="noopener noreferrer">' + icon('i-steam') + '<span>' + esc(T.stSteam) + '</span></a>' + button('change', '', T.stChange) + '</div>');
-      paint($('sShelf'), p.shelf.length ? '<h2>' + esc(T.stShelf) + '</h2><ul>' + p.shelf.map(x => '<li><img src="' + esc(x.image) + '" alt="" width="96" height="72" loading="lazy"><bdi>' + esc(x.name) + '</bdi></li>').join('') + '</ul>' : '');
+        '<div class="pair"><a class="btn" href="https://steamcommunity.com/profiles/' + p.id + '" target="_blank" rel="noopener noreferrer">' + icon('i-steam') + '<span>' + esc(T.stSteam) + '</span></a>' + button('change', '', T.stChange) + '</div>' + (mine() ? '' : button('claim', '', T.stMine, ' gold')) +
+        '<ul class="state">' + (p.vac === null ? '' : '<li class="' + (p.vac ? 'bad' : 'ok') + '">' + icon('i-shield') + '<span>' + esc(p.vac ? T.stVac : T.stClean) + '</span></li>') +
+        (p.streak ? '<li class="bolt">' + icon('i-bolt') + '<span>' + digits(esc(t('stStreak', { w: count('weeks', p.streak) }))) + ' <a href="https://csxp.gg/players/' + p.id + '" target="_blank" rel="noopener noreferrer" dir="ltr">csxp.gg</a></span></li>' : '') +
+        (p.shelf.length ? '<li>' + icon('i-medal') + '<span>' + digits(esc(t('stCount', { n: n(p.shelf.length) }))) + '</span></li>' : '') + '</ul>');
+      const groups = P.kinds(p.shelf), service = groups.find(g => g.kind === 'service');
+      paint($('sShelf'), service ? '<h2>' + esc(T.stShelf) + ' ' + fig(service.items.length) + '</h2>' + tiles(service.items) : p.shelf.length ? '' : '<p class="hint">' + esc(p.closed ? T.stClosed : p.medals ? T.medals[0] : T.stUnread) + '</p>');
+      paint($('sKeep'), mine() ? '<button type="button" class="quiet-link" data-stats="forget">' + esc(T.stForget) + '</button>' : '');
+      drawCase(T, groups.filter(g => g !== service));
+    }
+    const tiles = list => '<ul class="tiles">' + list.map(x => '<li><img src="' + esc(x.image) + '" alt="" width="96" height="72" loading="lazy"><bdi>' + esc(x.name) + '</bdi></li>').join('') + '</ul>';
+    // Everything but the service medals, sorted into the groups the game knows. A long group starts folded, so few pictures are loaded.
+    const FEW = 10, KIND = ['service', 'premier', 'major', 'operation', 'trophy', 'pin', 'genuine', 'map', 'badge'];
+    function drawCase(T, groups) {
+      $('sCase').hidden = !groups.length;
+      paint($('sCase'), '<h2 id="sCaseTitle">' + esc(T.stCase) + '</h2><div class="groups">' + groups.map(({ kind, items }) => { const all = opened.has(kind) || items.length <= FEW + 2;
+        return '<section><h3>' + esc(T.stKinds[KIND.indexOf(kind)]) + ' ' + fig(items.length) + '</h3>' + tiles(all ? items : items.slice(0, FEW)) +
+          (items.length > FEW + 2 ? '<button type="button" class="quiet-link" data-stats="fold" data-kind="' + kind + '" aria-expanded="' + all + '">' + digits(esc(all ? T.stLess : t('stMore', { n: n(items.length) }))) + '</button>' : '') + '</section>'; }).join('') + '</div>');
     }
 
     // The year behind the answer: how many matches a week the next medal takes at this player's average.
@@ -76,7 +96,8 @@ globalThis.LvlStats = {
       paint($('sFacts'), row(T.current, now ? ui.medalPic(now) + esc(T.medals[now]) : esc(T.medals[0])) + (done || !at ? '' : row(T.stWay, fig(Math.floor(owned / C.MEDAL * 100) + '%'))) +
         (over ? '' : row(soon ? T.stStarts : T.seasonEnd, digits(esc(date(soon ? first : last, 'parts'))))) + (week ? row(T.stPace, digits(esc(t('perWeek', { n: count('matches', week) })))) : ''));
       const asks = !at || fixing;
-      $('sLevel').hidden = asks; $('sOwn').hidden = !asks; $('sBack').hidden = !at; $('sOwnTierBox').hidden = !!player.medals;
+      const other = !at && me && !mine();                                                 // only the player knows their level, so nobody is asked for another's
+      $('sLevel').hidden = asks; $('sOwn').hidden = !asks || other; $('sBack').hidden = !at; $('sOwnTierBox').hidden = !!player.medals;
       $('sUse').hidden = !at;
       if (asks && $('sOwnTier').lang !== T.locale) { const had = $('sOwnTier').value; $('sOwnTier').lang = T.locale; $('sOwnTier').innerHTML = T.medals.map((m, i) => '<option value="' + i + '">' + esc(m) + '</option>').join(''); $('sOwnTier').value = had || tier(); }
       if (!at) return;
@@ -139,7 +160,7 @@ globalThis.LvlStats = {
       const wrong = !$('sOwnLevel').value || !(level >= 1 && level <= 40) ? $('sOwnLevel') : !next ? $('sOwnXP') : null;
       for (const x of [$('sOwnLevel'), $('sOwnXP')]) x.setAttribute('aria-invalid', x === wrong);
       if (wrong) return wrong.focus();
-      told = next; fixing = false; store.set('standing', told); ui.render();
+      told = next; fixing = false; store.set('standing', told); claim(); ui.render();
     };
     // The form starts from what is shown, so a small difference is quick to put right.
     function fix() {
@@ -150,12 +171,19 @@ globalThis.LvlStats = {
     $('view-stats').addEventListener('click', async e => {
       const b = e.target.closest('[data-stats]'); if (!b) return;
       if (b.dataset.stats === 'copy') ui.toast(await ui.copy(player.id) ? ui.T().stCopied : ui.T().copyFail);
-      if (b.dataset.stats === 'change') { turn++; player = told = who = null; fixing = false; state = 'ask'; store.set('player', null); store.set('standing', null); ui.render(); $('sWho').value = ''; $('sWho').focus(); }
+      if (b.dataset.stats === 'change' || b.dataset.stats === 'forget') {
+        if (b.dataset.stats === 'forget') { me = null; store.set('me', null); store.set('standing', null); globalThis.LVL_ME.draw(); }
+        turn++; player = told = who = null; fixing = false; state = 'ask'; opened.clear(); store.set('player', null); ui.render(); $('sWho').value = ''; $('sWho').focus();
+      }
+      if (b.dataset.stats === 'claim') { if (told === null) store.set('standing', null); claim(); ui.render(); }
+      if (b.dataset.stats === 'fold') { const kind = b.dataset.kind; opened.has(kind) ? opened.delete(kind) : opened.add(kind); render(); $('sCase').querySelector('[data-kind=' + kind + ']')?.focus(); }
       if (b.dataset.stats === 'pick') load('id/' + b.dataset.id);
       if (b.dataset.stats === 'fix') fix();
       if (b.dataset.stats === 'back') { fixing = false; render(); }
       if (b.dataset.stats === 'use') { const s = summary(), at = place(); ui.use({ current: Math.min(5, tier()), level: at.level, xp: at.xp, ...(s.count ? { rounds: Math.min(16, Math.max(1, Math.round(s.average * 2) / 2)) } : {}) }); }
     });
+    // The picture in the header leads to the visitor's own profile, whoever was looked at last.
+    $('mine').addEventListener('click', () => { if (!me) return; ui.show('stats'); scrollTo({ top: 0 }); if (!mine()) { opened.clear(); load('id/' + me.id); } });
     // Opened: what is kept is shown at once, and read again when it is older than a few minutes.
     return { render, open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
   }
