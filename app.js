@@ -384,7 +384,7 @@
   function applyLanguage() {
     setLanguage();
     const root = document.documentElement;
-    root.lang = prefs.lang === 'pt' ? 'pt-BR' : prefs.lang; root.dir = T.dir;
+    root.lang = prefs.lang === 'pt' ? 'pt-BR' : prefs.lang; root.dir = 'ltr';
     document.title = T.title;
     for (const el of $$('[data-t]')) el.textContent = T[el.dataset.t];
     for (const el of $$('[data-d]')) el.innerHTML = digits(esc(T[el.dataset.d]));      // labels whose figures take the numeral face
@@ -515,7 +515,7 @@
     let s = rolls.get(el);
     const first = !s, still = first || document.hidden || calm.matches;
     if (first) { const text = document.createElement('span'); text.className = 'plain'; el.replaceChildren(text); rolls.set(el, s = { value, text, parts: new Map() }); el.painted = null; }
-    const up = value >= s.value; s.value = value;
+    const up = value >= s.value; s.value = value; el.classList.toggle('turned', T.dir === 'rtl' && list.some(x => /[\u0600-\u06FF]/.test(x[1])));
     paint(s.text, list.map(([v, u]) => (v ? '<b dir="ltr">' + v + '</b> ' : '') + '<i>' + esc(u) + '</i>').join(' '));
     for (const [key, p] of s.parts) if (!list.some(x => x[2] === key && x[0])) { p.num.remove(); p.unit.remove(); s.parts.delete(key); }
     let ref = null;
@@ -891,7 +891,7 @@
     for (const b of $$('[data-format]')) b.setAttribute('aria-checked', b.dataset.format === prefs.format);
     put($('nick'), prefs.nick); $('nick').placeholder = nick() || T.nickPh;
     painted = {
-      format: prefs.format, rtl: T.dir === 'rtl', lang: document.documentElement.lang, name: nick(), hero, tier: TIERS[prefs.season][p.target], medal: medalName(p.target), season: prefs.season,
+      format: prefs.format, lang: document.documentElement.lang, name: nick(), hero, tier: TIERS[prefs.season][p.target], medal: medalName(p.target), season: prefs.season,
       level: [T.level, p.level], date: [T.sDate, x.ok ? dayParts(x.arrive) : null, T.noSeason], ready: x.ready && T.ready, daily: [T.sDaily + ' · ' + modeName(x.mode), pieces(x.daily, true).map(q => q.slice(0, 2))],
       head: getComputedStyle(document.documentElement).getPropertyValue('--head').trim()   // the page's own stack, down to the generic family
     };
@@ -1081,8 +1081,8 @@
     const g = e.target.closest?.('[role=radiogroup], [role=tablist]'), move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!g || !move || !e.target.matches('[role=radio], [role=tab]')) return;
     e.preventDefault();
-    const list = $$('[role=radio]:not(:disabled), [role=tab]', g), side = e.key === 'ArrowRight' || e.key === 'ArrowLeft', flip = side && document.documentElement.dir === 'rtl' ? -1 : 1;
-    const next = list[(list.indexOf(e.target) + move * flip + list.length) % list.length], key = Object.entries(next.dataset)[0];
+    const list = $$('[role=radio]:not(:disabled), [role=tab]', g);
+    const next = list[(list.indexOf(e.target) + move + list.length) % list.length], key = Object.entries(next.dataset)[0];
     next.click();
     (key && g.querySelector('[data-' + key[0] + '="' + key[1] + '"]') || next).focus();
   });
@@ -1238,7 +1238,7 @@
   }
   $('langBtn').onclick = () => openLang($('langList').hidden);
   $('langList').onkeydown = e => {
-    const flip = document.documentElement.dir === 'rtl' ? -1 : 1, by = { ArrowDown: 2, ArrowUp: -2, ArrowRight: flip, ArrowLeft: -flip, Home: -at, End: LANGS.length - 1 - at }[e.key];
+    const by = { ArrowDown: 2, ArrowUp: -2, ArrowRight: 1, ArrowLeft: -1, Home: -at, End: LANGS.length - 1 - at }[e.key];
     if (by !== undefined) { e.preventDefault(); at = (at + by + LANGS.length) % LANGS.length; mark(); }
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickLang(LANGS[at]); }
     if (e.key === 'Escape') { openLang(false); $('langBtn').focus(); }

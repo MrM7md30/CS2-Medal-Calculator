@@ -25,7 +25,7 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 .btn.quiet { color: var(--text); padding-inline: 18px; }
 .btn.quiet::before { background: none; border-color: transparent; }
 .btn.quiet svg { width: 10px; height: 10px; color: var(--sky); }
-[dir=rtl] .tale main h2 { line-height: 1.36; }
+html:lang(ar) .tale main h2 { line-height: 1.36; }
 
 /* ---------- the medal and its light ---------- */
 .forge { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: calc(100vh / var(--z)); pointer-events: none; }
@@ -50,7 +50,6 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 
 /* ---------- the way through the page ---------- */
 .way { position: absolute; inset-inline: 0; bottom: -1px; height: 2px; background: var(--sky); transform: scaleX(0); transform-origin: left; }
-[dir=rtl] .way { transform-origin: right; }
 @supports (animation-timeline: scroll()) { .way { animation: way 1ms linear both; animation-timeline: scroll(root); } @keyframes way { to { transform: none; } } }
 .index { position: fixed; z-index: 30; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); display: grid; gap: 2px; }
 .index a { position: relative; display: flex; align-items: center; justify-content: flex-end; height: 30px; padding-inline: 34px 4px; color: var(--white); font: 700 13px/1 var(--body); text-decoration: none; }
@@ -58,7 +57,6 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 .index a:hover::after { background: var(--sky); }
 .index [aria-current]::after { height: 28px; background: var(--sky); }
 .index span { padding: 7px 11px; margin-inline-end: 16px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--pop); opacity: 0; pointer-events: none; transform: translateX(6px); transition: opacity .2s, transform .25s var(--out); white-space: nowrap; }
-[dir=rtl] .index span { transform: translateX(-6px); }
 .index a:is(:hover, :focus-visible) span { opacity: 1; transform: none; }
 
 /* ---------- one button plays the page ---------- */
@@ -67,7 +65,6 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 .play:hover { border-color: var(--on-line); }
 .play svg { width: 17px; height: 17px; color: var(--sky); }
 .play::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--sky); transform: scaleX(var(--played, 0)); transform-origin: left; }
-[dir=rtl] .play::after { transform-origin: right; }
 .play.wide { inset-inline: 0; bottom: clamp(16px, calc(var(--vh) * 3.4), 40px); width: max-content; height: 54px; margin-inline: auto; padding-inline: 22px; }
 .play.gone { opacity: 0; visibility: hidden; }
 .play b { color: var(--muted); font-weight: 400; font-size: 17px; }
@@ -81,7 +78,6 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 .hero { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); align-items: center; gap: 0 calc(var(--vw) * 1); min-height: var(--stage); padding-block: 24px 40px; }
 .hero h1 { display: grid; gap: clamp(8px, calc(var(--vh) * 2), 20px); }
 .sum { display: flex; align-items: flex-start; gap: .07em; font: 400 clamp(72px, min(calc(var(--vw) * 11.35), calc(var(--vh) * 28)), 220px)/.86 var(--fig); direction: ltr; justify-content: flex-start; }
-[dir=rtl] .sum { justify-content: flex-end; }
 .sum .num { font-family: inherit; }
 .sum i { font: 400 .3em/1 var(--fig); color: var(--gold); margin-top: .1em; }
 .hero .in { font: 900 clamp(27px, min(calc(var(--vw) * 4), calc(var(--vh) * 8.4)), 68px)/1.12 var(--head); color: var(--gold); }
@@ -136,7 +132,6 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 .hues { display: grid; grid-template-rows: 100%; height: calc(var(--vh) * 470); }
 .hues > .hold { grid-area: 1 / 1; align-self: start; }
 .times { position: absolute; right: 0; top: 47%; transform: translateY(-50%); font: 400 min(calc(var(--vh) * 58), calc(var(--vw) * 32))/.8 var(--fig); color: color-mix(in srgb, var(--tier) 34%, var(--bg)); transition: color .5s; }
-[dir=rtl] .times { right: auto; left: 0; }
 .hues .hold:not(.under) { display: grid; grid-template: "copy copy copy" auto "cost slot ." minmax(0, 1fr) "gems gems gems" auto "clock clock clock" auto "note note note" auto / minmax(0, 1fr) min(calc(var(--vh) * 54), calc(var(--vw) * 36)) minmax(0, 1fr); column-gap: calc(var(--vw) * 2.4); align-items: center; padding-block: clamp(14px, calc(var(--vh) * 4), 40px) 18px; }
 .hues .copy { grid-area: copy; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; gap: 0 calc(var(--vw) * 4); }
 .hues .copy p { margin-top: 4px; }
@@ -172,10 +167,8 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 .clock { grid-area: clock; --over: 0; padding-inline-end: 6%; }
 .hours { position: relative; height: 20px; background: repeating-linear-gradient(var(--to), rgb(var(--lift) / .24) 0 1px, transparent 1px calc(100% / 24)), rgb(var(--lift) / .07); }
 .hours i { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; width: 100%; background: var(--tier); transform: scaleX(var(--day, 0)); transform-origin: left; transition: transform .8s var(--out), background-color .5s; }
-[dir=rtl] .hours i { transform-origin: right; }
 .hours i + i { inset-inline-start: 100%; width: 6%; background: var(--bad); transform: scaleX(var(--late, 0)); }
 .marks { display: flex; justify-content: space-between; margin: 6px 0 0; color: var(--muted); font-size: 14px; }
-[dir=rtl] .marks { flex-direction: row-reverse; }
 .marks span { width: 0; display: flex; justify-content: center; }
 .hues .hold > .quiet { grid-area: note; margin-top: 10px; font-size: 13.5px; }
 
@@ -193,8 +186,7 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 /* the other medals of the game, each drawn by its own rule: bars for wins, a cup for a Major, four metals for missions */
 .kinds { display: grid; grid-template-columns: minmax(0, 1.2fr) repeat(3, minmax(0, 1fr)); gap: 40px calc(var(--vw) * 3); align-items: start; padding-block: 30px 60px; }
 .kinds .copy h3 { font-size: clamp(21px, calc(var(--vw) * 2.1), 32px); line-height: 1.3; }
-[dir=rtl] .kinds .copy h3 { line-height: 1.5; }
-[dir=rtl] .steps { transform: scaleX(-1); }
+html:lang(ar) .kinds .copy h3 { line-height: 1.5; }
 .kinds article { position: relative; z-index: 2; padding-top: 26px; border-top: 1px solid var(--line-2); }
 .kinds svg { display: block; width: auto; height: 84px; margin-bottom: 18px; overflow: visible; }
 .kinds article p { margin-top: 6px; color: var(--text); font-size: 15.5px; line-height: 1.65; }
@@ -235,7 +227,6 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 .player.me > .face { width: 34px; height: 34px; margin-inline: -2px; background: var(--s2); }
 /* the player card */
 .pcard { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: 104px minmax(0, 1fr) 132px; align-items: center; gap: 20px; width: min(100%, 600px); height: 172px; padding: 0 24px 0 30px; border: 1px solid var(--line-2); background: var(--surface); }
-[dir=rtl] .pcard { padding: 0 30px 0 24px; }
 .pcard .blur { position: absolute; z-index: -1; inset: -40%; width: 180%; max-width: none; height: 180%; object-fit: cover; filter: blur(22px) brightness(.5) saturate(1.2); }
 [data-theme=light] .pcard { --white: #F5F3ED; --text: #D6DDE8; }
 .pcard .face { width: 104px; height: 104px; font-size: 44px; }
@@ -294,7 +285,6 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
 .rules { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 30px; margin-top: 24px; counter-reset: rule; }
 .rules li { padding-top: 20px; border-top: 1px solid var(--line-2); counter-increment: rule; }
 .rules li::before { content: counter(rule); display: block; margin-bottom: 16px; font: 400 58px/1 var(--fig); color: var(--white); direction: ltr; }
-[dir=rtl] .rules li::before { text-align: right; }
 .rules p { margin-top: 8px; font-size: 15.5px; line-height: 1.65; }
 .rules .live { color: var(--gold); font-weight: 700; }
 .tale main a:not(.btn) { color: var(--sky); text-underline-offset: 4px; }
@@ -328,7 +318,6 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
   @media (prefers-reduced-motion: no-preference) {
     .tale section:not(.hero, .climb, .hues) h2 { animation: come 1ms linear both; animation-timeline: view(); animation-range: entry 0% cover 34%; }
     @keyframes come { from { transform: translateX(calc(var(--vw) * var(--from, 5))) skewX(var(--lean)); } }
-    [dir=rtl] .tale { --from: -5; }
     .season g path, .steps g { animation: 1ms linear both; animation-timeline: view(); }
     .season g path { animation-name: win; animation-range: cover calc(12% + var(--i, 0) * 5%) cover calc(20% + var(--i, 0) * 5%); }
     .season g path:nth-child(2) { --i: 1; } .season g path:nth-child(3) { --i: 2; } .season g path:nth-child(4) { --i: 3; } .season g path:nth-child(5) { --i: 4; }
@@ -385,7 +374,7 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
   .climb .lvl { gap: 0; }
   .climb .lvl b { font-size: 92px; }
   .climb .lvl span { display: none; }
-  .climb .grade { align-self: end; align-content: end; justify-content: flex-end; text-align: end; margin: 0 0 12px; gap: 0 12px; }
+  .climb .grade { align-self: end; align-content: end; justify-content: flex-end; text-align: right; margin: 0 0 12px; gap: 0 12px; }
   .grade b { flex-basis: 100%; }                                      /* always two lines, so a longer rank moves nothing */
   .steps40 { height: 24px; }
   .claim { min-height: 0; padding-block: 50px 60px; }
@@ -399,15 +388,15 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
   .hues .copy p, .hues .hold > .quiet { display: none; }
   .hues .slot { max-height: none; min-height: 0; }
   .times { display: none; }                                           /* the medal would cover all but its corners */
-  .cost { display: grid; grid-template-columns: minmax(138px, 1fr) auto; align-items: end; justify-self: stretch; gap: 0 14px; text-align: start; }
+  .cost { display: grid; grid-template-columns: minmax(138px, 1fr) auto; align-items: end; justify-self: stretch; gap: 0 14px; text-align: left; }
   .which { margin: 0; grid-row: 1 / 3; align-self: center; }
   .cost .fig { justify-self: end; flex-wrap: nowrap; font-size: 42px; }
-  .unit { justify-self: end; text-align: end; text-wrap: balance; margin-top: 2px; font-size: 13.5px; line-height: 1.4; }
+  .unit { justify-self: end; text-align: right; text-wrap: balance; margin-top: 2px; font-size: 13.5px; line-height: 1.4; }
   .hues .gems { margin-block: 10px; gap: 2px; justify-content: space-between; }
   .gems button { flex: 1; width: auto; }
   .gems svg { width: 28px; height: 27px; }
   .years { min-height: 0; padding-block: 60px; grid-template-columns: 1fr 1fr; gap: 46px 10px; }
-  .years .copy { order: -1; grid-column: 1 / -1; text-align: start; }
+  .years .copy { order: -1; grid-column: 1 / -1; text-align: left; }
   .years .copy p { margin-inline: 0; }
   .years :is(figure > picture img, .slot) { height: calc(var(--base) * .4); }
   .years figcaption { margin-top: calc(14px + var(--base) * .05); }
@@ -453,7 +442,6 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
   .player.me { height: 54px; }
   .player .slot { width: 46px; height: 46px; margin-inline: -6px; }
   .pcard { grid-template-columns: 74px minmax(0, 1fr) 96px; gap: 14px; height: 132px; padding: 0 12px 0 16px; }
-  [dir=rtl] .pcard { padding: 0 16px 0 12px; }
   .pcard .face { width: 74px; height: 74px; font-size: 32px; }
   .pcard b[data-name] { font-size: 20px; }
   .pcard .slot { height: 100px; }
@@ -497,7 +485,7 @@ html { scroll-behavior: smooth; scroll-padding-top: var(--top); }
   .tale main .hues h2 { font-size: 16.5px; }
   .cost { grid-template-columns: minmax(0, 1fr); }
   .which { grid-row: auto; }
-  .cost :is(.fig, .unit) { justify-self: start; text-align: start; }
+  .cost :is(.fig, .unit) { justify-self: start; text-align: left; }
   .hues .gems { margin-block: 2px; }
   .gems button { grid-auto-flow: column; padding: 6px 0; }
   .hours { height: 10px; }

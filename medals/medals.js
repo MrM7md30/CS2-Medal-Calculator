@@ -108,7 +108,6 @@
     flag: { size: 1, yaw: 0, pitch: .04, tier: 1, turns: 1 },
     yours: { size: .98, yaw: -.4, pitch: .12, tier: 1, turns: 1 }
   };
-  const mirrored = () => T.dir === 'rtl' ? -1 : 1;
   let turns = 0;
   const stops = $$('.slot[data-pose]').map(el => { const def = POSES[el.dataset.pose]; turns += def.turns || 0; return { el, name: el.dataset.pose, def, hold: el.closest('.hold')?.parentNode.id, turns: turns * TAU, tier: def.tier, flat: 'flat' in el.dataset, k: 0, goal: 0 }; });
   const stop = Object.fromEntries(stops.map(s => [s.name, s]));
@@ -153,9 +152,9 @@
 
   function pose(s) {
     const d = s.def, at = flying ? place(s) : { x: .5, y: .5, h: Math.min(s.box.w, s.box.h) / map.sheet.h }, color = LINEAR[s.tier];
-    const p = { x: at.x, y: at.y, h: at.h * (d.small && W <= 940 ? d.small : d.size), yaw: d.yaw * mirrored() + s.turns, pitch: d.pitch, roll: 0, apart: d.apart || 0, cavity: 1 - .6 * (d.apart || 0), color: [...color], show: new Float32Array(P).fill(1), heat: new Float32Array(P), fly: new Float32Array(P), move: new Float32Array(P * 4) };
+    const p = { x: at.x, y: at.y, h: at.h * (d.small && W <= 940 ? d.small : d.size), yaw: d.yaw + s.turns, pitch: d.pitch, roll: 0, apart: d.apart || 0, cavity: 1 - .6 * (d.apart || 0), color: [...color], show: new Float32Array(P).fill(1), heat: new Float32Array(P), fly: new Float32Array(P), move: new Float32Array(P * 4) };
     if (s === stop.build) {
-      p.yaw += (level - 1) / 39 * .88 * mirrored(); p.cavity = lerp(.12, 1, clamp((level - 15) / 21));      // a plate without its ring has no hollow
+      p.yaw += (level - 1) / 39 * .88; p.cavity = lerp(.12, 1, clamp((level - 15) / 21));      // a plate without its ring has no hollow
       for (let i = 0; i < P; i++) { const [a, b] = ARRIVE[i], v = clamp((level - a) / (b - a)); p.show[i] = v; p.heat[i] = i === STONE ? 0 : v < 1 ? 1 : ease(clamp(1 - (level - b) / 4)); p.move[i * 4 + 2] = (1 - v) * 1.4; }
     }
     if (d.apart) for (let i = 0; i < P; i++) { p.move[i * 4 + 2] = DEPTH[i] * d.apart; p.fly[i] = .5 * d.apart; }
@@ -286,7 +285,7 @@
     if (!k) { if (svg.firstChild) svg.replaceChildren(); return; }
     const { w, h } = map.sheet, x0 = flying ? 0 : s.box.left + (s.box.w - w) / 2, y0 = flying ? 0 : s.box.top - Y + (s.box.h - h) / 2, now = state(p);
     svg.innerHTML = names.map(({ box: r, part, at }) => {
-      const q = medal.where(now, part, [at[0] * mirrored(), at[1], at[2]]), x = (x0 + q[0] * w) / W, y = (y0 + q[1] * h) / H, px = v => v / W * 1000, py = v => v / H * 1000;
+      const q = medal.where(now, part, at), x = (x0 + q[0] * w) / W, y = (y0 + q[1] * h) / H, px = v => v / W * 1000, py = v => v / H * 1000;
       const side = (r.left + r.w / 2) / W < x ? 1 : -1, ax = px(side > 0 ? r.right : r.left), ay = py(r.top - Y + r.h / 2), bx = ax + side * 14, dx = x * 1000 - bx, dy = y * 1000 - ay;
       return '<path d="M' + ax.toFixed(1) + ' ' + ay.toFixed(1) + 'H' + bx.toFixed(1) + 'l' + (dx * k).toFixed(1) + ' ' + (dy * k).toFixed(1) + '"/>' + (k > .95 ? '<path class="dot" d="M' + (x * 1000).toFixed(1) + ' ' + (y * 1000).toFixed(1) + 'h.01"/>' : '');
     }).join('');
@@ -391,9 +390,9 @@
   (() => {
     const grip = stop.flag.el; let held = false;
     const pull = e => {
-      const r = $('weeks').getBoundingClientRect(), column = (e.clientX - r.left * ratio) / (r.width * ratio) * 52, flip = T.dir === 'rtl' ? 52 - column : column;
+      const r = $('weeks').getBoundingClientRect(), column = (e.clientX - r.left * ratio) / (r.width * ratio) * 52;
       let best = matches, far = Infinity;
-      for (let v = 3; v <= 30; v++) { const x = pace(v), d = Math.abs(x.column + x.weeks - .5 - flip) + v * .001; if (d < far) { far = d; best = v; } }
+      for (let v = 3; v <= 30; v++) { const x = pace(v), d = Math.abs(x.column + x.weeks - .5 - column) + v * .001; if (d < far) { far = d; best = v; } }
       setPace(best);
     };
     grip.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button) return; held = true; grip.setPointerCapture(e.pointerId); });
@@ -437,7 +436,7 @@
   const setWant = tier => { want = tier; typed = true; recolour(stop.yours, tier); yours(); };
   gems($('want'), 'role="radio"', setWant);
   $('want').onkeydown = e => {
-    const flip = T.dir === 'rtl' ? -1 : 1, by = { ArrowRight: flip, ArrowLeft: -flip, ArrowUp: 1, ArrowDown: -1 }[e.key], free = 6 - mine.have;
+    const by = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: 1, ArrowDown: -1 }[e.key], free = 6 - mine.have;
     if (by) { e.preventDefault(); setWant(mine.have + (want - mine.have - 1 + by + free) % free + 1); $('want').children[want - 1].focus(); }
   };
   for (const [id, key, lo, hi, parts] of FIELDS) {
@@ -575,7 +574,7 @@
     NF = new Intl.NumberFormat(T.locale, { useGrouping: 'always', maximumFractionDigits: 1 }); PR = new Intl.PluralRules(T.locale);
     const f = o => new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', ...o });
     DF = { full: f({ day: 'numeric', month: 'long', year: 'numeric' }), day: f({ day: 'numeric', month: 'long' }), mon: f({ month: 'short' }) };
-    root.lang = code(); root.dir = T.dir; document.title = T.title;
+    root.lang = code(); root.dir = 'ltr'; document.title = T.title;
     for (const el of $$('[data-t]')) el.innerHTML = digits(T[el.dataset.t]);
     for (const el of $$('[data-l]')) el.setAttribute('aria-label', T[el.dataset.l]);
     $('heroSum').textContent = n(C.MEDAL); $('name').placeholder = T.you;
@@ -608,7 +607,7 @@
   $('langBtn').onclick = () => openLang($('langList').hidden);
   $('langList').onclick = e => { const li = e.target.closest('[data-lang]'); if (li) pickLang(li.dataset.lang); };
   $('langList').onkeydown = e => {
-    const flip = T.dir === 'rtl' ? -1 : 1, by = { ArrowDown: 2, ArrowUp: -2, ArrowRight: flip, ArrowLeft: -flip, Home: -at, End: LANGS.length - 1 - at }[e.key];
+    const by = { ArrowDown: 2, ArrowUp: -2, ArrowRight: 1, ArrowLeft: -1, Home: -at, End: LANGS.length - 1 - at }[e.key];
     if (by !== undefined) { e.preventDefault(); at = (at + by + LANGS.length) % LANGS.length; mark(); }
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickLang(LANGS[at]); }
     if (e.key === 'Escape') { openLang(false); $('langBtn').focus(); }

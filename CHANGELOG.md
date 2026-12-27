@@ -1,5 +1,11 @@
 # LVL CS2 release notes
 
+## 3.15.0 · 2026-12-28
+
+- **One layout in every language:** choosing Arabic no longer turns the site round. Everything keeps its place and only the words change; Arabic lines still read from the right. The player card and the picture of a duel follow the same layout.
+- **Every badge with its picture:** My Stats shows all medals, coins and pins there are to collect. The ones you do not hold stand in grey after yours, instead of a list of names. On a phone a long group is folded.
+- **Remove my profile** is a small grey line at the end of the page now.
+
 ## 3.14.0 · 2026-12-27
 
 - **Your progress, week by week:** the weekly tracker keeps the level each week ended on and shows it as a column in the colour of the medal you were working on. Pick a week to read its level and how much XP it added. It stays in your browser, and the backup file carries it.

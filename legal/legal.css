@@ -1,5 +1,6 @@
 /* The privacy policy and the terms: one column to read, in the look of the site. */
 .paper main { max-width: 720px; margin-inline: auto; padding: 44px 24px 56px; font-size: 16px; line-height: 1.75; }
+.paper main[dir=rtl] { text-align: right; }              /* a long text is read from its own side; the page around it stays */
 .paper .top { justify-content: space-between; }
 .paper .ways { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px 22px; font-size: 14px; }
 .paper .ways a { display: inline-flex; align-items: center; min-height: 40px; color: var(--text); text-decoration: none; }

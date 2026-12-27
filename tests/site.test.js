@@ -151,7 +151,7 @@ test('the start finds the language, and a lost file never leaves the page empty'
   const plans = lang => ({ 'lvl.panorama.state': JSON.stringify({ prefs: { lang } }) });
   for (const [search, kept, languages, want] of [['?lang=de', plans('ar'), ['pl'], 'de'], ['', plans('ar'), ['pl'], 'ar'], ['', { 'medal.2026.lang': 'tr' }, ['pl'], 'tr'], ['', {}, ['fr-FR', 'pt-BR'], 'pt'], ['?lang=xx', { 'lvl.panorama.state': '{' }, ['fr'], 'en']]) assert.equal(boot(home, search, '', kept, languages).lang, want);
   const page = boot(home, '?lang=ar');
-  assert.equal(page.root.dir, 'rtl');
+  assert.equal(page.root.lang, 'ar'); assert.equal(page.root.dir, 'ltr', 'no language turns the layout round');
   page.lost('https://lvlcs2.com/analytics.js?v=1'); page.lost('https://www.googletagmanager.com/gtag/js');
   assert.ok(page.waits(), 'an ad blocker does not open the page early');
   page.lost('https://lvlcs2.com/app.js?v=1');
@@ -186,7 +186,7 @@ test('search engines see each page in eight languages', () => {
       assert.ok(sitemap.includes('<loc>' + own + '</loc>'), 'sitemap ' + own);
       for (const p of [page, text]) assert.ok(p.includes('<link rel="alternate" hreflang="' + lang + '" href="' + own + '">'), folder + lang);
       if (i) assert.ok(text.includes('<link rel="canonical" href="' + own + '">') && text.includes(' data-lang="' + LANGS[i] + '"'), own);
-      assert.match(text, new RegExp('<html lang="' + lang + '" dir="' + I18N[LANGS[i]].dir + '"'));
+      assert.match(text, new RegExp('<html lang="' + lang + '" dir="ltr"'));
       assert.doesNotMatch(text, /noindex/);
       for (const m of text.matchAll(/ data-t="(\w+)"[^>]*>([^<]*)</g)) assert.ok(m[2].trim(), own + ' has no text for ' + m[1]);
     }

@@ -68,6 +68,8 @@
     service: (name, x) => name.startsWith(x + ' '), premier: (name, x) => name.includes(x + ' '), operation: (name, x) => name.includes('Operation ' + x + ' '), badge: (name, x) => name === x,
     major: (name, x) => name.includes(x.replace(' Fantasy', '')) && /Fantasy/.test(name) === x.endsWith('Fantasy'), pin: (name, x) => name === x + ' Pin', genuine: (name, x) => name === 'Genuine ' + x + ' Pin'
   };
+  // The picture of a badge to collect, in assets/badges: kind and name. A genuine pin looks like the plain one.
+  const art = (kind, x) => (kind === 'genuine' ? 'pin' : kind) + '-' + x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.webp';
   // Of every group with a known end: how many are held, of how many, and which are not. `year` is the year now, whose service medal can still be earned.
   function tally(shelf, year) {
     const held = new Map(kinds(shelf).map(g => [g.kind, [...new Set(g.items.map(x => plain(x.name)))]])), out = { have: 0, total: 0, by: {} };
@@ -187,6 +189,6 @@
   // Matches of an average until the weekly threshold.
   const toCap = (xp, base) => xp >= C.WEEK_CAP || !(base > 0) ? 0 : Math.ceil((C.toBase(C.WEEK_CAP) - C.toBase(xp)) / base - 1e-9);
 
-  const api = { who, name, found, clean, kinds, tally, versus, sum, gained, follow, goals, own, place, tier, toCap, cleanTrail, mark, weeks };
+  const api = { who, name, found, clean, kinds, tally, art, versus, sum, gained, follow, goals, own, place, tier, toCap, cleanTrail, mark, weeks };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MedalPlayer = api;
 })(globalThis);

@@ -93,6 +93,11 @@ test('a collection is counted against what there is to collect', () => {
   assert.ok(some.by.genuine.missing.includes('Inferno') && some.by.pin.missing.includes('Guardian 2'));
 });
 
+test('every badge to collect has its picture on the site', () => {
+  const by = P.tally([], 2027).by, fs = require('node:fs'), path = require('node:path');
+  for (const [kind, g] of Object.entries(by)) if (kind !== 'service') for (const x of g.missing) assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', 'badges', P.art(kind, x))), kind + ': ' + x + ' has no picture ' + P.art(kind, x));
+});
+
 test('two players are scored line by line, and an unknown figure gives no point', () => {
   const now = Date.UTC(2026, 11, 27), at = (won, lost) => ({ at: now - 36e5, won, lost, mode: 'premier', map: 'Dust II' });
   const player = more => ({ medals: {}, shelf: [], streak: 0, matches: [], ...more }), medal = { name: '2026 Service Medal', image: '/api/picture/a1.png' };

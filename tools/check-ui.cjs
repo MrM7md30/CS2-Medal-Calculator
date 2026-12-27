@@ -26,7 +26,7 @@ try {
     const dom = render('calculator/?lang=' + lang + '&season=' + year, width);
     const html = dom.match(/<html[^>]*>/)[0];
     assert.ok(html.includes('lang="' + lang + '"'), lang + ' language');
-    assert.ok(html.includes('dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"'), lang + ' direction');
+    assert.ok(html.includes('<html lang') && /<html[^>]* dir="ltr"/.test(html), lang + ' direction');
     assert.doesNotMatch(html, /\bwait\b/, lang + ' page still held back');
     assert.ok(dom.match(/<title>([^<]*)<\/title>/)[1].includes(TITLES[lang]), lang + ' title');
     assert.ok(dom.includes('data-season="' + year + '" aria-checked="true"') || new RegExp('data-season="' + year + '"[^>]*aria-checked="true"').test(dom), lang + ' season ' + year);
@@ -42,7 +42,7 @@ try {
   // Chrome runs without a graphics card here, so this is also the page of a visitor without WebGL: every place shows its ordinary picture.
   for (const [lang, width] of [['en', 1440], ['ar', 390], ['es', 768], ['pt-BR', 412], ['ru', 1280], ['tr', 360], ['de', 1024], ['pl', 375]]) {
     const dom = render(lang === 'en' ? '?lang=en' : lang.slice(0, 2) + '/', width), html = dom.match(/<html[^>]*>/)[0], text = { ...I18N, ...MEDALS }[lang === 'pt-BR' ? 'pt' : lang], body = dom.slice(dom.indexOf('<body'), dom.indexOf('<footer'));
-    assert.ok(html.includes('lang="' + lang + '"') && html.includes('dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '"'), lang + ' language and direction');
+    assert.ok(html.includes('lang="' + lang + '"') && /<html[^>]* dir="ltr"/.test(html), lang + ' language and direction');
     assert.doesNotMatch(html, /\bwait\b/, lang + ' page still held back');
     assert.equal(dom.match(/<title>([^<]*)<\/title>/)[1], text.title, lang + ' title');
     const plain = body.replace(/<span class="num">([^<]*)<\/span>/g, '$1');      // figures inside a sentence have a face of their own

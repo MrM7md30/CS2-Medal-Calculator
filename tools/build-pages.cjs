@@ -59,7 +59,7 @@ function page(folder, l) {
   html = html.replace(/(<meta (?:property="og|name="twitter):title" content=")[^"]*/g, (_, a) => a + esc(title));
   if (l === 'en') return html;
   html = html.replace(/(<meta (?:property="og|name="twitter):description" content=")[^"]*/g, (_, a) => a + esc(says));
-  once(/<html lang="en" dir="ltr"/, () => '<!-- Written by tools/build-pages.cjs from index.html: change that file, not this one. -->\n<html lang="' + code(l) + '" dir="' + T.dir + '" data-lang="' + l + '"');
+  once(/<html lang="en" dir="ltr"/, () => '<!-- Written by tools/build-pages.cjs from index.html: change that file, not this one. -->\n<html lang="' + code(l) + '" dir="ltr" data-lang="' + l + '"');
   once(/<!-- boot\.js adds the canonical link[^]*?-->/, () => '<link rel="canonical" href="' + here + '">');
   once(/(<meta property="og:url" content=")[^"]*/, (_, a) => a + here);
   if (folder) once(/("url": "https:\/\/lvlcs2\.com\/calculator\/)"/, () => '"url": "' + here + '"');
@@ -95,7 +95,7 @@ function legal(kind, l) {
   const day = new Intl.DateTimeFormat(T.locale, { timeZone: 'UTC', dateStyle: 'long' }).format(new Date(LEGAL.DATE + 'T00:00:00Z')), title = doc.title + ' | LVL CS2', here = address(folder, l);
   return `<!DOCTYPE html>
 <!-- Written by tools/build-pages.cjs from tools/legal-text.cjs: change that file, not this one. -->
-<html lang="${code(l)}" dir="${T.dir}" data-theme="dark">
+<html lang="${code(l)}" dir="ltr" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com/beacon.min.js/; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -121,7 +121,7 @@ ${[['x-default', 'en'], ...LANGS.map(k => [code(k), k])].map(([tag, k]) => '<lin
     <a href="/${way('calculator/', l)}">${esc(T.tabCalc)}</a>
   </nav>
 </header>
-<main>
+<main dir="${T.dir}">
   <h1>${esc(doc.title)}</h1>
   <p class="when">${esc(D.updated.replace('{d}', day))}</p>
   <p class="intro">${fill(doc.intro)}</p>
