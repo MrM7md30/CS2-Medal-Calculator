@@ -27,6 +27,9 @@
     history.replaceState(null, '', LVL_PAGE(lang, root.dataset.page === 'home' ? '' : 'calculator/') + (query.toString() ? '?' + query : '') + location.hash);
   }
 
+  // Nothing is pulled off the page by its picture or link. Marked text and fields keep what the browser does.
+  addEventListener('dragstart', e => { if (e.target.nodeType === 1 && !e.target.matches('input, textarea')) e.preventDefault(); });
+
   // Holds the page back until its script has filled it in. Meanwhile the header stands there with a line that runs (style.css). If one of the
   // site's own files does not arrive or fails, the page opens as it was written (an ad blocker may well stop analytics.js, and nothing
   // waits for that one). The timer is the last way out.
