@@ -13,10 +13,9 @@ const sorry = status => json({ error: status }, status);
 async function get(url, headers = {}, most = MOST) {
   const r = await fetch(url, { headers, redirect: 'manual', signal: AbortSignal.timeout(WAIT) });
   if (r.status !== 200) { await r.body?.cancel(); return { status: r.status }; }
-  const parts = []; let size = 0;
-  for await (const part of r.body) { size += part.length; if (size > most) return { status: 413 }; parts.push(part); }
-  const bytes = new Uint8Array(size); let at = 0;
-  for (const part of parts) { bytes.set(part, at); at += part.length; }
+  if (+r.headers.get('content-length') > most) { await r.body?.cancel(); return { status: 413 }; }
+  const bytes = new Uint8Array(await r.arrayBuffer());                            // in one go: piece by piece costs more time than a free Worker has
+  if (bytes.length > most) return { status: 413 };
   return { status: 200, type: (r.headers.get('content-type') || '').split(';')[0], bytes };
 }
 const words = got => new TextDecoder().decode(got.bytes);
@@ -59,12 +58,13 @@ export function medalOf(icon) {
   const code = (i, key) => String.fromCharCode(raw.charCodeAt(at + i) ^ key), year = '20' + code(15, 0x9d) + code(16, 0x42), tier = +code(21, 0x08);
   return /^20\d\d$/.test(year) && tier >= 1 && tier <= 6 ? { year, tier } : null;
 }
-// The inventory can hold thousands of items, so only the entries of medals, coins and pins are read out of the text.
+// The inventory can hold thousands of items, so the text is searched for medals, coins and pins, and only their entries are read.
 export function collection(text) {
-  const medals = {}, shelf = [], start = '{"appid":730,"classid":"';
-  for (let at = text.indexOf(start); at >= 0;) {
-    const next = text.indexOf(start, at + 1), item = text.slice(at, next < 0 ? at + 6000 : next); at = next;
-    if (!item.includes(' Collectible"')) continue;
+  const medals = {}, shelf = [], start = '{"appid":730,"classid":"', sign = ' Collectible"';
+  for (let hit = text.indexOf(sign), next; hit >= 0; hit = next < 0 ? -1 : text.indexOf(sign, next)) {
+    const at = text.lastIndexOf(start, hit); next = text.indexOf(start, hit);
+    if (at < 0) continue;
+    const item = text.slice(at, next < 0 ? at + 6000 : next);
     const pick = key => { const m = item.match(new RegExp('"' + key + '":("(?:[^"\\\\]|\\\\.)*")')); try { return m ? JSON.parse(m[1]) : ''; } catch { return ''; } };
     const name = pick('name'), icon = pick('icon_url');
     // "name" also names the parts of a description, so the item's own is the one that ends in what it is.
@@ -107,7 +107,7 @@ async function player(kind, value, env) {
   const who = profile(words(got));
   if (!who) return json({ error: 404 }, 404, 300);
   const [items, games] = await Promise.all(early || [inventory(who.id), played(who.id)]);
-  const list = items.status === 200 ? words(items) : '', open = list.includes('"success":1'), hidden = items.status === 401 || items.status === 403 || items.status === 200 && !open;
+  const list = items.status === 200 ? words(items) : '', open = list.slice(-300).includes('"success":1'), hidden = items.status === 401 || items.status === 403 || items.status === 200 && !open;
   let history = null;
   if (games.status === 200) try { history = matches(JSON.parse(words(games))); } catch { /* said below: the matches cannot be read now */ }
   if (games.status === 404) history = [];
