@@ -10,6 +10,7 @@ exclude:
   - docs
   - tests
   - tools
+  - server
   - .github
   - node_modules
   - LVL-CS2-preview.html

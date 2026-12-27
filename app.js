@@ -157,7 +157,7 @@
   // A single match has no half rounds. A new draft starts from the player's average.
   const oneMatch = key => ({ key, value: Math.max(1, Math.round(modeOf(key).value)), xp: null });
   let draft = { key: 'competitive', value: ROUNDS, xp: null };
-  const named = () => ({ '#tracker': 'week', '#profile': 'card' })[location.hash] || 'calc';
+  const named = () => ({ '#stats': 'stats', '#tracker': 'week', '#profile': 'card' })[location.hash] || 'calc';
   let tab = named();
   let solved = [];
   let touring = -1;                                   // the stop the first-visit tour is at, -1 when it is closed
@@ -682,8 +682,9 @@
     console.info('3D stage off, showing the flat medal:', why);
     stage?.run(false); stage = false; $('medalGL').hidden = true; $('medalGL').replaceChildren(); $('medal').classList.remove('live');
   }
-  async function setStage() {
-    const tier = P().target, year = prefs.season, lines = [prefs.nick || 'LVL CS2', n(C.MEDAL) + ' XP'], key = [year, tier, ...lines].join('|'), host = $('medalGL');
+  const onStage = () => tab === 'calc' || tab === 'stats';                             // the views the medal stands in
+  async function setStage(tier = P().target) {
+    const year = prefs.season, lines = [prefs.nick || 'LVL CS2', n(C.MEDAL) + ' XP'], key = [year, tier, ...lines].join('|'), host = $('medalGL');
     $('medalImg').alt = medalName(tier) + ' ' + year;
     host.setAttribute('aria-label', medalName(tier) + ' ' + year);
     if (key === stageKey) return;
@@ -698,7 +699,7 @@
       if (!stage) {
         host.hidden = false;
         stage = globalThis.LvlStage.create(host, { still: calm.matches, sharp: wide.matches, lost: () => flatMedal('it cannot keep up, or the graphics driver stopped') });
-        new IntersectionObserver(([e]) => { if (stage) stage.run(e.isIntersecting && tab === 'calc'); }).observe(host);
+        new IntersectionObserver(([e]) => { if (stage) stage.run(e.isIntersecting && onStage()); }).observe(host);
       }
       await stage.show({ key: year + '-' + tier, tier, year, color: TIERS[year][tier], solid, lines }, art);
       if (stage) $('medal').classList.add('live');
@@ -850,7 +851,7 @@
     const p = P();
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
     solved = compare();
-    document.documentElement.style.setProperty('--tier', TIERS[prefs.season][p.target]);   // the whole page takes the medal's light
+    document.documentElement.style.setProperty('--tier', TIERS[prefs.season][tab === 'stats' ? stats.tier() : p.target]);   // the whole page takes the medal's light
     for (const b of $$('[data-season]')) b.setAttribute('aria-checked', +b.dataset.season === prefs.season);
     if (tab === 'calc') {
       $('planCode').textContent = Code.write(p, prefs.season) || '';
@@ -864,6 +865,7 @@
       $('capLine').hidden = !says; $('capLine').classList.toggle('over', waste >= 1);
       if (says) paint($('capLine'), digits(esc(waste >= 1 ? t('capSave', { c: n(C.WEEK_CAP), t: span(waste, true), x: n(Math.round(waste * pay)) }) : t('capSafe', { c: n(C.WEEK_CAP), x: n(1000), t: span(Math.round(1000 / pay / 60) * 60, true) }))));
     }
+    if (tab === 'stats') { stats.render(); setStage(stats.tier()); renderMini(); }
     if (tab === 'week') { renderTracker(); chip(); }
     renderOpen();
     if (tab === 'card') renderCard();
@@ -879,10 +881,12 @@
   function show(next) {
     if (next !== 'calc' && visiting()) goHome();                                       // the week and the card are the visitor's own
     tab = next; ranked = false;
-    for (const k of ['calc', 'week', 'card']) { $('view-' + k).hidden = k !== tab; const b = $('tab-' + k); b.setAttribute('aria-selected', k === tab); b.tabIndex = k === tab ? 0 : -1; }
-    if (stage) stage.run(tab === 'calc');
-    history.replaceState(null, '', location.pathname + location.search + { calc: '#calculator', week: '#tracker', card: '#profile' }[tab]);
+    for (const k of ['calc', 'stats', 'week', 'card']) { $('view-' + k).hidden = k !== tab; const b = $('tab-' + k); b.setAttribute('aria-selected', k === tab); b.tabIndex = k === tab ? 0 : -1; }
+    if (onStage()) { const scene = tab === 'stats' ? $('sScene') : $('arena').querySelector('.scene'), medal = $('medal'); if (medal.parentElement !== scene) scene.querySelector('.beams').after(medal); }
+    if (stage) stage.run(onStage());
+    history.replaceState(null, '', location.pathname + location.search + { calc: '#calculator', stats: '#stats', week: '#tracker', card: '#profile' }[tab]);
     render();
+    if (tab === 'stats') stats.open();
   }
   // A language or season named in the address follows the player's choice, or a reload would bring the old one back.
   const follow = (k, v) => { if (query.has(k)) { query.set(k, v); history.replaceState(null, '', location.pathname + '?' + query + location.hash); } };
@@ -1007,7 +1011,7 @@
     toast(T.resetDone, T.undo, () => { plans[y] = old; render(); });
   };
   $('toCard').onclick = () => { show('card'); scrollTo({ top: 0 }); };
-  $('more').addEventListener('toggle', () => { if (prefs.more !== $('more').open) { prefs.more = $('more').open; save(); if (prefs.more) { const column = $('more').parentElement; column.scrollTop = column.scrollHeight; } } });
+  $('more').addEventListener('toggle', () => { if (prefs.more !== $('more').open) { prefs.more = $('more').open; save(); } });
   $('info').addEventListener('keydown', e => { if (e.key === 'Escape' && $('info').open) { $('info').open = false; $('info').querySelector('summary').focus(); } });
   $('turn').onclick = () => { if (stage) stage.turn(); };
   $('mini').onclick = () => scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
@@ -1092,6 +1096,19 @@
     next.plans[year] = cleanPlan({ ...had, ...plan, tune }, year); next.prefs.season = year;
     $('codeIn').value = ''; replaceAll(next, T.codeLoaded);
   };
+
+  /* the player's own account (stats.js) */
+  const stats = globalThis.LvlStats.create({ C, store, $, ui: {
+    T: () => T, year: () => prefs.season, now, week, season, iso, n, t, esc, fig, icon, paint, digits, count, date, rate, roll, halt, stairs, medalName, medalPic, toast, render,
+    mode: key => MODES.find(m => m.key === key), modeName: key => modeName(modeOf(key)), copy: text => copyText(text),
+    // The plan of this season takes the player's numbers, and the message offers the way back.
+    use(own) {
+      store.set('welcome', 1);                                                         // the account has answered the first questions
+      const next = copyOf(record()), had = next.plans[prefs.season];
+      next.plans[prefs.season] = cleanPlan({ ...had, ...own, target: Math.max(had.target, own.current + 1) }, prefs.season);
+      show('calc'); scrollTo({ top: 0 }); replaceAll(next, T.stUsed);
+    }
+  } });
 
   /* a copy of everything saved, as a file */
   $('exportData').onclick = () => {
@@ -1301,7 +1318,7 @@
   document.fonts.ready.then(() => {
     for (const face in widths) delete widths[face];
     for (const el of $$('.odo')) { const text = el.shown; el.shown = null; spin(el, text, true, true); }
-    fit($('big')); fit($('weekXP'));
+    fit($('big')); fit($('sBig')); fit($('weekXP'));
   });
   new IntersectionObserver(([e]) => { away = !e.isIntersecting; renderMini(); }, { rootMargin: '-58px 0px 0px 0px' }).observe(document.querySelector('.verdict'));
   (function beat() { tick(); chip(); setTimeout(beat, 1000 - now() % 1000 + 8); })();        // on the second, so none is skipped
@@ -1327,7 +1344,7 @@
   } catch { /* storage blocked: the banner asks */ }
   // The two questions come first, then the short tour, and the cookie card only once both are out of the way.
   // Someone who answered at the end of the Service Medal page (it leaves a 2 here) goes straight to the tour.
-  if (shared && store.get('welcome') === 2) begin(P()); else if (store.get('welcome') !== 1 && !shared) openWelcome(); else settle();
+  if (shared && store.get('welcome') === 2) begin(P()); else if (store.get('welcome') !== 1 && !shared && tab !== 'stats') openWelcome(); else settle();
   if (guest) toast(T.guestPlan, T.guestBack, () => { if (guest) goHome(); applyLanguage(); render(); }, 15000);
   document.fonts.ready.then(() => { aim(); if (tab === 'card') renderCard(); });
 })();

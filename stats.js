@@ -1,0 +1,162 @@
+/* My Stats: a player's medals and matches, read from the site's own server (/api/player/…) once they name their account, and the
+   level: the player writes it down once, and the matches after that are counted on.
+   app.js hands over its helpers, and moves the medal of the calculator here while this view is open. */
+globalThis.LvlStats = {
+  create({ C, store, $, ui }) {
+    const P = globalThis.MedalPlayer, FRESH = 5 * 6e4, WAIT = 12000;
+    const { n, t, esc, fig, icon, paint, digits, count, date, rate } = ui;
+    const kept = store.get('player');
+    let who = /^(?:id\/7656119\d{10}|name\/[\w-]{2,32})$/.test(kept) ? kept : null;
+    let people = null;                                  // the players found under a name
+    let player = null, told = null, fixing = false, state = who ? 'loading' : 'ask', readAt = -Infinity, turn = 0;
+
+    async function load(next = who) {
+      const mine = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
+      if (next !== who) player = null;
+      if (!player) { state = 'loading'; ui.render(); }
+      try {
+        const r = await fetch('/api/player/' + next, { mode: 'same-origin', credentials: 'omit', signal: stop.signal });
+        const found = r.ok ? P.clean(await r.json()) : null;
+        if (mine !== turn) return;
+        if (found) { player = found; told = P.own(store.get('standing'), found.id); who = next; state = 'shown'; readAt = Date.now(); store.set('player', who); }
+        else if (!player) state = r.ok || r.status === 404 ? 'none' : 'busy';
+      } catch { if (mine !== turn) return; if (!player) state = 'busy'; } finally { clearTimeout(timer); }
+      ui.render();
+    }
+
+    async function seek(path) {
+      const mine = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
+      people = null; state = 'loading'; ui.render();
+      try {
+        const r = await fetch('/api/' + path, { mode: 'same-origin', credentials: 'omit', signal: stop.signal }), got = r.ok ? P.found(await r.json()) : null;
+        if (mine !== turn) return;
+        if (got?.list.length === 1) return load('id/' + got.list[0].id);
+        people = got?.list.length ? got : null; state = people ? 'pick' : got || r.status === 404 ? 'none' : 'busy';
+      } catch { if (mine !== turn) return; state = 'busy'; } finally { clearTimeout(timer); }
+      ui.render(); if (people) $('sFound').querySelector('button').focus();
+    }
+
+    const tier = () => player ? P.tier(player, told, ui.year()) : 0;
+    const monday = () => ui.week().next - 7 * 864e5;
+    const place = () => P.place(player, told, monday(), ui.now());
+    const summary = () => P.sum(player.matches || [], monday(), ui.now());
+    const row = (name, value) => '<div><dt>' + esc(name) + '</dt><dd>' + value + '</dd></div>';
+    const button = (id, sign, text, more = '') => '<button type="button" class="btn' + more + '" data-stats="' + id + '">' + (sign ? icon(sign) : '') + '<span>' + esc(text) + '</span></button>';
+    function ago(at) {
+      const min = Math.min(0, Math.round((at - Date.now()) / 6e4)), f = new Intl.RelativeTimeFormat(ui.T().locale, { numeric: 'auto' });
+      return min > -60 ? f.format(min, 'minute') : min > -1440 ? f.format(Math.round(min / 60), 'hour') : f.format(Math.round(min / 1440), 'day');
+    }
+
+    function drawPlayer(T) {
+      const p = player;
+      paint($('sMe'), '<div class="me">' + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" width="96" height="96">' : '<span class="face" aria-hidden="true">' + esc([...p.name][0]) + '</span>') +
+        '<div><h1><bdi>' + esc(p.name) + '</bdi></h1>' + (p.since ? '<p>' + digits(esc(t('stSince', { y: p.since }))) + '</p>' : '') + (p.updated ? '<p>' + digits(esc(t('stUpdated', { t: ago(p.updated) }))) + '</p>' : '') + '</div></div>' +
+        '<button type="button" class="steam-id" data-stats="copy" dir="ltr" aria-label="' + esc(T.stCopy) + ': ' + p.id + '"><span class="num">' + p.id + '</span>' + icon('i-copy') + '</button>' +
+        '<div class="pair"><a class="btn" href="https://steamcommunity.com/profiles/' + p.id + '" target="_blank" rel="noopener noreferrer">' + icon('i-steam') + '<span>' + esc(T.stSteam) + '</span></a>' + button('change', '', T.stChange) + '</div>');
+      paint($('sShelf'), p.shelf.length ? '<h2>' + esc(T.stShelf) + '</h2><ul>' + p.shelf.map(x => '<li><img src="' + esc(x.image) + '" alt="" width="96" height="72" loading="lazy"><bdi>' + esc(x.name) + '</bdi></li>').join('') + '</ul>' : '');
+    }
+
+    // The year behind the answer: how many matches a week the next medal takes at this player's average.
+    function pace(s, at) {
+      const { first, last, open, soon, over } = ui.season(), mode = { ...ui.mode('competitive'), value: s.average };
+      if (over || !(C.baseXP(mode) > 0)) return null;
+      const now = tier(), cal = C.calendar({ start: ui.iso(open), end: ui.iso(last), current: now, target: now + 1, level: at.level, xp: at.xp, missions: true, reward: C.AVERAGE, weekXP: soon ? 0 : Math.round(s.xp) });
+      const r = C.estimate(cal, mode);
+      return r.impossible ? null : Math.max(1, Math.ceil(r.count / Math.max(1, (last - open + 1) / 7)));
+    }
+
+    function drawAnswer(T, s, at) {
+      const y = ui.year(), now = tier(), done = now === 6, full = at?.level === 40, owned = at && (at.level - 1) * C.LEVEL + at.xp, { first, last, soon, over } = ui.season(), big = $('sBig');
+      paint($('sName'), esc(ui.medalName(done ? 6 : now + 1)) + ' ' + fig(y));
+      big.classList.toggle('word', done || full); big.classList.toggle('done', done || full); big.hidden = !at && !done;
+      if (!at && !done) { ui.halt(big); paint($('sAsk'), esc(T.stAsk)); }
+      else if (done || full) { ui.halt(big); big.textContent = done ? T.stAll : T.ready; paint($('sAsk'), ''); }
+      else { const left = C.MEDAL - owned; paint($('sAsk'), esc(T.stLeft)); ui.roll(big, left, [[n(left), 'XP', 'xp']]); }
+      const week = !at || done || full ? null : pace(s, at);
+      paint($('sFacts'), row(T.current, now ? ui.medalPic(now) + esc(T.medals[now]) : esc(T.medals[0])) + (done || !at ? '' : row(T.stWay, fig(Math.floor(owned / C.MEDAL * 100) + '%'))) +
+        (over ? '' : row(soon ? T.stStarts : T.seasonEnd, digits(esc(date(soon ? first : last, 'parts'))))) + (week ? row(T.stPace, digits(esc(t('perWeek', { n: count('matches', week) })))) : ''));
+      const asks = !at || fixing;
+      $('sLevel').hidden = asks; $('sOwn').hidden = !asks; $('sBack').hidden = !at; $('sOwnTierBox').hidden = !!player.medals;
+      $('sUse').hidden = !at;
+      if (asks && $('sOwnTier').lang !== T.locale) { const had = $('sOwnTier').value; $('sOwnTier').lang = T.locale; $('sOwnTier').innerHTML = T.medals.map((m, i) => '<option value="' + i + '">' + esc(m) + '</option>').join(''); $('sOwnTier').value = had || tier(); }
+      if (!at) return;
+      const day = at.since && date(Math.floor(at.since / 864e5), 'short');
+      paint($('sLevel'), '<div class="strip-head"><h2>' + esc(T.level) + ' ' + fig(at.level) + ' ' + digits(esc(t('of', { n: 40 }))) + '</h2><p>' + fig(n(at.xp) + ' / ' + n(C.LEVEL)) + ' XP</p></div><div class="levels" aria-hidden="true">' +
+        Array.from({ length: 40 }, (_, i) => '<i style="--f:' + (full || i < at.level - 1 ? 100 : i === at.level - 1 ? Math.round(at.xp / C.LEVEL * 100) : 0) + '%"></i>').join('') + '</div>' +
+        (day ? '<p class="how">' + digits(esc(t('stTold', { d: day }))) + ' <button type="button" data-stats="fix">' + esc(T.stFix) + '</button></p>' : ''));
+    }
+
+    function drawWeek(T, s) {
+      $('sWeek').hidden = !player.matches?.length;
+      const g = C.weeklyProgress(s.xp), base = C.baseXP({ ...ui.mode('competitive'), value: s.average }), more = P.toCap(s.xp, base);
+      paint($('sWeekXP'), n(Math.round(s.xp)) + ' XP');
+      ui.stairs($('sStairs'), { xp: s.xp, stage: g.stage });
+      $('sEach').hidden = !base;
+      if (base) [...$('sStairs').children].slice(0, 3).forEach((x, i) => paint(x.querySelector('span'), fig('+' + n(base * C.RATES[i]))));
+      paint($('sLeft'), digits(esc(g.stage < 3 ? more ? t('stCap', { x: n(Math.ceil(C.WEEK_CAP - s.xp)), m: count('matches', more) }) : t('left', { x: n(Math.ceil(g.left)), r: rate(g.rate) }) : t('past', { x: n(C.WEEK_CAP) }))));
+    }
+
+    function drawPlay(T, s) {
+      const none = !player.matches ? T.stBusy : !player.matches.length ? T.stJoin : T.stNoPlay;
+      if (!s.count) return paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2></header><p class="empty">' + esc(none) + '</p>' + (none === T.stJoin ? '<p class="from" dir="ltr"><a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">leetify.com</a></p>' : ''));
+      const last = player.matches.filter(m => m.mode !== 'wingman').slice(0, 10).reverse(), top = Math.max(13, ...last.map(m => m.won)), gains = new Map(s.week.map(m => [m.at, m])), two = v => new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 }).format(v);
+      paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2><p>' + digits(esc(t('stFrom', { m: count('matches', s.count) }))) + '</p></header>' +
+        '<div class="scores"><p><span>' + esc(T.stAvg) + '</span><b dir="ltr">' + two(s.average) + '</b></p><p><span>' + esc(T.stWin) + '</span><b dir="ltr">' + Math.round(s.share * 100) + '%</b></p></div>' +
+        '<div class="form" dir="ltr" aria-hidden="true">' + last.map(m => '<i' + (m.won > m.lost ? ' class="w"' : '') + ' style="--v:' + (m.won / top).toFixed(3) + '"><b>' + m.won + '</b></i>').join('') + '</div>' +
+        '<p class="keys" aria-hidden="true"><span class="w">' + esc(T.stWon) + '</span><span>' + esc(T.stLost) + '</span></p>' +
+        '<ol class="games">' + player.matches.slice(0, 6).map(m => { const g = gains.get(m.at); return '<li' + (m.won > m.lost ? ' class="w"' : '') + '>' + icon('m-' + m.mode) + '<span class="what"><b><bdi>' + esc(m.map || ui.modeName(m.mode)) + '</bdi></b><small>' + esc(ui.modeName(m.mode)) + '</small></span><span class="end num" dir="ltr">' + m.won + '–' + m.lost + '</span><span class="got num" dir="ltr">' + (g ? '+' + n(g.gain) + '<em>' + rate(g.rate) + '</em>' : '<small>' + esc(date(Math.floor(m.at / 864e5), 'short')) + '</small>') + '</span></li>'; }).join('') + '</ol>' +
+        '<p class="told">' + esc(T.stNote) + '</p><p class="from" dir="ltr">Data Provided by <a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">Leetify</a> · <a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
+    }
+
+    function render() {
+      const T = ui.T(), on = state === 'shown';
+      $('view-stats').classList.toggle('blank', !on); $('sAnswer').hidden = !on; $('sForm').hidden = on;
+      $('sWho').placeholder = T.stHint; $('sWho').setAttribute('aria-label', T.stHint); $('sWho').dir = $('sWho').value ? 'auto' : T.dir;
+      $('sGo').disabled = state === 'loading';
+      $('sGo').firstChild.textContent = state === 'loading' ? T.stLoading : T.stShow;
+      if ((state === 'none' || state === 'busy') && who && !$('sWho').value) $('sWho').value = who.replace(/^\w+\//, '');      // a second try needs no typing
+      const said = { bad: T.stBad, none: T.stNone, busy: T.stBusy }[state] || '';
+      if ($('sSaid').textContent !== said) $('sSaid').textContent = said;
+      $('sFound').hidden = state !== 'pick';
+      if (state === 'pick') paint($('sFound'), '<h3>' + esc(T.stPick) + '</h3><ul>' + people.list.map(x => '<li><button type="button" data-stats="pick" data-id="' + x.id + '">' + (x.avatar ? '<img src="' + esc(x.avatar) + '" alt="" width="40" height="40">' : '<span class="face" aria-hidden="true">' + esc([...x.name][0]) + '</span>') +
+        '<span><b><bdi>' + esc(x.name) + '</bdi></b><small dir="ltr">' + esc(x.custom || x.id) + '</small></span></button></li>').join('') + '</ul>' + (people.more ? '<p>' + esc(T.stNot) + '</p>' : ''));
+      if (!on) return;
+      const s = summary();
+      drawPlayer(T); drawAnswer(T, s, place()); drawWeek(T, s); drawPlay(T, s);
+    }
+
+    $('sForm').onsubmit = e => {
+      e.preventDefault();
+      const next = P.who($('sWho').value), name = next ? null : P.name($('sWho').value);
+      if (next) return load(next);
+      if (name) return seek(name);
+      state = 'bad'; render(); $('sWho').focus();
+    };
+    $('sWho').addEventListener('input', e => { e.target.dir = e.target.value ? 'auto' : ui.T().dir; });
+    $('sOwn').onsubmit = e => {
+      e.preventDefault();
+      const level = +$('sOwnLevel').value, next = P.own({ id: player.id, level, xp: level === 40 ? 0 : +$('sOwnXP').value, at: ui.now(), year: ui.year(), tier: player.medals ? tier() : +$('sOwnTier').value }, player.id);
+      const wrong = !$('sOwnLevel').value || !(level >= 1 && level <= 40) ? $('sOwnLevel') : !next ? $('sOwnXP') : null;
+      for (const x of [$('sOwnLevel'), $('sOwnXP')]) x.setAttribute('aria-invalid', x === wrong);
+      if (wrong) return wrong.focus();
+      told = next; fixing = false; store.set('standing', told); ui.render();
+    };
+    // The form starts from what is shown, so a small difference is quick to put right.
+    function fix() {
+      const at = place(); fixing = true;
+      $('sOwnLevel').value = at?.level ?? ''; $('sOwnXP').value = at?.xp ?? '';
+      render(); $('sOwnTier').value = tier(); $('sOwnLevel').focus();
+    }
+    $('view-stats').addEventListener('click', async e => {
+      const b = e.target.closest('[data-stats]'); if (!b) return;
+      if (b.dataset.stats === 'copy') ui.toast(await ui.copy(player.id) ? ui.T().stCopied : ui.T().copyFail);
+      if (b.dataset.stats === 'change') { turn++; player = told = who = null; fixing = false; state = 'ask'; store.set('player', null); store.set('standing', null); ui.render(); $('sWho').value = ''; $('sWho').focus(); }
+      if (b.dataset.stats === 'pick') load('id/' + b.dataset.id);
+      if (b.dataset.stats === 'fix') fix();
+      if (b.dataset.stats === 'back') { fixing = false; render(); }
+      if (b.dataset.stats === 'use') { const s = summary(), at = place(); ui.use({ current: Math.min(5, tier()), level: at.level, xp: at.xp, ...(s.count ? { rounds: Math.min(16, Math.max(1, Math.round(s.average * 2) / 2)) } : {}) }); }
+    });
+    // Opened: what is kept is shown at once, and read again when it is older than a few minutes.
+    return { render, open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
+  }
+};

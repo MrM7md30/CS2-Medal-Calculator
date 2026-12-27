@@ -36,6 +36,7 @@ try {
     // The page's own scripts and styles are files, so the body holds only what the player reads.
     assert.doesNotMatch(dom.slice(dom.indexOf('<body')), /\{(?:x|n|w|mode|map|text|d|h|m)\}/, lang + ' unfilled text');
     assert.ok(dom.includes(I18N[lang === 'pt-BR' ? 'pt' : lang].tabMedal + '</span></a>'), lang + ' link to the Service Medal page');
+    assert.ok(dom.includes('id="tab-stats"') && dom.includes('>' + I18N[lang === 'pt-BR' ? 'pt' : lang].stLead + '<'), lang + ' account form');
     console.log('Rendered', lang, year, width);
   }
   // Chrome runs without a graphics card here, so this is also the page of a visitor without WebGL: every place shows its ordinary picture.
