@@ -4,7 +4,7 @@
    /api/picture/avatar/<hash>.jpg and /api/picture/item/<icon>.png  the pictures of that answer, so no visitor is sent to Steam for them
    Every address it asks is built here from a checked value. It keeps no list of who was looked up. The key is the secret LEETIFY_KEY. */
 const STEAM = 'https://steamcommunity.com', LEETIFY = 'https://api-public.cs-prod.leetify.com';
-const FRESH = 600, WAIT = 7000, MOST = 8e6, PICTURE = 1e6;
+const FRESH = 600, SHELF = 3600, WAIT = 7000, MOST = 8e6, PICTURE = 1e6;
 const SAFE = { 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex' };
 const json = (body, status = 200, seconds = 0) => new Response(JSON.stringify(body), { status, headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8', 'cache-control': seconds ? 'public, max-age=' + seconds : 'no-store' } });
 const sorry = status => json({ error: status }, status);
@@ -58,13 +58,15 @@ export function medalOf(icon) {
   const code = (i, key) => String.fromCharCode(raw.charCodeAt(at + i) ^ key), year = '20' + code(15, 0x9d) + code(16, 0x42), tier = +code(21, 0x08);
   return /^20\d\d$/.test(year) && tier >= 1 && tier <= 6 ? { year, tier } : null;
 }
-// The inventory can hold thousands of items, so the text is searched for medals, coins and pins, and only their entries are read.
-export function collection(text) {
+// The inventory can hold thousands of items, so it is searched for medals, coins and pins, and only their entries are read.
+// For the search every byte is one letter, which is quick and keeps the places the same.
+export function collection(bytes) {
+  const text = new TextDecoder('latin1').decode(bytes); if (!text.slice(-300).includes('"success":1')) return null;
   const medals = {}, shelf = [], start = '{"appid":730,"classid":"', sign = ' Collectible"';
   for (let hit = text.indexOf(sign), next; hit >= 0; hit = next < 0 ? -1 : text.indexOf(sign, next)) {
     const at = text.lastIndexOf(start, hit); next = text.indexOf(start, hit);
     if (at < 0) continue;
-    const item = text.slice(at, next < 0 ? at + 6000 : next);
+    const item = new TextDecoder().decode(bytes.subarray(at, next < 0 ? at + 6000 : next));
     const pick = key => { const m = item.match(new RegExp('"' + key + '":("(?:[^"\\\\]|\\\\.)*")')); try { return m ? JSON.parse(m[1]) : ''; } catch { return ''; } };
     const name = pick('name'), icon = pick('icon_url');
     // "name" also names the parts of a description, so the item's own is the one that ends in what it is.
@@ -98,21 +100,28 @@ export function matches(raw) {
   return out;
 }
 
-async function player(kind, value, env) {
-  const inventory = id => quiet(get(STEAM + '/inventory/' + id + '/730/2?l=english&count=2000')), played = id => env.LEETIFY_KEY ? quiet(get(LEETIFY + '/v3/profile?steam64_id=' + id, { _leetify_key: env.LEETIFY_KEY })) : { status: 0 };
+// Medals change seldom and are the slow part, so they are kept for an hour. The address they are kept under cannot be asked for from outside.
+async function inventory(id, keep) {
+  const key = new Request('https://lvlcs2.com/api/kept/' + id), had = await caches.default.match(key);
+  if (had) return { open: await had.json() };
+  const got = await quiet(get(STEAM + '/inventory/' + id + '/730/2?l=english&count=2000')), open = got.status === 200 ? collection(got.bytes) : null;
+  if (open) keep(caches.default.put(key, json(open, 200, SHELF)));
+  return { open, hidden: got.status === 401 || got.status === 403 || got.status === 200 && !open };
+}
+async function player(kind, value, env, keep) {
+  const played = id => env.LEETIFY_KEY ? quiet(get(LEETIFY + '/v3/profile?steam64_id=' + id, { _leetify_key: env.LEETIFY_KEY })) : { status: 0 };
   const page = quiet(get(STEAM + (kind === 'id' ? '/profiles/' : '/id/') + value + '/?xml=1'));
-  const early = kind === 'id' ? [inventory(value), played(value)] : null;
+  const early = kind === 'id' ? [inventory(value, keep), played(value)] : null;
   const got = await page;
   if (got.status !== 200) return sorry(502);
   const who = profile(words(got));
   if (!who) return json({ error: 404 }, 404, 300);
-  const [items, games] = await Promise.all(early || [inventory(who.id), played(who.id)]);
-  const list = items.status === 200 ? words(items) : '', open = list.slice(-300).includes('"success":1'), hidden = items.status === 401 || items.status === 403 || items.status === 200 && !open;
+  const [{ open, hidden }, games] = await Promise.all(early || [inventory(who.id, keep), played(who.id)]);
   let history = null;
   if (games.status === 200) try { history = matches(JSON.parse(words(games))); } catch { /* said below: the matches cannot be read now */ }
   if (games.status === 404) history = [];
   const whole = (open || hidden) && history;                                     // an answer with a part missing is asked for again soon
-  return json({ ...who, updated: Date.now(), ...(open ? collection(list) : { medals: null, shelf: [] }), matches: history }, 200, whole ? FRESH : 60);
+  return json({ ...who, updated: Date.now(), ...(open || { medals: null, shelf: [] }), matches: history }, 200, whole ? FRESH : 60);
 }
 
 // A name as Steam allows it: 2 to 32 signs with a letter or digit among them.
@@ -142,7 +151,7 @@ export default {
     if (had) return had;
     const gate = asked || sought ? env.PLAYERS : env.PICTURES;
     if (!gate || !(await gate.limit({ key: request.headers.get('cf-connecting-ip') || 'none' })).success) return sorry(429);
-    const answer = sought ? await find(sought) : asked ? await player(asked[1] || asked[3], asked[2] || asked[4], env) : await picture(shown[1] || shown[3], shown[2] || shown[4]);
+    const answer = sought ? await find(sought) : asked ? await player(asked[1] || asked[3], asked[2] || asked[4], env, p => ctx.waitUntil(p)) : await picture(shown[1] || shown[3], shown[2] || shown[4]);
     if (/max-age/.test(answer.headers.get('cache-control'))) ctx.waitUntil(cache.put(key, answer.clone()));
     return answer;
   }

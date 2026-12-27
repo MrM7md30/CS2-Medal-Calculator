@@ -50,6 +50,15 @@ test('a custom name is looked up first, and a second question is answered from t
   const two = await ask('/api/player/name/some_name-1?again=1', { kept: one.kept, pass: false }); assert.equal(two.r.status, 200); assert.equal(two.asked.length, 0);
 });
 
+test('medals are kept for a while, so a new reading asks for the matches alone', async () => {
+  const id = '/api/player/id/' + ID, one = await ask(id); one.kept.delete('https://lvlcs2.com' + id);
+  const two = await ask(id, { kept: one.kept }); assert.deepEqual(two.body.medals, one.body.medals); assert.deepEqual(two.body.shelf, one.body.shelf);
+  assert.ok(two.asked.length === 2 && two.asked.every(a => !a.url.includes('/inventory/')));
+  assert.equal((await ask('/api/kept/' + ID, { kept: one.kept })).r.status, 404, 'what is kept has no address outside');
+  const shut = await ask(id, { answers: { items: 429 } }); assert.equal(shut.kept.size, 1, 'a failed reading is not kept');
+  const star = await ask(id, { answers: { items: inventory.replace('Cologne 2026 Silver Coin', '★ Kraków Coin').replace('Cologne 2026 Silver Coin', '★ Kraków Coin') } }); assert.ok(star.body.shelf.some(x => x.name === '★ Kraków Coin'));
+});
+
 test('what cannot be read is said, never invented', async () => {
   const id = '/api/player/id/' + ID;
   assert.equal((await ask(id, { answers: { page: '<response><error>none</error></response>' } })).r.status, 404);
