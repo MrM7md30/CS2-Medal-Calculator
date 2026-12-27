@@ -1,5 +1,12 @@
 # LVL CS2 release notes
 
+## 3.13.0 · 2026-12-27
+
+- **Everything opens in motion:** advanced settings, plan details, the list of modes and the badges you lack open and close smoothly, and pressing again half way turns them round. They all look the same now: a bar with its name, what it holds and an arrow.
+- **Medals without numbers:** a line in the medal's own colour stands below each, as the game marks its items. The name above always says the medal you chose, also while the pointer passes over another.
+- **A clean page for another player:** looking for someone else no longer leaves your badges below the search, and one press brings you back to your profile.
+- **New matches arrive sooner:** browsers kept an old answer for up to four hours. It is now at most ten minutes old.
+
 ## 3.12.1 · 2026-12-27
 
 - **A short failure at Steam no longer stops the sync:** the profile is asked for once more after a moment, so your level and matches still come in.

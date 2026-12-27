@@ -401,9 +401,9 @@
     const p = P(), x = chosen(), { start, last } = season(), end = p.quad ? x.arrive ?? last : planEnd();
     for (const b of $$('[data-lead]')) b.setAttribute('aria-checked', !p.quad && b.dataset.lead === p.lead);
     const y = prefs.season;
-    paint($('slots'), [0, 1, 2, 3, 4, 5].map(i => '<button type="button" role="radio" data-current="' + i + '" aria-label="' + esc(i ? medalName(i) : T.medals[0]) + '" title="' + esc(i ? medalName(i) : T.medals[0]) + '">' + (i ? medalPic(i, ' width="44" height="40"') + '<i>' + i + '</i>' : '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3c1.600 0 3 .500 4.200 1.400l-9.800 9.800A7 7 0 0 1 12 5zm0 14c-1.600 0-3-.500-4.200-1.400l9.800-9.800A7 7 0 0 1 12 19z"/></svg>') + '</button>').join(''));
+    paint($('slots'), [0, 1, 2, 3, 4, 5].map(i => '<button type="button" role="radio" data-current="' + i + '"' + (i ? ' style="--c:' + TIERS[y][i] + '"' : '') + ' aria-label="' + esc(i ? medalName(i) : T.medals[0]) + '" title="' + esc(i ? medalName(i) : T.medals[0]) + '">' + (i ? medalPic(i, ' width="44" height="40"') : '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3c1.600 0 3 .500 4.200 1.400l-9.800 9.800A7 7 0 0 1 12 5zm0 14c-1.600 0-3-.500-4.200-1.400l9.800-9.800A7 7 0 0 1 12 19z"/></svg>') + '</button>').join(''));
     for (const b of $('slots').children) { const i = +b.dataset.current; b.setAttribute('aria-checked', i === p.current); b.classList.toggle('have', i > 0 && i <= p.current); }
-    paint($('rack'), [1, 2, 3, 4, 5, 6].map(i => '<button type="button" role="radio" data-target="' + i + '" style="--c:' + TIERS[y][i] + '" aria-label="' + esc(medalName(i)) + '" title="' + esc(medalName(i)) + '">' + medalPic(i) + '<i>' + i + '</i>' + icon('i-check') + '</button>').join(''));
+    paint($('rack'), [1, 2, 3, 4, 5, 6].map(i => '<button type="button" role="radio" data-target="' + i + '" style="--c:' + TIERS[y][i] + '" aria-label="' + esc(medalName(i)) + '" title="' + esc(medalName(i)) + '">' + medalPic(i) + icon('i-check') + '</button>').join(''));
     for (const b of $('rack').children) { const i = +b.dataset.target; b.setAttribute('aria-checked', i === p.target); b.disabled = i <= p.current; }
     nameMedals();
     put($('level'), p.level);
@@ -420,7 +420,7 @@
     $('endMonth').value = month; $('endDay').value = d.getUTCDate(); $('endYear').textContent = y;
     paint($('daysAway'), digits(until(end)));
     const { own, open } = season(), begins = open === start && start === num(today()) ? T.today : date(start, 'short');
-    for (const b of $$('[data-start=toggle]')) { paint(b, digits(esc(t('startAt', { d: begins }))) + icon('i-down')); b.setAttribute('aria-expanded', startOpen); b.classList.toggle('own', own); b.disabled = season().over; }
+    for (const b of $$('[data-start=toggle]')) { paint(b, '<span>' + digits(esc(t('startAt', { d: begins }))) + '</span>' + icon('i-down')); b.setAttribute('aria-expanded', startOpen); b.classList.toggle('own', own); b.disabled = season().over; }
     $('startPick').hidden = !startOpen || season().over;
     $('startDay').min = iso(open); $('startDay').max = iso(last); put($('startDay'), iso(start)); $('startNow').hidden = !own;
     for (const b of $$('[data-jump]')) { const to = b.dataset.jump === 'end' ? last : start + +b.dataset.jump - 1; b.disabled = p.quad || to > last; b.setAttribute('aria-pressed', !p.quad && end === to); }
@@ -433,16 +433,13 @@
     $('mission').checked = p.mission;
     paint($('missionSub'), digits(t('missionSub', { x: n(C.AVERAGE) })));
     // Closed, the advanced line still names what in it changes the answer.
-    $('more').open = prefs.more;
+    if (!LVL_FOLD.busy($('more'))) $('more').open = prefs.more;
     paint($('moreNow'), [p.quad && '<em>' + digits(esc(T.quad)) + '</em>', !p.mission && esc(T.noMission)].filter(Boolean).join(' · '));
   }
 
-  // The season's medals are earned in order, so each is named with its place. Pointing at one names it before it is picked.
+  // The season's medals are earned in order, so the chosen one is named with its place.
   const placed = i => esc(T.medals[i]) + (i ? ' <small>' + digits(esc(n(i) + ' ' + t('of', { n: 6 }))) + '</small>' : '');
-  function nameMedals(over) {
-    const { current, target } = over ? over.dataset : {};
-    paint($('nowCurrent'), placed(+(current ?? P().current))); paint($('nowTarget'), placed(+(target ?? P().target)));
-  }
+  function nameMedals() { paint($('nowCurrent'), placed(P().current)); paint($('nowTarget'), placed(P().target)); }
 
   /* ---------- result ---------- */
   // Rolling figures. Every digit is a reel of 0–9 that travels along the slant of the numerals: up when the
@@ -777,9 +774,10 @@
   const leveled = () => weekLog().some(e => !e.demo && e.before && e.before.xp + e.xp >= C.LEVEL) || !!(P().quest && P().quest.week === week().id && P().quest.up);
   let shownWeek = '';
   const open = { table: false, picks: false };        // the lists of modes start short
+  const lists = { table: ['rowsFold', 'rows'], picks: ['picks', 'picks'] }, more = { table: () => $$('#rows .rest'), picks: () => $$('#picks button:nth-child(n + 5):not([aria-checked=true])') };
   function renderOpen() {
-    for (const b of $$('[data-modes]')) { const on = open[b.dataset.modes]; b.setAttribute('aria-expanded', on); b.textContent = on ? T.fewModes : T.allModes; }
-    $('rows').classList.toggle('all', open.table); $('picks').classList.toggle('all', open.picks);
+    for (const b of $$('[data-modes]')) { const on = open[b.dataset.modes]; b.setAttribute('aria-expanded', on); paint(b, '<span>' + esc(on ? T.fewModes : T.allModes) + '</span>' + (on ? '' : '<small>' + digits('+' + more[b.dataset.modes]().length) + '</small>') + icon('i-down')); }
+    for (const [k, [box, list]] of Object.entries(lists)) if (!LVL_FOLD.busy($(box))) $(list).classList.toggle('all', open[k]);
   }
   function renderTracker() {
     const p = P(), w = week(), xp = weekXP(), g = C.weeklyProgress(xp), { soon, first } = season(), m = modeOf(draft.key), top40 = p.level === 40, from = w.next - 7 * DAY;
@@ -1012,7 +1010,7 @@
     fair: () => { if (full(modeOf(P().mode))) P().rounds = ROUNDS; delete P().tune[P().mode]; render(); $('avg').focus(); },
     start: v => { if (v === 'today') P().start = null; startOpen = v === 'toggle' && !startOpen; render(); (startOpen ? $('startDay') : $$('[data-start=toggle]').find(b => b.offsetParent))?.focus(); },
     format: v => { prefs.format = v; },
-    modes: v => { open[v] = !open[v]; },
+    modes: v => { const on = open[v] = !open[v], [box, list] = lists[v]; LVL_FOLD($(box), on, x => $(list).classList.toggle('all', x), more[v]()); },
     result: v => { draft.value = +v; draft.xp = null; },
     drop: v => {
       const list = $$('[data-drop]'), at = list.findIndex(b => b.dataset.drop === v);
@@ -1038,8 +1036,6 @@
     const row = e.target.closest('tr[data-mode]');
     if (row) { P().mode = row.dataset.mode; return render(); }
   });
-
-  for (const [type, on] of [['pointerover', true], ['focusin', true], ['pointerout', false], ['focusout', false]]) for (const id of ['slots', 'rack']) $(id).addEventListener(type, e => nameMedals(on && e.pointerType !== 'touch' ? e.target.closest('button:not(:disabled)') : null));
 
   // Steppers repeat while held.
   let hold;

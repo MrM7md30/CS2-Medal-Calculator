@@ -55,6 +55,25 @@
   };
   addEventListener('DOMContentLoaded', () => LVL_ME.draw());
 
+  // A part of the page that opens or closes moves to its new height, and what comes into view follows it. `set` shows it whole or short.
+  // Closing keeps the whole until the height is gone. Pressed again half way, it turns round from where it is.
+  const moving = new WeakMap(), tall = el => parseFloat(getComputedStyle(el).height) || 0;
+  globalThis.LVL_FOLD = (el, on, set, fresh = []) => {
+    const from = tall(el); moving.get(el)?.cancel();
+    set(on); const to = tall(el), way = Math.abs(to - from), done = () => { moving.delete(el); el.classList.remove('folding', 'shut'); if (!on) set(false); };
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.hidden || way < 1) return done();
+    if (!on) set(true);
+    el.classList.add('folding'); el.classList.toggle('shut', !on);
+    const run = el.animate({ height: [from + 'px', to + 'px'] }, { duration: Math.min(420, 220 + way * .4), easing: 'cubic-bezier(.3, .9, .3, 1)' });
+    moving.set(el, run); run.onfinish = done;
+    if (on) fresh.forEach((x, i) => x.animate({ opacity: [0, 1], transform: ['translateY(-8px)', 'none'] }, { duration: 260, delay: 50 + Math.min(i, 12) * 28, easing: 'ease-out', fill: 'backwards' }));
+  };
+  LVL_FOLD.busy = el => moving.has(el);
+  addEventListener('click', e => {
+    const box = e.target.closest?.('summary')?.parentElement; if (!box?.matches('[data-fold]')) return;
+    e.preventDefault(); LVL_FOLD(box, !box.open || box.classList.contains('shut'), v => { box.open = v; }, [...box.children].slice(1));
+  });
+
   // A theme chosen on the earlier site counts; without a choice the page is dark.
   const light = (keptJSON('lvl.panorama.theme') || kept('medal.2026.theme')) === 'light';
   root.dataset.theme = light ? 'light' : 'dark';
