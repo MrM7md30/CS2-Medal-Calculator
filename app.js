@@ -164,6 +164,8 @@
   const P = () => plans[prefs.season];
   const record = () => ({ schemaVersion: SCHEMA, prefs, plans: visiting() ? { ...plans, [guest.year]: guest.mine } : plans, log });
   // Until the first questions are answered or skipped the page shows an example, and an example is not kept as the visitor's plan.
+  // The name on the card and the medal: the one typed in, else that of the visitor's own Steam profile.
+  const nick = () => prefs.nick || [...globalThis.LVL_ME.get()?.name || ''].slice(0, 16).join('').trim();
   const save = () => store.set('state', known || shared || store.get('welcome') ? record() : { schemaVersion: SCHEMA, prefs });
 
   /* ---------- season window ---------- */
@@ -331,7 +333,7 @@
     $('levelOf').innerHTML = digits(esc(t('of', { n: 40 }))); $('xpOf').innerHTML = digits(esc(t('of', { n: n(C.LEVEL) })));
     $('source').innerHTML = digits(esc(T.source).replace('{w}', count('weeks', C.MISSION_HISTORY.length))).replace(/\{(\w+)\}/g, (_, k) => '<a href="' + esc(SOURCES[k][1]) + '" target="_blank" rel="noopener noreferrer" dir="ltr">' + SOURCES[k][0] + '</a>');
     $('wLevelOf').innerHTML = $('levelOf').innerHTML; $('wXPOf').innerHTML = $('xpOf').innerHTML; nameTheme(); if (touring >= 0) fillTour();
-    $('nick').placeholder = T.nickPh; $('codeIn').placeholder = T.codePh; $('codeIn').setAttribute('aria-label', T.codePh);
+    $('codeIn').placeholder = T.codePh; $('codeIn').setAttribute('aria-label', T.codePh);
     $('picks').innerHTML = MODES.map(m => '<button type="button" role="radio" data-pick="' + m.key + '">' + icon('m-' + m.key) + '<span>' + esc(modeName(m)) + '</span></button>').join('');
   }
 
@@ -684,7 +686,7 @@
   }
   const onStage = () => tab === 'calc' || tab === 'stats';                             // the views the medal stands in
   async function setStage(tier = P().target) {
-    const year = prefs.season, lines = [prefs.nick || 'LVL CS2', n(C.MEDAL) + ' XP'], key = [year, tier, ...lines].join('|'), host = $('medalGL');
+    const year = prefs.season, lines = [nick() || 'LVL CS2', n(C.MEDAL) + ' XP'], key = [year, tier, ...lines].join('|'), host = $('medalGL');
     $('medalImg').alt = medalName(tier) + ' ' + year;
     host.setAttribute('aria-label', medalName(tier) + ' ' + year);
     if (key === stageKey) return;
@@ -805,9 +807,9 @@
     // The medal comes from the redrawn art, three times the game's size, so it is never enlarged.
     const hero = await picture(p.target, prefs.season, true).catch(() => picture(p.target).catch(() => null));
     for (const b of $$('[data-format]')) b.setAttribute('aria-checked', b.dataset.format === prefs.format);
-    put($('nick'), prefs.nick);
+    put($('nick'), prefs.nick); $('nick').placeholder = nick() || T.nickPh;
     painted = {
-      format: prefs.format, rtl: T.dir === 'rtl', lang: document.documentElement.lang, name: prefs.nick, hero, tier: TIERS[prefs.season][p.target], medal: medalName(p.target), season: prefs.season,
+      format: prefs.format, rtl: T.dir === 'rtl', lang: document.documentElement.lang, name: nick(), hero, tier: TIERS[prefs.season][p.target], medal: medalName(p.target), season: prefs.season,
       level: [T.level, p.level], date: [T.sDate, x.ok ? dayParts(x.arrive) : null, T.noSeason], ready: x.ready && T.ready, daily: [T.sDaily + ' · ' + modeName(x.mode), pieces(x.daily, true).map(q => q.slice(0, 2))],
       head: getComputedStyle(document.documentElement).getPropertyValue('--head').trim()   // the page's own stack, down to the generic family
     };
@@ -821,7 +823,7 @@
   function cardText() {
     const p = P(), x = chosen(), { start, own } = season(), w = x.ok && !x.ready ? typicalWeek(x) : null, to = T.dir === 'rtl' ? ' ← ' : ' → ';
     return [
-      (prefs.nick ? prefs.nick + ' · ' : '') + medalName(p.target) + ' ' + prefs.season,
+      (nick() ? nick() + ' · ' : '') + medalName(p.target) + ' ' + prefs.season,
       T.level + ' ' + p.level + to + (x.ok ? date(x.arrive) : T.noSeason),
       own && T.startDate + ': ' + date(start),
       x.ready ? T.ready : (x.ok || !goal()) && T.sDaily + ': ' + span(x.daily, true),
@@ -945,7 +947,7 @@
   document.addEventListener('focusout', e => { if (e.target.id in limits) e.target.value = read(e.target.id); });
 
   const actions = {
-    tab: v => show(v), season: v => setSeason(+v),
+    tab: v => { show(v); scrollTo({ top: 0 }); }, season: v => setSeason(+v),
     lead: v => { P().lead = v; P().quad = false; },
     current: v => { P().current = +v; }, target: v => { P().target = +v; },
     jump: v => { const { start, last } = season(); P().end = iso(v === 'end' ? last : Math.min(last, start + +v - 1)); },

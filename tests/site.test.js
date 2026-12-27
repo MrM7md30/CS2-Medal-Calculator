@@ -235,3 +235,9 @@ test('the first visit, the theme and the support button have their parts on the 
   assert.match(read('style.css'), /url\(assets\/lvl-cs2-ink\.svg\)/);
   assert.match(read('assets/lvl-cs2-ink.svg'), /<svg/);
 });
+
+test('nothing in My Stats stays in view, because the badges below would slide under it', () => {
+  const sticky = [...read('style.css').matchAll(/([^{}]+)\{[^{}]*position: sticky[^{}]*\}/g)].map(m => m[1].trim()).filter(s => /\.arena|\.modes/.test(s));
+  assert.ok(sticky.length > 0);
+  for (const s of sticky) assert.match(s, /\.calc:not\(\.stats\)/, s);
+});

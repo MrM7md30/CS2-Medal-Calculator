@@ -1,5 +1,13 @@
 # LVL CS2 release notes
 
+## 3.11.1 · 2026-12-27
+
+- **My Stats no longer overlaps:** on tall screens the medal and the matches slid over the badges when scrolling down. They now stay above them.
+- **Sections open at the top:** changing from one section to another no longer starts in the middle of the page.
+- **Other players read as others:** their matches are no longer called yours, a private inventory no longer reads as “no medal”, and on phones their profile starts with what is known.
+- **A slip can be taken back:** choosing another profile as yours, or removing it, offers “Undo”, so a level written down is not lost.
+- **Your name on the card:** without a nickname, the card and the medal carry the name of your Steam profile.
+
 ## 3.11.0 · 2026-12-27
 
 - **A short link to every profile:** “Share profile” gives an address like `lvlcs2.com/p/<SteamID64>`. It opens that player’s medals, badges and matches at once, and chat apps show the Steam name and picture.
