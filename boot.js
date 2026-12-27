@@ -41,7 +41,8 @@
 
   // The profile a visitor calls their own (My Stats): its picture leads there from the header of every page. Every value is checked before use.
   globalThis.LVL_ME = {
-    get() { const me = keptJSON('lvl.panorama.me'); return me && /^7656119\d{10}$/.test(me.id) && typeof me.name === 'string' ? { id: me.id, name: me.name.slice(0, 32), avatar: /^\/api\/picture\/avatar\/[0-9a-f]{40}\.jpg$/.test(me.avatar) ? me.avatar : null } : null; },
+    check(me) { return me && /^7656119\d{10}$/.test(me.id) && typeof me.name === 'string' ? { id: me.id, name: me.name.slice(0, 32), avatar: /^\/api\/picture\/avatar\/[0-9a-f]{40}\.jpg$/.test(me.avatar) ? me.avatar : null } : null; },
+    get() { return this.check(keptJSON('lvl.panorama.me')); },
     draw() {
       const me = this.get(); root.classList.toggle('has-me', !!me);
       for (const el of document.querySelectorAll('[data-me]')) { const img = el.querySelector('img'), face = me?.avatar || ''; el.title = me ? me.name : ''; el.querySelector('b').textContent = me ? [...me.name.trim() || '?'][0] : ''; img.hidden = !face; if (face && img.getAttribute('src') !== face) { img.onerror = () => { img.hidden = true; }; img.src = face; } }

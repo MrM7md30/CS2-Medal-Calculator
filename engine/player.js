@@ -51,6 +51,47 @@
     return SHOWN.map(kind => ({ kind, items: by.get(kind).sort((a, b) => year(b) - year(a)) })).filter(g => g.items.length);
   }
 
+  // What there is to collect, by the names the game gives. A new season, Major or operation is added here; until then it still counts for whoever holds it.
+  const HALF_LIFE = ['City 17', 'Combine Helmet', 'Black Mesa', 'CMB', 'Copper Lambda', 'Lambda', 'Health', 'Headcrab Glyph', 'Vortigaunt', 'Sustenance!', 'Civil Protection'];
+  const GENUINE = ['Alyx', 'Brigadier General', 'Howl', 'Hydra', 'Aces High', 'Easy Peasy', 'Wildfire', 'Inferno 2', 'Death Sentence', 'Welcome to the Clutch', 'Canals', 'Guardian 3', 'Chroma', 'Valeria Phoenix', 'Cache', 'Bloodhound', 'Overpass',
+    'Cobblestone', 'Office', 'Phoenix', 'Baggage', 'Bravo', 'Guardian 2', 'Tactics', 'Guardian', 'Train', 'Nuke', 'Militia', 'Victory', 'Italy', 'Inferno', 'Mirage', 'Guardian Elite', 'Dust II'];
+  const LISTS = {
+    premier: ['Season Four', 'Season Three', 'Season Two', 'Season One'],
+    major: ['Singapore 2026', 'Cologne 2026', 'Budapest 2025', 'Austin 2025', 'Shanghai 2024', 'Copenhagen 2024', 'Paris 2023', 'Rio 2022', 'Antwerp 2022', 'Stockholm 2021', 'Berlin 2019', 'Katowice 2019', 'London 2018', 'Boston 2018', 'Krakow 2017', 'Atlanta 2017',
+      'Cologne 2016', 'Cologne 2016 Fantasy', 'Columbus 2016', 'Columbus 2016 Fantasy', 'Cluj-Napoca 2015', 'Cluj-Napoca 2015 Fantasy', 'Cologne 2015', 'Katowice 2015', 'DreamHack 2014', 'Cologne 2014'],
+    operation: ['Riptide', 'Broken Fang', 'Shattered Web', 'Hydra', 'Wildfire', 'Bloodhound', 'Vanguard', 'Breakout', 'Phoenix', 'Bravo', 'Payback'],
+    pin: [...GENUINE, ...HALF_LIFE], genuine: GENUINE,
+    badge: ['Global Offensive Badge', '10 Year Birthday Coin', 'Loyalty Badge', '10 Year Veteran Coin', '5 Year Veteran Coin']
+  };
+  const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const SAYS = {
+    service: (name, x) => name.startsWith(x + ' '), premier: (name, x) => name.includes(x + ' '), operation: (name, x) => name.includes('Operation ' + x + ' '), badge: (name, x) => name === x,
+    major: (name, x) => name.includes(x.replace(' Fantasy', '')) && /Fantasy/.test(name) === x.endsWith('Fantasy'), pin: (name, x) => name === x + ' Pin', genuine: (name, x) => name === 'Genuine ' + x + ' Pin'
+  };
+  // Of every group with a known end: how many are held, of how many, and which are not. `year` is the year now, whose service medal can still be earned.
+  function tally(shelf, year) {
+    const held = new Map(kinds(shelf).map(g => [g.kind, [...new Set(g.items.map(x => plain(x.name)))]])), out = { have: 0, total: 0, by: {} };
+    for (const kind of SHOWN) {
+      const list = kind === 'service' ? Array.from({ length: Math.max(0, year - 2015) }, (_, i) => String(year - 1 - i)) : LISTS[kind]; if (!list) continue;
+      const names = held.get(kind) || [], missing = list.filter(x => !names.some(name => SAYS[kind](name, x))), more = names.filter(name => !list.some(x => SAYS[kind](name, x))).length;
+      const g = out.by[kind] = { have: list.length - missing.length + more, total: list.length + more, missing };
+      out.have += g.have; out.total += g.total;
+    }
+    return out;
+  }
+
+  // Two players side by side. No streak can also mean that csxp.gg has not seen one. A figure that is not known on one side gives nobody a point, and one that neither has is left out.
+  function versus(a, b, from, now) {
+    const read = p => {
+      const s = sum(p.matches || [], from, now), open = p.medals !== null, played = s.count > 0;
+      return { rounds: played ? Math.round(s.average * 100) / 100 : null, share: played ? Math.round(s.share * 100) : null, week: p.matches ? Math.round(s.xp) : null, streak: p.streak || null,
+        service: open ? kinds(p.shelf).find(g => g.kind === 'service')?.items.length || 0 : null, all: open ? p.shelf.length : null };
+    };
+    const x = read(a), y = read(b), rows = ['rounds', 'share', 'week', 'streak', 'service', 'all'].map(key => ({ key, a: x[key], b: y[key] })).filter(r => r.a !== null || r.b !== null);
+    const known = rows.filter(r => r.a !== null && r.b !== null);
+    return { rows, a: known.filter(r => r.a > r.b).length, b: known.filter(r => r.b > r.a).length };
+  }
+
   // What the matches of one week gave, each at its place in the week. Newest first, as they came in.
   function oneWeek(matches) {
     const out = []; let xp = 0;
@@ -93,6 +134,6 @@
   // Matches of an average until the weekly threshold.
   const toCap = (xp, base) => xp >= C.WEEK_CAP || !(base > 0) ? 0 : Math.ceil((C.toBase(C.WEEK_CAP) - C.toBase(xp)) / base - 1e-9);
 
-  const api = { who, name, found, clean, kinds, sum, gained, own, place, tier, toCap };
+  const api = { who, name, found, clean, kinds, tally, versus, sum, gained, own, place, tier, toCap };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MedalPlayer = api;
 })(globalThis);
