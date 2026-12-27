@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.12.1 · 2026-12-27
+
+- **A short failure at Steam no longer stops the sync:** the profile is asked for once more after a moment, so your level and matches still come in.
+
 ## 3.12.0 · 2026-12-27
 
 - **One level everywhere:** once you name your own Steam profile, the calculator, the weekly tracker, My Stats and the card share one level, one XP and one week. Change it in one place and it changes in all.
