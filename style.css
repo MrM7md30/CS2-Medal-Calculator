@@ -483,7 +483,7 @@ select option { background: var(--pop); color: var(--white); }
 .stair.here .tread u { border-inline-end: 3px solid var(--white); box-sizing: content-box; }
 .stair:nth-child(4).here p b { color: var(--bad); }
 .stairs.tall .stair:nth-child(4) { min-width: 58px; }
-.stairs.tall .stair:nth-child(4) .tread { height: 16px; box-shadow: none; }
+.stairs.tall .stair:nth-child(4) .tread { box-shadow: none; }
 .stairs.tall .stair:nth-child(4) em { color: var(--bad); font: 600 13px/1.15 var(--body); }
 .stair:nth-child(4) p b { font-size: 16px; }
 .mark { position: absolute; bottom: 12px; top: 0; width: 0; border-inline-start: 2px solid var(--gold); pointer-events: none; }
@@ -651,15 +651,16 @@ select option { background: var(--pop); color: var(--white); }
 .boost b { position: relative; isolation: isolate; padding: 14px 22px 13px; font: 400 clamp(38px, 6.6cqw, 58px)/1 var(--fig); color: var(--on-sky); direction: ltr; }
 .boost b::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 2px; background: var(--sky); }
 .boost.low b::before { background: var(--bad); }
-.stairs.tall { --u: clamp(16px, 2.6dvh, 30px); gap: 9px; }
-.stairs.tall .stair p { font-size: 14.5px; min-height: 34px; gap: 10px; }
-.stairs.tall .stair p b { font-size: 26px; }
+/* Under the big figures the week is one slim bar: the width says how far each multiplier reaches, the number above it what it is. */
+.stairs.tall { gap: 4px; }
+.stairs.tall .stair p { font-size: 14px; min-height: 28px; gap: 8px; }
+.stairs.tall .stair p b { font-size: 20px; }
 .stairs.tall .stair:nth-child(4) p b { font-size: clamp(15px, 2.9cqw, 19px); }
 .stairs.tall .stair em { font-size: 15px; padding-top: 9px; }
 .stairs.tall .mark { bottom: 22px; }
 .stairs.tall .mark.last { bottom: 66px; }
 .stairs.tall .mark.early { top: -20px; }
-.stairs.tall .tread { border-radius: 2px; }
+.stairs.tall .stair .tread { height: 14px; }
 
 .quest { padding: 16px 18px 18px; border-bottom: 1px solid var(--line); }
 .quest .name { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
@@ -703,6 +704,13 @@ select option { background: var(--pop); color: var(--white); }
 #feed:empty { display: none; }
 
 /* ---------- my stats ---------- */
+/* The visitor's own picture: at the end of the header, and on phones in the place of the sign of My Stats. */
+.mine { position: relative; flex: none; width: 40px; height: 40px; overflow: hidden; border: 1px solid var(--on-line); border-radius: 2px; background: var(--node); color: var(--sky); text-decoration: none; }
+.mine:hover { border-color: var(--sky); }
+:is(.mine, .mine-tab) b { position: absolute; inset: 0; display: grid; place-items: center; font: 900 18px/1 var(--head); }
+:is(.mine, .mine-tab) img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+:root:not(.has-me) :is(.mine, .mine-tab), .mine-tab { display: none; }
+
 .stats .setup .dock-body { justify-content: flex-start; gap: 20px; }
 #sMe { display: grid; gap: 14px; }
 .trial { color: var(--text); font-size: 13.5px; line-height: 1.5; }
@@ -719,15 +727,30 @@ select option { background: var(--pop); color: var(--white); }
 .pair .btn { min-height: 42px; padding: 0 8px; font-size: 13.5px; white-space: normal; text-align: center; }
 #sMe + hr:has(+ .shelf:empty) { display: none; }
 .shelf h2 { margin-bottom: 12px; font-size: 16px; }
-.shelf ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
-.shelf li { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; line-height: 1.3; text-align: center; }
-.shelf img { width: 100%; max-width: 76px; height: auto; }
+.state { display: grid; gap: 8px; }
+.state li { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 14px; line-height: 1.4; }
+.state svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.state .ok svg { color: var(--sky); } .state .bad, .state .bad svg { color: var(--bad); } .state .bolt svg { color: var(--gold); }
+.state a { color: var(--muted); font-size: 13px; text-underline-offset: 3px; }
+.quiet-link { min-height: 32px; color: var(--sky); font-size: 13.5px; text-align: start; text-decoration: underline; text-underline-offset: 3px; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
+.tiles li { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; line-height: 1.3; text-align: center; }
+.tiles img { width: 100%; max-width: 76px; height: auto; }
+.tiles bdi { overflow-wrap: anywhere; }
+/* All other badges, below the three columns and as wide as they are. The groups stand side by side. */
+.case { order: 9; grid-column: 1 / -1; padding-top: 18px; border-top: 1px solid var(--line-2); }
+.case h2 { font-size: 19px; }
+.case h3 { padding-bottom: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--line); font: 700 15px/1.4 var(--body); color: var(--text); text-transform: none; }
+.case h3 .num, .shelf h2 .num { margin-inline-start: 5px; color: var(--gold); font-weight: 400; }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 26px 34px; margin-top: 14px; }
+.groups .tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.groups .quiet-link { margin-top: 10px; }
 .stats .facts img { width: 34px; height: 26px; align-self: center; }
 .levels { display: grid; grid-template-columns: repeat(40, 1fr); gap: 3px; height: 22px; margin: 10px 3px 2px; }
 .levels i { border-radius: 1px; background: linear-gradient(var(--to), var(--gold) var(--f), rgb(var(--lift) / .1) var(--f)); transform: skewX(var(--lean)); }
 .how { margin-top: 8px; color: var(--muted); font-size: 13.5px; }
 .how button { min-height: 28px; color: var(--sky); text-decoration: underline; text-underline-offset: 3px; }
-.stats:has(#sOwn:not([hidden])) .inspect { display: none; }
+.stats:not(.blank) .inspect { display: none; }             /* the figures below need its place, and the medal still turns */
 .own { display: grid; gap: 12px; }
 .own > p { color: var(--text); font-size: 14px; line-height: 1.5; }
 .own-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
@@ -959,7 +982,16 @@ select option { background: var(--pop); color: var(--white); }
 @media (min-width: 941px) and (max-width: 1000px) { .top { gap: 8px; padding-inline: 12px; } .tools { gap: 6px; } .logo img { width: 127px; height: 24px; } }
 /* Below this a long name takes a second line, as it does on phones. */
 @media (min-width: 941px) and (max-width: 1110px) { .tabs { min-width: 0; } .tabs :is(button, a) { padding-inline: 8px; line-height: 1.2; text-align: center; white-space: normal; } }
+@media (min-width: 941px) { :root.has-me .tabs { --bare: 1364px; } }
+@media (min-width: 941px) and (max-width: 1440px) { :root.has-me .tabs svg { display: none; } }
+@media (min-width: 1660px) { :root.has-me .tabs { --bare: 1660px; } }
+@media (min-width: 1840px) { :root.has-me .tabs { --bare: 1800px; } }
+@media (min-width: 941px) and (max-width: 1360px) { :root.has-me .tabs { --bare: 1214px; } }
 @media (max-width: 940px) {
+  :root.has-me .mine { display: none; }
+  :root.has-me [data-tab=stats] > svg, :root.has-me [data-calc=stats] > svg { display: none; }
+  :root.has-me .mine-tab { position: relative; grid-row: 2; display: block; width: 22px; height: 22px; margin: -2px 0 -1px; overflow: hidden; border-radius: 2px; background: var(--node); color: var(--sky); }
+  .mine-tab b { font-size: 12px; }
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .tabs { position: fixed; z-index: 45; inset: auto 0 0; margin: 0; height: calc(62px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line-2); background: var(--bar); overflow: hidden; }
   /* Five equal places. The signs stand in one line, and a long name takes a second line instead of its neighbour's room. */

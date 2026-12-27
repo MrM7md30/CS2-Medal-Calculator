@@ -10,6 +10,6 @@
   // Readings for one address in a minute. What the cache holds is not counted.
   "ratelimits": [
     { "name": "PLAYERS", "namespace_id": "3701", "simple": { "limit": 12, "period": 60 } },
-    { "name": "PICTURES", "namespace_id": "3702", "simple": { "limit": 90, "period": 60 } }
+    { "name": "PICTURES", "namespace_id": "3702", "simple": { "limit": 300, "period": 60 } }
   ]
 }

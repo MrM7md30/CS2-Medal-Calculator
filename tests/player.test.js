@@ -65,3 +65,17 @@ test('what the player wrote down belongs to one account and one season', () => {
   assert.equal(P.own(told, '76561190000000002'), null); for (const bad of [null, 'x', { ...told, level: 0 }, { ...told, xp: 5000 }, { ...told, tier: 7 }, { ...told, at: '1' }]) assert.equal(P.own(bad, ID), null);
   assert.equal(P.tier({ medals: null }, told, 2027), 2); assert.equal(P.tier({ medals: null }, told, 2028), 0); assert.equal(P.tier({ medals: {} }, told, 2027), 0); assert.equal(P.tier({ medals: { 2027: { tier: 3 } } }, told, 2027), 3);
 });
+
+test('badges are sorted into the groups of the game by their names', () => {
+  const names = ['Loyalty Badge', 'Dust II Pin', 'Genuine Dust II Pin', '2025 Service Medal', 'Cologne 2026 Silver Coin', 'Premier Season Three Medal', 'Silver Operation Breakout Coin', '2026 Service Medal', 'Champion at DreamHack 2014', '5 Year Veteran Coin', 'Museum Map Coin', 'Something New'];
+  const shelf = P.clean({ ...raw, shelf: names.map(name => ({ name, image: '/api/picture/a1.png' })) }).shelf, got = P.kinds(shelf);
+  assert.deepEqual(got.map(g => [g.kind, g.items.map(x => x.name)]), [['service', ['2026 Service Medal', '2025 Service Medal']], ['premier', ['Premier Season Three Medal']], ['major', ['Cologne 2026 Silver Coin']], ['operation', ['Silver Operation Breakout Coin']],
+    ['trophy', ['Champion at DreamHack 2014']], ['pin', ['Dust II Pin']], ['genuine', ['Genuine Dust II Pin']], ['map', ['Museum Map Coin']], ['badge', ['Loyalty Badge', '5 Year Veteran Coin', 'Something New']]]);
+  assert.deepEqual(P.kinds([]), []);
+});
+
+test('a ban and a streak are said only when the server is sure', () => {
+  for (const [vac, told] of [[true, true], [false, false], [undefined, null], ['1', null]]) assert.equal(P.clean({ ...raw, vac }).vac, told);
+  for (const [streak, told] of [[3, 3], [0, 0], [null, 0], [-1, 0], ['3', 0]]) assert.equal(P.clean({ ...raw, streak }).streak, told);
+  assert.equal(P.clean({ ...raw, closed: true }).closed, true); assert.equal(P.clean(raw).closed, false);
+});

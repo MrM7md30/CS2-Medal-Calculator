@@ -1099,7 +1099,7 @@
 
   /* the player's own account (stats.js) */
   const stats = globalThis.LvlStats.create({ C, store, $, ui: {
-    T: () => T, year: () => prefs.season, now, week, season, iso, n, t, esc, fig, icon, paint, digits, count, date, rate, roll, halt, stairs, medalName, medalPic, toast, render,
+    T: () => T, year: () => prefs.season, now, week, season, iso, n, t, esc, fig, icon, paint, digits, count, date, rate, roll, halt, stairs, medalName, medalPic, toast, render, show,
     mode: key => MODES.find(m => m.key === key), modeName: key => modeName(modeOf(key)), copy: text => copyText(text),
     // The plan of this season takes the player's numbers, and the message offers the way back.
     use(own) {

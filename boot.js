@@ -39,6 +39,16 @@
   // The page of a language names itself as the canonical one. The English page names the one for the language it is read in, without the plan in its address.
   if (!written) document.head.append(Object.assign(document.createElement('link'), { rel: 'canonical', href: [...document.querySelectorAll('link[hreflang]')].find(l => l.hreflang.split('-')[0] === lang)?.href || document.querySelector('link[hreflang=x-default]')?.href || 'https://lvlcs2.com/' }));
 
+  // The profile a visitor calls their own (My Stats): its picture leads there from the header of every page. Every value is checked before use.
+  globalThis.LVL_ME = {
+    get() { const me = keptJSON('lvl.panorama.me'); return me && /^7656119\d{10}$/.test(me.id) && typeof me.name === 'string' ? { id: me.id, name: me.name.slice(0, 32), avatar: /^\/api\/picture\/avatar\/[0-9a-f]{40}\.jpg$/.test(me.avatar) ? me.avatar : null } : null; },
+    draw() {
+      const me = this.get(); root.classList.toggle('has-me', !!me);
+      for (const el of document.querySelectorAll('[data-me]')) { const img = el.querySelector('img'), face = me?.avatar || ''; el.title = me ? me.name : ''; el.querySelector('b').textContent = me ? [...me.name.trim() || '?'][0] : ''; img.hidden = !face; if (face && img.getAttribute('src') !== face) { img.onerror = () => { img.hidden = true; }; img.src = face; } }
+    }
+  };
+  addEventListener('DOMContentLoaded', () => LVL_ME.draw());
+
   // A theme chosen on the earlier site counts; without a choice the page is dark.
   const light = (keptJSON('lvl.panorama.theme') || kept('medal.2026.theme')) === 'light';
   root.dataset.theme = light ? 'light' : 'dark';
