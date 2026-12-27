@@ -167,10 +167,26 @@
     const all = Math.min(C.MEDAL, Math.round((told.level - 1) * C.LEVEL + told.xp + (player.matches && !told.seen ? gained(player.matches, told.at, from, now) : 0)));
     return { level: Math.floor(all / C.LEVEL) + 1, xp: all % C.LEVEL, by: 'told', since: told.at };
   }
+  // Where the player stood at the end of each week: { w: its first day, tier, level, xp }, oldest first. The week that runs is written again
+  // with every change, so it ends as it was seen last. Nothing is made up: a week nobody looked in stands as the one before it.
+  const dayOf = w => /^20\d\d-\d\d-\d\d$/.test(w) ? Date.parse(w + 'T00:00:00Z') : NaN;
+  const cleanTrail = raw => [...new Map((Array.isArray(raw) ? raw : []).filter(x => x && dayOf(x.w) > 0 && whole(x.tier, 0, 6) && whole(x.level, 1, 40) && whole(x.xp, 0, C.LEVEL - 1))
+    .map(x => [x.w, { w: x.w, tier: x.tier, level: x.level, xp: x.level === 40 ? 0 : x.xp }])).values()].sort((a, b) => dayOf(a.w) - dayOf(b.w)).slice(-120);
+  const mark = (trail, point) => cleanTrail([...trail.filter(x => x.w !== point.w), point]);
+  const stood = x => x.tier * C.MEDAL + (x.level - 1) * C.LEVEL + x.xp;
+  function weeks(trail, now, most) {
+    const out = [];
+    for (let i = 0, at = dayOf(trail[0]?.w), last = null; at <= dayOf(now) && out.length < 600; at += WEEK) {
+      while (trail[i] && dayOf(trail[i].w) <= at) last = trail[i++];
+      const w = new Date(at).toISOString().slice(0, 10), before = out.at(-1);
+      out.push({ ...last, w, seen: last.w === w, way: (stood(last) - last.tier * C.MEDAL) / C.MEDAL, gain: before ? Math.max(0, stood(last) - stood(before)) : null });
+    }
+    return out.slice(-most);
+  }
   const tier = (player, told, year) => player.medals ? player.medals[year]?.tier || 0 : told?.year === year ? told.tier : 0;
   // Matches of an average until the weekly threshold.
   const toCap = (xp, base) => xp >= C.WEEK_CAP || !(base > 0) ? 0 : Math.ceil((C.toBase(C.WEEK_CAP) - C.toBase(xp)) / base - 1e-9);
 
-  const api = { who, name, found, clean, kinds, tally, versus, sum, gained, follow, goals, own, place, tier, toCap };
+  const api = { who, name, found, clean, kinds, tally, versus, sum, gained, follow, goals, own, place, tier, toCap, cleanTrail, mark, weeks };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MedalPlayer = api;
 })(globalThis);

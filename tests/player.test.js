@@ -130,3 +130,20 @@ test('a level that is kept up to date does not count its matches again', () => {
   assert.deepEqual(P.own(told, ID), told); assert.deepEqual(P.own({ ...told, seen: 'x', rounds: 99 }, ID), { id: ID, level: 9, xp: 4000, at: W0, year: 2027, tier: 0 });
   assert.deepEqual(P.place({ ...base, medals: {}, matches: list(game(W0 + DAY)) }, told, W0, now), { level: 9, xp: 4000, by: 'told', since: W0 });
 });
+
+test('each week keeps the level it ended on, and a missed one adds nothing', () => {
+  let trail = [];
+  const at = (w, tier, level, xp) => { trail = P.mark(trail, { w, tier, level, xp }); };
+  at('2026-12-23', 0, 11, 1549); at('2026-12-23', 0, 12, 100); at('2026-12-30', 0, 13, 100); at('2027-01-13', 1, 1, 500);
+  assert.deepEqual(trail.map(x => x.w), ['2026-12-23', '2026-12-30', '2027-01-13']); assert.equal(trail[0].level, 12, 'the running week is written again');
+  const all = P.weeks(trail, '2027-01-20', 26);
+  assert.deepEqual(all.map(x => [x.w, x.level, x.gain, x.seen]), [['2026-12-23', 12, null, true], ['2026-12-30', 13, 5000, true], ['2027-01-06', 13, 0, false], ['2027-01-13', 1, 195500 - 60100, true], ['2027-01-20', 1, 0, false]]);
+  assert.equal(P.weeks(trail, '2027-01-20', 2).length, 2); assert.deepEqual(P.weeks([], '2027-01-20', 26), []);
+  at('2027-01-20', 1, 1, 200); assert.equal(P.weeks(trail, '2027-01-20', 1)[0].gain, 0, 'a level put right is no loss');
+});
+
+test('a kept history is checked on the way in', () => {
+  assert.deepEqual(P.cleanTrail(null), []); assert.deepEqual(P.cleanTrail({}), []);
+  assert.deepEqual(P.cleanTrail([null, 5, { w: '<b>', tier: 0, level: 2, xp: 0 }, { w: '2027-13-45', tier: 0, level: 2, xp: 0 }, { w: '2027-01-06', tier: 9, level: 2, xp: 0 }, { w: '2027-01-06', tier: 0, level: '2', xp: 0 },
+    { w: '2027-01-13', tier: 0, level: 40, xp: 9, more: 1 }, { w: '2027-01-06', tier: 0, level: 3, xp: 4 }]), [{ w: '2027-01-06', tier: 0, level: 3, xp: 4 }, { w: '2027-01-13', tier: 0, level: 40, xp: 0 }]);
+});

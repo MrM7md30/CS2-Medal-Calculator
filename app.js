@@ -92,6 +92,7 @@
       const b = e.before, x = { t: e.t, key: e.key, value: typeof e.value === 'number' && e.value > 0 && e.value <= 9999 ? e.value : null, xp: e.xp, rate: e.rate };
       if (isObject(b) && whole(b.level, 1, 39) && whole(b.xp, 0, C.LEVEL - 1) !== undefined && Seasons.years.includes(b.season)) x.before = { level: b.level, xp: b.xp, season: b.season };
       if (whole(e.m, 1, 4e12) !== undefined) x.m = e.m;                          // the time of a match of the visitor's own account
+      if (typeof e.map === 'string' && /^[\w .'-]{1,24}$/.test(e.map)) x.map = e.map;
       if (e.demo === true) x.demo = true;
       seen.add(e.t); out.push(x);
     }
@@ -103,7 +104,7 @@
     const r = isObject(raw) ? raw : {};
     return { lang: LANGS.find(k => k === r.lang) || globalThis.LVL_LANG, season: Seasons.years.find(y => y === r.season) || 2027, nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false) };
   }
-  const cleanState = raw => ({ prefs: cleanPrefs(raw.prefs), plans: Object.fromEntries(Seasons.years.map(y => [y, cleanPlan(isObject(raw.plans) ? raw.plans[y] : null, y)])), log: cleanLog(raw.log) });
+  const cleanState = raw => ({ prefs: cleanPrefs(raw.prefs), plans: Object.fromEntries(Seasons.years.map(y => [y, cleanPlan(isObject(raw.plans) ? raw.plans[y] : null, y)])), log: cleanLog(raw.log), trail: Object.fromEntries(Seasons.years.map(y => [y, globalThis.MedalPlayer.cleanTrail(isObject(raw.trail) ? raw.trail[y] : null)])) });
   // Before version 3 the page kept separate keys. They are read once and left as they are: the older pages still use them.
   // Rounds typed for Premier or Competitive become the shared level.
   function legacy() {
@@ -117,7 +118,7 @@
     return { prefs: store.get('prefs'), plans, log: store.get('log') };
   }
   const saved = store.get('state'), before = isObject(saved) && saved.schemaVersion ? saved : legacy();
-  let { prefs, plans, log } = cleanState(before);
+  let { prefs, plans, log, trail } = cleanState(before);
   const known = Object.keys(before.plans || {}).length > 0 || Array.isArray(before.log), lastSeason = prefs.season;         // known: the visitor has a plan here already
   // The address may only pick from the known languages and seasons, so what is kept is always one of ours.
   const askedLang = LANGS.find(k => k === langOf(document.documentElement.dataset.lang || query.get('lang'))), askedYear = Seasons.years.find(y => y === +query.get('season'));
@@ -163,7 +164,7 @@
   let solved = [];
   let touring = -1;                                   // the stop the first-visit tour is at, -1 when it is closed
   const P = () => plans[prefs.season];
-  const record = () => ({ schemaVersion: SCHEMA, prefs, plans: visiting() ? { ...plans, [guest.year]: guest.mine } : plans, log });
+  const record = () => ({ schemaVersion: SCHEMA, prefs, plans: visiting() ? { ...plans, [guest.year]: guest.mine } : plans, log, trail });
   // Until the first questions are answered or skipped the page shows an example, and an example is not kept as the visitor's plan.
   // The name on the card and the medal: the one typed in, else that of the visitor's own Steam profile.
   const nick = () => prefs.nick || [...globalThis.LVL_ME.get()?.name || ''].slice(0, 16).join('').trim();
@@ -180,6 +181,16 @@
     if (p.level !== own.level || (p.level === 40 ? 0 : p.xp) !== own.xp) stats.tell({ level: p.level, xp: p.level === 40 ? 0 : p.xp }, !counted);
     counted = false;
     for (const y of Seasons.years) if (plans[y] !== p) Object.assign(plans[y], { level: p.level, xp: p.xp, quest: p.quest && { ...p.quest } });
+  }
+  // Each week keeps the level it ended with. The example of a first visit and the plan of a link are nobody's level.
+  function keepWeek() {
+    const own = !!stats.own()?.seen; if (visiting() || !own && store.get('welcome') !== 1) return;
+    for (const y of Seasons.years) {
+      const p = plans[y], d = DEFAULTS[y];
+      if (own ? num(y + '-12-31') < num(today()) : p !== P() || season().over || p.level === d.level && p.xp === d.xp) continue;
+      const last = trail[y].at(-1), next = { w: week().id, tier: p.current, level: p.level, xp: p.level === 40 ? 0 : p.xp };
+      if (!last || last.w <= next.w && ['w', 'tier', 'level', 'xp'].some(k => last[k] !== next[k])) trail[y] = globalThis.MedalPlayer.mark(trail[y], next);
+    }
   }
   function setLevel(level, xp) { for (const y of Seasons.years) Object.assign(plans[y], { level, xp: level === 40 ? 0 : xp }); }
   // The latest answer about the visitor's own account goes into the week, the level, the mission and the plan's average.
@@ -198,6 +209,7 @@
     const sure = !!at || first && typed && !own;
     const got = Player.follow({ log: log || [], matches: account.matches || [], since, seen: own?.seen || [], from, now: now() });
     log = got.log; let gain = 0;
+    for (const { entry } of got.added) { const m = (account.matches || []).find(x => x.at === entry.m); if (m?.map) entry.map = m.map; }
     for (const { entry, counts } of got.added) if (counts) { if (p.level < 40) entry.before = { level: p.level, xp: p.xp, season: prefs.season }; addXP(entry.xp); gain += entry.xp; entry.fresh = true; }
     // The mission counts up by the same matches. A goal the player takes back stays taken back.
     const mission = missionOf(w.id), times = Player.goals(mission, account.matches || [], from, now()), quest = p.quest && p.quest.week === w.id ? p.quest : { week: w.id, done: 0, up: false, auto: 0 };
@@ -646,6 +658,9 @@
       const at = ZONES.reduce((a, z) => a + z.g * share(z, mark), 0) / sum * 100;
       m.style.insetInlineStart = at + '%'; m.classList.toggle('early', at < 14); m.classList.toggle('late', at > 55); m.classList.toggle('last', mark > C.WEEK_CAP);
       paint(m.firstChild, digits(t('planMark', { x: n(Math.round(mark)) })));
+      // Its words never stand on a multiplier: they go to the other side of the line, or above it.
+      const words = m.firstChild, meets = () => { const a = words.getBoundingClientRect(); return !!a.width && $$('.stair p b', el).some(b => { const r = b.getBoundingClientRect(); return a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top; }); };
+      if (meets()) { m.classList.toggle('late'); if (meets()) { m.classList.toggle('late'); m.classList.add('early'); } }
     }
   }
 
@@ -773,6 +788,18 @@
   // CS2 hands out one Care Package a week, at the first level gained after the reset.
   const leveled = () => weekLog().some(e => !e.demo && e.before && e.before.xp + e.xp >= C.LEVEL) || !!(P().quest && P().quest.week === week().id && P().quest.up);
   let shownWeek = '';
+  // The level week by week, each column in the colour of the medal it was earned for. The bar over the columns picks the week that is read out.
+  let looking = null;
+  function renderTrail() {
+    const y = prefs.season, list = globalThis.MedalPlayer.weeks(trail[y], week().id, 26), box = $('trail'); box.hidden = !list.length; if (!list.length) return;
+    const bar = $('trailBar'), places = Math.max(12, list.length), at = looking !== null && looking < list.length ? looking : list.length - 1, x = list[at], tint = z => TIERS[y][Math.min(6, z.tier + 1)];
+    box.style.setProperty('--n', places); bar.max = Math.max(1, list.length - 1); bar.disabled = list.length < 2; bar.value = at; box.style.setProperty('--k', list.length);
+    paint($('trailWeeks'), Array.from({ length: places }, (_, i) => list[i] ? '<i class="' + (i === at ? 'at' : '') + (list[i].seen ? '' : ' gap') + '" style="--c:' + tint(list[i]) + ';--v:' + Math.max(.04, list[i].way).toFixed(3) + '"><b>' + list[i].level + '</b></i>' : '<i class="none"></i>').join(''));
+    const day = t('trailWeek', { d: date(num(x.w), 'short') }), said = T.level + ' ' + x.level + (x.level < 40 ? ' · ' + n(x.xp) + ' XP' : '');
+    paint($('trailSays'), '<span>' + digits(esc(day)) + '</span><b>' + digits(esc(said)) + '</b>' + (x.gain ? '<em dir="ltr">+' + n(x.gain) + ' XP</em>' : ''));
+    bar.setAttribute('aria-valuetext', [day, said, x.gain ? '+' + n(x.gain) + ' XP' : ''].filter(Boolean).join(T.comma));
+    $('trailFirst').hidden = list.length > 1;
+  }
   const open = { table: false, picks: false };        // the lists of modes start short
   const lists = { table: ['rowsFold', 'rows'], picks: ['picks', 'picks'] }, more = { table: () => $$('#rows .rest'), picks: () => $$('#picks button:nth-child(n + 5):not([aria-checked=true])') };
   function renderOpen() {
@@ -819,6 +846,7 @@
     paint($('rank'), '<div><span>' + T.level + ' <span class="num">' + p.level + '</span></span><small>' + fig(n(top40 ? 0 : p.xp) + ' / ' + n(C.LEVEL) + ' XP') + '</small></div><i style="--p:' + (top40 ? 100 : p.xp / 50) + '%"></i>');
 
     $('care').hidden = !leveled();
+    renderTrail();
 
     $('autoLog').hidden = !stats.linked();
     const mission = missionOf(w.id), done = p.quest && p.quest.week === w.id ? p.quest.done : 0;
@@ -902,7 +930,7 @@
 
   /* ---------- render ---------- */
   // What the player entered is kept even if a part of the page fails to draw.
-  function render() { oneLevel(); try { drawPage(); } finally { save(); } }
+  function render() { oneLevel(); keepWeek(); try { drawPage(); } finally { save(); } }
   function drawPage() {
     const p = P();
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
@@ -1124,6 +1152,7 @@
     return () => { log = [...log, entry].sort((a, b) => a.t - b.t); if (plan) Object.assign(plan, was); counted = true; render(); };
   }
   $('logBtn').onclick = () => { const xp = draft.xp ?? estimate(), value = draft.xp === null ? draft.value : null; draft.xp = null; logMatch(draft.key, value, xp); };
+  $('trailBar').oninput = e => { looking = +e.target.value === +e.target.max ? null : +e.target.value; renderTrail(); };
   $('undoLog').onclick = () => { const last = weekLog().sort((a, b) => b.t - a.t)[0]; if (last) toast(T.dropped, T.undo, remove(last)); };
   for (const b of $$('[data-clear]')) b.onclick = () => { log = log.filter(e => !e.demo); render(); $('logBtn').focus(); };
   $('claim').onclick = () => { const p = P(); if (!season().soon && p.current < 6) p.current = Math.min(5, p.current + 1); p.level = 1; p.xp = 0; render(); };
@@ -1160,8 +1189,8 @@
     current: () => P().current, follow: followAccount, setLevel, weekXP: ownXP, logged: () => new Map((log || []).filter(e => e.m).map(e => [e.m, e])),
     setTier(tier) { P().current = Math.min(5, tier); if (P().target <= P().current) P().target = P().current + 1; },
     // Everything as it is now, to go back to. Another account starts without the matches and the level of the one before it.
-    mark() { const old = copyOf(record()); return () => { ({ prefs, plans, log } = copyOf(old)); }; },
-    leave() { log = (log || []).filter(e => !e.m); for (const y of Seasons.years) Object.assign(plans[y], { level: DEFAULTS[y].level, xp: DEFAULTS[y].xp, quest: null }); }
+    mark() { const old = copyOf(record()); return () => { ({ prefs, plans, log, trail } = copyOf(old)); }; },
+    leave() { log = (log || []).filter(e => !e.m); for (const y of Seasons.years) trail[y] = []; for (const y of Seasons.years) Object.assign(plans[y], { level: DEFAULTS[y].level, xp: DEFAULTS[y].xp, quest: null }); }
   } });
 
   /* a copy of everything saved, as a file */
@@ -1184,9 +1213,9 @@
     asking(true); incoming = cleanState(data); $('importYes').focus();
   };
   $('importNo').onclick = () => { asking(false); $('importData').focus(); };
-  const copyOf = s => ({ prefs: { ...s.prefs }, plans: clone(s.plans), log: clone(s.log) });   // each part on its own, so nothing typed in one part can reach another
+  const copyOf = s => ({ prefs: { ...s.prefs }, plans: clone(s.plans), log: clone(s.log), trail: clone(s.trail) });   // each part on its own, so nothing typed in one part can reach another
   function replaceAll(next, said) {
-    const old = copyOf(record()), use = s => { guest = null; ({ prefs, plans, log } = copyOf(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); follow('season', prefs.season); applyLanguage(); refreshStairs(); render(); };
+    const old = copyOf(record()), use = s => { guest = null; ({ prefs, plans, log, trail } = copyOf(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); follow('season', prefs.season); applyLanguage(); refreshStairs(); render(); };
     next.prefs.more = true; use(next); toast(said, T.undo, () => use(old));
   }
   $('importYes').onclick = () => { const next = incoming; asking(false); if (next) replaceAll(next, T.imported); };
