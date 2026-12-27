@@ -1,5 +1,11 @@
 # LVL CS2 release notes
 
+## 3.10.0 · 2026-12-27
+
+- **Your collection, counted:** every group of badges says how many you hold of how many there are, with a bar, and names the ones you do not hold.
+- **Head to head:** open another player and compare them with your own profile on a scoreboard: rounds won, win rate, this week’s XP, XP Overload weeks and medals.
+- **Saved players:** keep friends on your device and open their profile with one press.
+
 ## 3.9.0 · 2026-12-27
 
 - **Every badge in its place:** My Stats sorts medals, Major and operation coins, trophies, pins, map coins and badges into groups with a count for each and one for all.

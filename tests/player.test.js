@@ -79,3 +79,25 @@ test('a ban and a streak are said only when the server is sure', () => {
   for (const [streak, told] of [[3, 3], [0, 0], [null, 0], [-1, 0], ['3', 0]]) assert.equal(P.clean({ ...raw, streak }).streak, told);
   assert.equal(P.clean({ ...raw, closed: true }).closed, true); assert.equal(P.clean(raw).closed, false);
 });
+
+test('a collection is counted against what there is to collect', () => {
+  const of = names => P.tally(P.clean({ ...raw, shelf: names.map(name => ({ name, image: '/api/picture/a1.png' })) }).shelf, 2026);
+  const none = of([]);
+  assert.deepEqual([none.have, none.total], [0, 136]);
+  assert.deepEqual(Object.entries(none.by).map(([k, g]) => k + g.total), ['service11', 'premier4', 'major26', 'operation11', 'pin45', 'genuine34', 'badge5']);
+  const some = of(['2025 Service Medal', '2026 Service Medal', 'Cologne 2016 Fantasy Trophy', "Silver Kraków 2017 Pick'Em Trophy", 'Operation Riptide Challenge Coin', 'Diamond Operation Hydra Coin', 'Genuine Inferno 2 Pin', 'Guardian Pin', '5 Year Veteran Coin', 'Somewhere 2030 Gold Coin', 'Museum Map Coin']);
+  assert.deepEqual([some.by.service.have, some.by.service.total], [2, 12], 'the medal of the running year counts only for those who hold it');
+  assert.ok(!some.by.major.missing.includes('Krakow 2017') && !some.by.major.missing.includes('Cologne 2016 Fantasy') && some.by.major.missing.includes('Cologne 2016'));
+  assert.deepEqual([some.by.major.have, some.by.major.total], [3, 27], 'a new event counts for its holder');
+  assert.equal(some.by.operation.have, 2); assert.deepEqual([some.by.genuine.have, some.by.pin.have, some.by.badge.have], [1, 1, 1]);
+  assert.ok(some.by.genuine.missing.includes('Inferno') && some.by.pin.missing.includes('Guardian 2'));
+});
+
+test('two players are scored line by line, and an unknown figure gives no point', () => {
+  const now = Date.UTC(2026, 11, 27), at = (won, lost) => ({ at: now - 36e5, won, lost, mode: 'premier', map: 'Dust II' });
+  const player = more => ({ medals: {}, shelf: [], streak: 0, matches: [], ...more }), medal = { name: '2026 Service Medal', image: '/api/picture/a1.png' };
+  const v = P.versus(player({ matches: [at(13, 5)], shelf: [medal] }), player({ matches: [at(8, 13)], streak: 4 }), now - 864e5, now);
+  assert.deepEqual(v.rows.map(r => [r.key, r.a, r.b]), [['rounds', 13, 8], ['share', 100, 0], ['week', v.rows[2].a, v.rows[2].b], ['streak', null, 4], ['service', 1, 0], ['all', 1, 0]]);
+  assert.ok(v.rows[2].a > v.rows[2].b); assert.deepEqual([v.a, v.b], [5, 0]);
+  assert.deepEqual(P.versus(player({ medals: null, matches: null }), player({}), now - 864e5, now), { rows: [{ key: 'week', a: null, b: 0 }, { key: 'service', a: null, b: 0 }, { key: 'all', a: null, b: 0 }], a: 0, b: 0 });
+});
