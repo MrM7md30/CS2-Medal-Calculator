@@ -17,7 +17,7 @@
   const LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
   const written = root.dataset.lang, asked = [written, query.get('lang'), (keptJSON('lvl.panorama.state')?.prefs || keptJSON('lvl.panorama.prefs'))?.lang, kept('medal.2026.lang'), ...(navigator.languages || [navigator.language])];
   const lang = asked.map(v => String(v || '').toLowerCase().split('-')[0]).find(v => LANGS.includes(v)) || 'en';
-  const speak = l => { root.lang = l === 'pt' ? 'pt-BR' : l; root.dir = l === 'ar' ? 'rtl' : 'ltr'; };
+  const speak = l => { root.lang = l === 'pt' ? 'pt-BR' : l; root.dir = 'ltr'; };
   globalThis.LVL_LANG = lang; speak(lang);
   // Each language has pages of its own (tools/build-pages.cjs): /ar/ and /ar/calculator/. English is at / and /calculator/.
   globalThis.LVL_PAGE = (l, folder = '') => (l === 'en' ? '/' : '/' + l + '/') + folder;

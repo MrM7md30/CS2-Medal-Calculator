@@ -24,19 +24,18 @@
     const [W, H] = SIZES[d.format], L = PLANS[d.format], S = d.scale || 1, g = canvas.getContext('2d'), wide = d.format === 'banner';
     canvas.width = Math.round(W * S); canvas.height = Math.round(H * S); canvas.lang = d.lang;
     g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.textBaseline = 'alphabetic';
-    // Everything is placed as if it read from the left; right-to-left mirrors the place and never the art, a figure or the lean.
-    const rtl = d.rtl, X = v => rtl ? W - v : v;
-    const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(rtl ? W - x - w : x, y, w, h); };
+    // Every language has the same places. Only the pieces of an Arabic line follow each other from the right.
+    const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const words = (weight, px) => weight + ' ' + px + 'px ' + d.head, figure = px => px + 'px LVL', number = px => px + 'px "LVL Text", ' + d.head;
     const own = s => /[\u0590-\u08FF]/.test(s) ? 'rtl' : 'ltr';       // each piece keeps the direction of its own letters
     const width = (s, font) => { g.font = font; return g.measureText(s).width; }, after = q => q[3] || 0;
     const long = list => list.reduce((a, q, i) => a + width(q[0], q[1]) + (i < list.length - 1 ? after(q) : 0), 0);
     // A line made of pieces [text, font, colour, space after]. It is set smaller as a whole when it would not fit, never cut.
     const line = (pieces, x, y, max, side = 'start') => {
-      const list = pieces.filter(q => q[0] !== ''), widths = list.map(q => width(q[0], q[1])), full = long(list), k = Math.min(1, max / full);
-      g.save(); g.translate(X(x), y); g.scale(k, k); g.textAlign = 'left';
-      let at = side === 'end' ? -full : 0;
-      list.forEach((q, i) => { g.font = q[1]; g.fillStyle = q[2]; g.direction = own(q[0]); g.fillText(q[0], rtl ? -at - widths[i] : at, 0); at += widths[i] + after(q); });
+      const list = pieces.filter(q => q[0] !== ''), widths = list.map(q => width(q[0], q[1])), full = long(list), k = Math.min(1, max / full), turned = list.some(q => own(q[0]) === 'rtl');
+      g.save(); g.translate(x, y); g.scale(k, k); g.textAlign = 'left';
+      const left = side === 'end' ? -full : 0; let at = 0;
+      list.forEach((q, i) => { g.font = q[1]; g.fillStyle = q[2]; g.direction = own(q[0]); g.fillText(q[0], turned ? left + full - at - widths[i] : left + at, 0); at += widths[i] + after(q); });
       g.restore(); return full * k;
     };
     const [c0, c1] = L.col, room = c1 - c0;
@@ -45,20 +44,20 @@
     g.fillStyle = FACE; g.fillRect(0, 0, W, H);
     g.fillStyle = d.tier;
     for (const [mid, w, alpha] of L.strips) {
-      const x = X(mid), top = L.art[1] * LEAN, low = (H - L.art[1]) * LEAN;
+      const x = mid, top = L.art[1] * LEAN, low = (H - L.art[1]) * LEAN;
       g.globalAlpha = alpha; g.beginPath(); g.moveTo(x - w / 2 + top, 0); g.lineTo(x + w / 2 + top, 0); g.lineTo(x + w / 2 - low, H); g.lineTo(x - w / 2 - low, H); g.fill();
     }
     g.globalAlpha = 1;
     const [mx, my, mh] = L.art, mw = mh * 4 / 3;
-    if (d.hero) g.drawImage(d.hero, X(mx) - mw / 2, my - mh / 2, mw, mh);
+    if (d.hero) g.drawImage(d.hero, mx - mw / 2, my - mh / 2, mw, mh);
 
     /* maker's line */
-    const ls = wide ? .64 : .8, lx = rtl ? W - c0 - LOGO_W * ls : c0;
+    const ls = wide ? .64 : .8, lx = c0;
     for (const [c, path, ox, shear] of LOGO) { g.save(); g.translate(lx, L.maker - 38 * ls); g.scale(ls, ls); g.transform(1, 0, shear, 1, ox, 0); g.fillStyle = c; g.fill(new Path2D(path)); g.restore(); }
     line([['lvlcs2.com', words(600, wide ? 24 : 28), MUTED]], c1, L.maker - 1, 240, 'end');
 
     /* who, and which medal */
-    const caps = rtl ? d.medal : d.medal.toLocaleUpperCase(d.lang), medal = px => [[caps, words(900, px), GOLD, px * .34], [String(d.season), figure(px * 1.06), GOLD]];
+    const caps = d.medal.toLocaleUpperCase(d.lang), medal = px => [[caps, words(900, px), GOLD, px * .34], [String(d.season), figure(px * 1.06), GOLD]];
     if (d.name) { line([[d.name, words(900, L.name[1]), WHITE]], c0, L.name[0], room); line(medal(L.medal[1]), c0, L.medal[0], room); }
     else line(medal(L.name[1] * .86), c0, (L.name[0] + L.medal[0]) / 2 + 8, room);
 
@@ -88,7 +87,7 @@
 
   // Two players head to head, square so that a chat and a feed both show all of it. Blue is the visitor, gold the other, as on the page.
   async function duel(canvas, d) {
-    const W = 1080, H = 1080, S = 1.5, g = canvas.getContext('2d'), rtl = d.rtl, X = v => rtl ? W - v : v, says = 'lvlcs2.com :–%' + JSON.stringify([d.title, d.score, d.us.name, d.them.name, d.rows]);
+    const W = 1080, H = 1080, S = 1.5, g = canvas.getContext('2d'), says = 'lvlcs2.com :–%' + JSON.stringify([d.title, d.score, d.us.name, d.them.name, d.rows]);
     await Promise.all(['40px LVL', '40px "LVL Text"', '900 40px "LVL Text"', ...(d.head.includes('Kufi') ? ['900 40px Kufi', '600 40px Kufi'] : [])].map(f => document.fonts.load(f, says))).catch(() => {});
     canvas.width = W * S; canvas.height = H * S; canvas.lang = d.lang; g.setTransform(S, 0, 0, S, 0, 0); g.imageSmoothingQuality = 'high'; g.textBaseline = 'alphabetic';
     const words = (weight, px) => weight + ' ' + px + 'px ' + d.head, own = s => /[\u0590-\u08FF]/.test(s) ? 'rtl' : 'ltr';
@@ -96,21 +95,20 @@
     const line = (s, font, c, x, y, max, side = 0) => { g.save(); g.font = font; g.fillStyle = c; g.direction = own(s); g.textAlign = side ? side < 0 ? 'left' : 'right' : 'center'; const k = Math.min(1, max / g.measureText(s).width); g.translate(x, y); g.scale(k, k); g.fillText(s, 0, 0); g.restore(); };
     const strip = (mid, w, c, alpha) => { const lean = H / 2 * LEAN; g.globalAlpha = alpha; g.fillStyle = c; g.beginPath(); g.moveTo(mid - w / 2 + lean, 0); g.lineTo(mid + w / 2 + lean, 0); g.lineTo(mid + w / 2 - lean, H); g.lineTo(mid - w / 2 - lean, H); g.fill(); g.globalAlpha = 1; };
     g.fillStyle = FACE; g.fillRect(0, 0, W, H);
-    strip(X(250), 330, SKY, .09); strip(X(250), 220, SKY, .08); strip(X(830), 330, GOLD, .09); strip(X(830), 220, GOLD, .08);
-    const lx = rtl ? W - 64 - LOGO_W : 64;
-    for (const [c, path, ox, shear] of LOGO) { g.save(); g.translate(lx, 48); g.transform(1, 0, shear, 1, ox, 0); g.fillStyle = c; g.fill(new Path2D(path)); g.restore(); }
-    line('lvlcs2.com', words(600, 30), MUTED, X(1016), 80, 300, rtl ? -1 : 1);
-    for (const [p, mid, c] of [[d.us, X(230), SKY], [d.them, X(850), GOLD]]) {
+    strip(250, 330, SKY, .09); strip(250, 220, SKY, .08); strip(830, 330, GOLD, .09); strip(830, 220, GOLD, .08);
+    for (const [c, path, ox, shear] of LOGO) { g.save(); g.translate(64, 48); g.transform(1, 0, shear, 1, ox, 0); g.fillStyle = c; g.fill(new Path2D(path)); g.restore(); }
+    line('lvlcs2.com', words(600, 30), MUTED, 1016, 80, 300, 1);
+    for (const [p, mid, c] of [[d.us, 230, SKY], [d.them, 850, GOLD]]) {
       if (p.face) g.drawImage(p.face, mid - 95, 150, 190, 190); else { g.fillStyle = RULE; g.fillRect(mid - 95, 150, 190, 190); line([...p.name.trim() || '?'][0], words(900, 100), WHITE, mid, 282, 160); }
       g.strokeStyle = c; g.lineWidth = 5; g.strokeRect(mid - 97.5, 147.5, 195, 195); line(p.name, words(900, 40), WHITE, mid, 402, 400);
     }
     line(d.title, words(700, 30), MUTED, W / 2, 180, 300);
-    const [a, b] = d.score; line(String(a), '170px LVL', a >= b ? SKY : MUTED, X(462), 326, 130); line(':', '90px LVL', MUTED, W / 2, 300, 40); line(String(b), '170px LVL', b >= a ? GOLD : MUTED, X(618), 326, 130);
+    const [a, b] = d.score; line(String(a), '170px LVL', a >= b ? SKY : MUTED, 462, 326, 130); line(':', '90px LVL', MUTED, W / 2, 300, 40); line(String(b), '170px LVL', b >= a ? GOLD : MUTED, 618, 326, 130);
     const step = Math.min(96, 560 / d.rows.length), top = 456;
     d.rows.forEach((r, i) => {
       const y = top + i * step, most = Math.max(r.a || 0, r.b || 0) || 1, wins = (x, z) => x !== null && z !== null && x > z;
       g.fillStyle = RULE; g.fillRect(64, y, W - 128, 1); line(r.name, words(600, 30), TEXT, W / 2, y + step / 2 + 10, 330);
-      for (const [x, z, s, c, left] of [[r.a, r.b, r.says[0], SKY, !rtl], [r.b, r.a, r.says[1], GOLD, rtl]]) {
+      for (const [x, z, s, c, left] of [[r.a, r.b, r.says[0], SKY, true], [r.b, r.a, r.says[1], GOLD, false]]) {
         line(s, '46px "LVL Text", ' + d.head, wins(x, z) ? WHITE : MUTED, left ? 64 : W - 64, y + step / 2 + 14, 280, left ? -1 : 1);
         const w = Math.max(0, x || 0) / most * 280; g.fillStyle = wins(x, z) ? c : '#3A4456'; g.fillRect(left ? 64 : W - 64 - w, y + step / 2 + 28, w, 7);
       }

@@ -123,7 +123,7 @@ globalThis.LvlStats = {
         (p.shelf.length ? '<li>' + icon('i-medal') + '<span>' + digits(esc(t('stCount', { n: n(p.shelf.length) }))) + '</span></li>' : '') + '</ul>');
       const groups = P.kinds(p.shelf), service = groups.find(g => g.kind === 'service'), all = P.tally(p.shelf, new Date(ui.now()).getUTCFullYear());
       paint($('sShelf'), service ? '<h2>' + esc(T.stShelf) + ' ' + of(all.by.service) + '</h2>' + tiles(service.items) : p.shelf.length ? '' : '<p class="hint">' + esc(p.closed ? T.stClosed : p.medals ? T.medals[0] : T.stUnread) + '</p>');
-      paint($('sKeep'), mine() ? '<button type="button" class="quiet-link" data-stats="forget">' + esc(T.stForget) + '</button>' : '');
+      paint($('sKeep'), mine() ? '<button type="button" data-stats="forget">' + esc(T.stForget) + '</button>' : '');
       paint($('sSaved'), savedList(T));
       drawCase(T, groups.filter(g => g !== service), all); drawVersus(T);
     }
@@ -131,17 +131,15 @@ globalThis.LvlStats = {
     const portrait = (x, size) => x.avatar ? '<img src="' + esc(x.avatar) + '" alt="" width="' + size + '" height="' + size + '">' : '<span class="face" aria-hidden="true">' + esc([...x.name.trim() || '?'][0]) + '</span>';
     const savedList = T => { const list = saved.filter(x => x.id !== player?.id); return list.length ? '<h2>' + esc(T.stSaved) + '</h2><ul>' + list.map(x => '<li><button type="button" data-stats="pick" data-id="' + x.id + '">' + portrait(x, 40) + '<bdi>' + esc(x.name) + '</bdi></button></li>').join('') + '</ul>' : ''; };
     const unfold = (kind, on, names) => { const [now, then] = (on ? [...names].reverse() : names).map(x => digits(esc(x))); return '<button type="button" class="unfold" data-stats="fold" data-kind="' + kind + '"' + (then ? ' data-less="' + esc(then) + '"' : '') + ' aria-expanded="' + on + '"><span>' + now + '</span>' + icon('i-down') + '</button>'; };
-    const tiles = (list, more = '') => '<ul class="tiles' + more + '">' + list.map(x => '<li><img src="' + esc(x.image) + '" alt="" width="96" height="72" loading="lazy"><bdi>' + esc(x.name) + '</bdi></li>').join('') + '</ul>';
-    // Everything but the service medals, sorted into the groups the game knows. A long group starts folded, so few pictures are loaded.
+    const tiles = (list, more = '') => '<ul class="tiles' + more + '">' + list.map(x => '<li' + (x.lack ? ' class="lack" title="' + esc(x.lack) + '"' : '') + '><img src="' + esc(x.image) + '" alt="" width="96" height="72" loading="lazy"><bdi>' + esc(x.name) + '</bdi>' + (x.lack ? '<span class="sr">' + esc(x.lack) + '</span>' : '') + '</li>').join('') + '</ul>';
+    // Everything but the service medals, sorted into the groups the game knows. On a phone a long group starts folded.
     const FEW = 10, KIND = ['service', 'premier', 'major', 'operation', 'trophy', 'pin', 'genuine', 'map', 'badge'];
-    // Every group with a known end says how much of it is held, and names the rest when asked.
+    // Every group with a known end says how much of it is held, and shows the rest in grey after what is held.
     function drawCase(T, held, all) {
       const groups = player.shelf.length ? KIND.slice(1).map(kind => held.find(g => g.kind === kind) || { kind, items: [] }).filter(g => g.items.length || all.by[g.kind]) : [];
       $('sCase').hidden = !groups.length;
-      paint($('sCase'), '<div class="case-head"><h2 id="sCaseTitle">' + esc(T.stCase) + ' ' + of(all) + '</h2><i class="meter" aria-hidden="true" style="--f:' + share(all) + '%"></i></div><div class="groups">' + groups.map(({ kind, items }) => { const whole = opened.has(kind) || items.length <= FEW + 2, g = all.by[kind], lack = opened.has('no-' + kind);
-        return '<section><h3>' + esc(T.stKinds[KIND.indexOf(kind)]) + ' ' + (g ? of(g) : fig(items.length)) + '</h3>' + (g ? '<i class="meter" aria-hidden="true" style="--f:' + share(g) + '%"></i>' : '') + (items.length ? tiles(items, whole ? '' : ' few') : '') + '<div class="links">' +
-          (items.length > FEW + 2 ? unfold(kind, whole, [t('stMore', { n: n(items.length) }), T.stLess]) : '') +
-          (g?.missing.length ? unfold('no-' + kind, lack, [t('stLack', { n: n(g.missing.length) })]) : '') + '</div>' + (g?.missing.length ? '<div class="lack' + (lack ? '' : ' few') + '"><ul dir="ltr">' + g.missing.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>' : '') + '</section>'; }).join('') + '</div>');
+      paint($('sCase'), '<div class="case-head"><h2 id="sCaseTitle">' + esc(T.stCase) + ' ' + of(all) + '</h2><i class="meter" aria-hidden="true" style="--f:' + share(all) + '%"></i></div><div class="groups">' + groups.map(({ kind, items }) => { const g = all.by[kind], list = [...items, ...(g?.missing || []).map(x => ({ name: x, image: '/assets/badges/' + P.art(kind, x), lack: T.stLack }))], long = list.length > FEW + 2, whole = opened.has(kind) || !long;
+        return '<section><h3>' + esc(T.stKinds[KIND.indexOf(kind)]) + ' ' + (g ? of(g) : fig(items.length)) + '</h3>' + (g ? '<i class="meter" aria-hidden="true" style="--f:' + share(g) + '%"></i>' : '') + tiles(list, whole ? '' : ' few') + (long ? '<div class="links">' + unfold(kind, whole, [t('stMore', { n: n(list.length) }), T.stLess]) + '</div>' : '') + '</section>'; }).join('') + '</div>');
     }
 
     const share = g => g.total ? Math.round(g.have / g.total * 100) : 0;
@@ -155,7 +153,7 @@ globalThis.LvlStats = {
       const side = (p, c) => '<div class="' + c + '">' + portrait(p, 64) + '<b><bdi>' + esc(p.name) + '</bdi></b></div>';
       paint($('sVs'), '<h2 id="sVsTitle">' + esc(T.stVs) + '</h2><div class="board">' + side(home.p, 'us') + '<p class="score"><b' + (v.a >= v.b ? ' class="up"' : '') + '>' + v.a + '</b><i aria-hidden="true">:</i><b' + (v.b >= v.a ? ' class="up"' : '') + '>' + v.b + '</b></p>' + side(player, 'them') + '</div><ul class="lines">' +
         v.rows.map(r => { const top = Math.max(r.a || 0, r.b || 0) || 1, cell = (x, y, c) => '<b class="' + c + (x !== null && y !== null && x > y ? ' up' : '') + '" dir="ltr" style="--f:' + Math.round((x || 0) / top * 100) + '%">' + say(r.key, x) + '</b>'; return '<li>' + cell(r.a, r.b, 'us') + '<span>' + esc(NAME[r.key]) + '</span>' + cell(r.b, r.a, 'them') + '</li>'; }).join('') + '</ul><div class="acts">' + (canShare() ? button('duel-share', 'i-share', T.stVsShare, ' gold') : button('duel-copy', 'i-copy', T.copyImage, ' gold')) + button('duel-save', 'i-save', T.download) + '</div>');
-      duel = { rtl: T.dir === 'rtl', lang: document.documentElement.lang, title: T.stVs, score: [v.a, v.b], us: home.p, them: player, head: getComputedStyle(document.documentElement).getPropertyValue('--head').trim(), rows: v.rows.map(r => ({ name: NAME[r.key], a: r.a, b: r.b, says: [say(r.key, r.a), say(r.key, r.b)] })) };
+      duel = { lang: document.documentElement.lang, title: T.stVs, score: [v.a, v.b], us: home.p, them: player, head: getComputedStyle(document.documentElement).getPropertyValue('--head').trim(), rows: v.rows.map(r => ({ name: NAME[r.key], a: r.a, b: r.b, says: [say(r.key, r.a), say(r.key, r.b)] })) };
     }
     // A phone hands the picture to its apps; elsewhere it is copied or saved. Only names and figures already on the page are in it.
     const canShare = () => { try { return matchMedia('(pointer: coarse)').matches && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] }); } catch { return false; } };
@@ -243,6 +241,7 @@ globalThis.LvlStats = {
       if (state === 'pick') paint($('sFound'), '<h3>' + esc(T.stPick) + '</h3><ul>' + people.list.map(x => '<li><button type="button" data-stats="pick" data-id="' + x.id + '">' + (x.avatar ? '<img src="' + esc(x.avatar) + '" alt="" width="40" height="40">' : '<span class="face" aria-hidden="true">' + esc([...x.name][0]) + '</span>') +
         '<span><b><bdi>' + esc(x.name) + '</bdi></b><small dir="ltr">' + esc(x.custom || x.id) + '</small></span></button></li>').join('') + '</ul>' + (people.more ? '<p>' + esc(T.stNot) + '</p>' : ''));
       paint($('sAgain'), on ? '' : savedList(T));
+      if (!on) paint($('sKeep'), '');
       if (!on) { $('sCase').hidden = $('sVs').hidden = true; return; }        // the badges and the duel belong to a player
       const s = summary();
       drawPlayer(T); drawAnswer(T, s, place()); drawWeek(T, s); drawPlay(T, s);
@@ -288,10 +287,10 @@ globalThis.LvlStats = {
       if (b.dataset.stats === 'face') { b.disabled = true; await face(); b.disabled = false; }
       if (b.dataset.stats === 'keep') { if (isSaved(player.id)) { saved = saved.filter(x => x.id !== player.id); store.set('saved', saved); } else keep(); render(); $('sMe').querySelector('[data-stats=keep]').focus(); }
       if (b.dataset.stats === 'fold') {
-        const kind = b.dataset.kind, on = !opened.has(kind), part = b.closest('section').querySelector(kind.startsWith('no-') ? '.lack' : '.tiles'); on ? opened.add(kind) : opened.delete(kind);
+        const kind = b.dataset.kind, on = !opened.has(kind), part = b.closest('section').querySelector('.tiles'); on ? opened.add(kind) : opened.delete(kind);
         b.setAttribute('aria-expanded', on); if (b.dataset.less) [b.firstChild.innerHTML, b.dataset.less] = [b.dataset.less, b.firstChild.innerHTML];
         $('sCase').painted = null;                  // changed by hand, so the next drawing starts afresh
-        LVL_FOLD(part, on, v => part.classList.toggle('few', !v), [...part.querySelectorAll(kind.startsWith('no-') ? 'li' : 'li:nth-child(n + ' + (FEW + 1) + ')')]);
+        LVL_FOLD(part, on, v => part.classList.toggle('few', !v), [...part.querySelectorAll('li:nth-child(n + ' + (FEW + 1) + ')')]);
       }
       if (b.dataset.stats === 'pick') { opened.clear(); load('id/' + b.dataset.id); scrollTo({ top: 0 }); }
       if (b.dataset.stats === 'home') { load('id/' + me.id); scrollTo({ top: 0 }); }
