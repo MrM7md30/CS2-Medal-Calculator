@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.11.0 · 2026-12-27
+
+- **A short link to every profile:** “Share profile” gives an address like `lvlcs2.com/p/<SteamID64>`. It opens that player’s medals, badges and matches at once, and chat apps show the Steam name and picture.
+
 ## 3.10.0 · 2026-12-27
 
 - **Your collection, counted:** every group of badges says how many you hold of how many there are, with a bar, and names the ones you do not hold.

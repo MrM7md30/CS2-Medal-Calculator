@@ -17,13 +17,15 @@ const played = { recent_matches: [
 const row = i => '<div class="search_row" role="button"> <div data-miniprofile="' + (229734409 + i) + '"><img src="https://avatars.fastly.steamstatic.com/' + 'b'.repeat(40) + '_medium.jpg"></div> <a class="searchPersonaName" href="https://steamcommunity.com/' + (i % 2 ? 'id/own-' + i : 'profiles/' + ID) + '">&lt;b&gt; &amp; ' + i + '</a><br /> <img src="https://evil.example/x.gif"> </div>';
 const rows = k => JSON.stringify({ success: 1, search_result_count: k, html: '<div></div>' + Array.from({ length: k }, (_, i) => row(i)).join('') });
 
+const site = () => require('node:fs').readFileSync(require('node:path').join(__dirname, '../calculator/index.html'), 'utf8');
+
 async function ask(path, { answers = {}, headers = {}, method = 'GET', pass = true, env = {}, kept = new Map() } = {}) {
   const { default: worker } = await import('../server/worker.mjs'), asked = [], waits = [];
   globalThis.caches = { default: { match: async k => kept.get(k.url)?.clone(), put: async (k, v) => { kept.set(k.url, v); } } };
   globalThis.fetch = async (url, options) => {
     asked.push({ url, options });
-    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : url.startsWith('https://csxp.gg/api/') ? 'streak' : 'image';
-    const a = answers[kind] ?? { search: rows(2), page: xml, items: inventory, games: JSON.stringify(played), image: 'png', streak: '{"steamid64":76561190000000001,"xp_overload":3}' }[kind];
+    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : url.startsWith('https://csxp.gg/api/') ? 'streak' : url === 'https://lvlcs2.com/calculator/' ? 'site' : 'image';
+    const a = answers[kind] ?? { search: rows(2), page: xml, items: inventory, games: JSON.stringify(played), image: 'png', site: site(), streak: '{"steamid64":76561190000000001,"xp_overload":3}' }[kind];
     return typeof a === 'number' ? new Response('', { status: a }) : new Response(a, { headers: { 'content-type': kind === 'image' ? answers.type || 'image/png' : 'text/plain' } });
   };
   const gate = { limit: async () => ({ success: pass }) };
@@ -103,4 +105,17 @@ test('a search that cannot be read or is no name is refused', async () => {
   for (const search of [429, 'no json', '{"success":21}']) { const { r } = await ask('/api/find/two%20words', { answers: { search } }); assert.equal(r.status, 502); assert.match(r.headers.get('cache-control'), /no-store/); }
   for (const path of ['/api/find/', '/api/find/a', '/api/find/%2e%2e', '/api/find/a/b', '/api/find/%zz', '/api/find/a%00b', '/api/find/%E2%80%AEabc', '/api/find/' + 'x'.repeat(33)]) { const { r, asked } = await ask(path); assert.equal(r.status, 404, path); assert.equal(asked.length, 0, path); }
   const shut = await ask('/api/find/two%20words', { pass: false }); assert.equal(shut.r.status, 429); assert.equal(shut.asked.length, 0);
+});
+
+test('the short link hands out the calculator, and tells only chat apps whose profile it is', async () => {
+  const link = '/p/' + ID, cross = { 'sec-fetch-site': 'cross-site', 'user-agent': 'Mozilla/5.0 Chrome/140' }, plain = await ask(link, { headers: cross });
+  assert.equal(plain.r.status, 200); assert.equal(await plain.r.text(), site()); assert.deepEqual(plain.asked.map(a => a.url), ['https://lvlcs2.com/calculator/']);
+  assert.equal(plain.r.headers.get('x-robots-tag'), 'noindex'); assert.match(plain.r.headers.get('content-type'), /^text\/html/);
+  const chat = await (await ask(link, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)' } })).r.text();
+  assert.ok(chat.includes('<meta property="og:title" content="&#60;b&#62;Me&#60;/b&#62; – CS2 | LVL CS2">') && !chat.includes('<b>Me</b>'), 'the name goes in as text');
+  assert.ok(chat.includes('<meta property="og:image" content="https://lvlcs2.com/api/picture/avatar/' + 'a'.repeat(40) + '.jpg">') && chat.includes('<meta property="og:url" content="https://lvlcs2.com/p/' + ID + '">'));
+  assert.equal(chat.split('<meta').length, site().split('<meta').length);
+  for (const more of [{ pass: false }, { answers: { page: 503 } }]) assert.equal(await (await ask(link, { headers: { 'user-agent': 'Discordbot' }, ...more })).r.text(), site(), 'without Steam the page is the usual one');
+  for (const bad of ['/p/123', '/p/' + ID + '/x', '/p/<b>']) { const { r, asked } = await ask(bad); assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'https://lvlcs2.com/calculator/#stats'); assert.equal(asked.length, 0); }
+  assert.equal((await ask(link, { method: 'POST' })).r.status, 405); assert.equal((await ask(link, { answers: { site: 500 } })).r.status, 302);
 });

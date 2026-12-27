@@ -9,7 +9,8 @@ globalThis.LvlStats = {
     const kept = store.get('player');
     let me = globalThis.LVL_ME.get();
     const opened = new Set();                           // groups of badges shown in full
-    let who = /^(?:id\/7656119\d{10}|name\/[\w-]{2,32})$/.test(kept) ? kept : me ? 'id/' + me.id : null;
+    const linked = globalThis.LVL_LINK;                 // opened from the short link of a profile
+    let who = linked ? 'id/' + linked : /^(?:id\/7656119\d{10}|name\/[\w-]{2,32})$/.test(kept) ? kept : me ? 'id/' + me.id : null;
     let saved = (Array.isArray(store.get('saved')) ? store.get('saved') : []).map(x => globalThis.LVL_ME.check(x)).filter(Boolean).slice(0, 24);
     let home = null, facing = false;                    // the visitor's own answer, and whether it stands against the player looked at
     let people = null;                                  // the players found under a name
@@ -42,6 +43,7 @@ globalThis.LvlStats = {
     }
 
     const mine = () => !!player && me?.id === player.id;
+    const visitor = () => !me && !!linked && linked === player?.id;        // a friend's profile, opened by someone without one of their own
     function claim() { me = { id: player.id, name: player.name, avatar: player.avatar }; store.set('me', me); globalThis.LVL_ME.draw(); }
     const isSaved = id => saved.some(x => x.id === id);
     // Saved, or its name and picture brought up to date. The newest stands first, and the list ends at 24.
@@ -73,7 +75,7 @@ globalThis.LvlStats = {
       paint($('sMe'), '<div class="me">' + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" width="96" height="96">' : '<span class="face" aria-hidden="true">' + esc([...p.name][0]) + '</span>') +
         '<div><h1><bdi>' + esc(p.name) + '</bdi></h1>' + (p.since ? '<p>' + digits(esc(t('stSince', { y: p.since }))) + '</p>' : '') + (p.updated ? '<p>' + digits(esc(t('stUpdated', { t: ago(p.updated) }))) + '</p>' : '') + '</div></div>' +
         '<button type="button" class="steam-id" data-stats="copy" dir="ltr" aria-label="' + esc(T.stCopy) + ': ' + p.id + '"><span class="num">' + p.id + '</span>' + icon('i-copy') + '</button>' +
-        '<div class="pair"><a class="btn" href="https://steamcommunity.com/profiles/' + p.id + '" target="_blank" rel="noopener noreferrer">' + icon('i-steam') + '<span>' + esc(T.stSteam) + '</span></a>' + button('change', '', T.stChange) + '</div>' + (mine() ? '' : (me ? button('face', '', T.stFace, ' gold') : button('claim', '', T.stMine, ' gold')) + '<div class="links"><button type="button" class="quiet-link" data-stats="keep" aria-pressed="' + isSaved(p.id) + '">' + esc(isSaved(p.id) ? T.stDrop : T.stKeep) + '</button>' + (me ? '<button type="button" class="quiet-link" data-stats="claim">' + esc(T.stMine) + '</button>' : '') + '</div>') +
+        '<div class="pair"><a class="btn" href="https://steamcommunity.com/profiles/' + p.id + '" target="_blank" rel="noopener noreferrer">' + icon('i-steam') + '<span>' + esc(T.stSteam) + '</span></a>' + button('change', '', T.stChange) + '</div>' + (mine() ? button('share', 'i-share', T.stShare, ' gold') : (me ? button('face', '', T.stFace, ' gold') : visitor() ? button('change', '', T.stShow, ' gold') : button('claim', '', T.stMine, ' gold')) + '<div class="links"><button type="button" class="quiet-link" data-stats="keep" aria-pressed="' + isSaved(p.id) + '">' + esc(isSaved(p.id) ? T.stDrop : T.stKeep) + '</button>' + '<button type="button" class="quiet-link" data-stats="share">' + esc(T.stShare) + '</button>' + (me || visitor() ? '<button type="button" class="quiet-link" data-stats="claim">' + esc(T.stMine) + '</button>' : '') + '</div>') +
         '<ul class="state">' + (p.vac === null ? '' : '<li class="' + (p.vac ? 'bad' : 'ok') + '">' + icon('i-shield') + '<span>' + esc(p.vac ? T.stVac : T.stClean) + '</span></li>') +
         (p.streak ? '<li class="bolt">' + icon('i-bolt') + '<span>' + digits(esc(t('stStreak', { w: count('weeks', p.streak) }))) + ' <a href="https://csxp.gg/players/' + p.id + '" target="_blank" rel="noopener noreferrer" dir="ltr">csxp.gg</a></span></li>' : '') +
         (p.shelf.length ? '<li>' + icon('i-medal') + '<span>' + digits(esc(t('stCount', { n: n(p.shelf.length) }))) + '</span></li>' : '') + '</ul>');
@@ -131,7 +133,7 @@ globalThis.LvlStats = {
       paint($('sFacts'), row(T.current, now ? ui.medalPic(now) + esc(T.medals[now]) : esc(T.medals[0])) + (done || !at ? '' : row(T.stWay, fig(Math.floor(owned / C.MEDAL * 100) + '%'))) +
         (over ? '' : row(soon ? T.stStarts : T.seasonEnd, digits(esc(date(soon ? first : last, 'parts'))))) + (week ? row(T.stPace, digits(esc(t('perWeek', { n: count('matches', week) })))) : ''));
       const asks = !at || fixing;
-      const other = !at && me && !mine();                                                 // only the player knows their level, so nobody is asked for another's
+      const other = !at && !mine() && (me || visitor());                                                 // only the player knows their level, so nobody is asked for another's
       $('sLevel').hidden = asks; $('sOwn').hidden = !asks || other; $('sBack').hidden = !at; $('sOwnTierBox').hidden = !!player.medals;
       $('sUse').hidden = !at;
       if (asks && $('sOwnTier').lang !== T.locale) { const had = $('sOwnTier').value; $('sOwnTier').lang = T.locale; $('sOwnTier').innerHTML = T.medals.map((m, i) => '<option value="' + i + '">' + esc(m) + '</option>').join(''); $('sOwnTier').value = had || tier(); }
@@ -207,6 +209,11 @@ globalThis.LvlStats = {
     $('view-stats').addEventListener('click', async e => {
       const b = e.target.closest('[data-stats]'); if (!b) return;
       if (b.dataset.stats === 'copy') ui.toast(await ui.copy(player.id) ? ui.T().stCopied : ui.T().copyFail);
+      if (b.dataset.stats === 'share') {
+        const T = ui.T(), url = 'https://lvlcs2.com/p/' + player.id;
+        if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: player.name + ' | LVL CS2', url }); return; } catch (x) { if (x.name === 'AbortError') return; } }
+        ui.toast(await ui.copy(url) ? T.stShared : T.copyFail);
+      }
       if (b.dataset.stats === 'change' || b.dataset.stats === 'forget') {
         if (b.dataset.stats === 'forget') { me = home = null; store.set('me', null); store.set('standing', null); globalThis.LVL_ME.draw(); }
         turn++; player = told = who = null; fixing = false; state = 'ask'; opened.clear(); store.set('player', null); ui.render(); $('sWho').value = ''; $('sWho').focus();

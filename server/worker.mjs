@@ -1,9 +1,10 @@
-/* The small server behind My Stats, a Cloudflare Worker on lvlcs2.com/api/*. It only reads, and only these:
+/* The small server behind My Stats, a Cloudflare Worker on lvlcs2.com/api/* and lvlcs2.com/p/*. It only reads, and only these:
+   /p/<SteamID64>                                                  the short link to a profile: the calculator page, which opens it (boot.js)
    /api/player/id/<SteamID64> and /api/player/name/<custom name>   a public Steam profile, its medals, its matches on Leetify and its XP Overload streak on csxp.gg
    /api/find/<text>                                                players whose Steam name is like the text
    /api/picture/avatar/<hash>.jpg and /api/picture/item/<icon>.png  the pictures of that answer, so no visitor is sent to Steam for them
    Every address it asks is built here from a checked value. It keeps no list of who was looked up. The key is the secret LEETIFY_KEY. */
-const STEAM = 'https://steamcommunity.com', LEETIFY = 'https://api-public.cs-prod.leetify.com', CSXP = 'https://csxp.gg/api/';
+const STEAM = 'https://steamcommunity.com', LEETIFY = 'https://api-public.cs-prod.leetify.com', CSXP = 'https://csxp.gg/api/', SITE = 'https://lvlcs2.com';
 const FRESH = 600, SHELF = 3600, WAIT = 7000, MOST = 8e6, PICTURE = 1e6;
 const SAFE = { 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex' };
 const json = (body, status = 200, seconds = 0) => new Response(JSON.stringify(body), { status, headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8', 'cache-control': seconds ? 'public, max-age=' + seconds : 'no-store' } });
@@ -142,8 +143,36 @@ async function picture(kind, name) {
   return new Response(got.bytes, { headers: { ...SAFE, 'content-type': got.type, 'cache-control': 'public, max-age=604800, immutable' } });
 }
 
+/* ---- The short link ---- */
+// Programs that draw a preview of a link in a chat. Only they get the player's name and picture in the head of the page: it costs a question to Steam.
+const PREVIEW = /bot\b|facebookexternalhit|whatsapp|telegram|slack|discord|twitter|linkedin|skype|embedly|vkshare|preview/i;
+const safe = s => s.replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+export function preview(page, who) {
+  const name = safe(who.name || who.id), title = name + ' – CS2 | LVL CS2', about = 'Service medals, badges, matches and weekly XP of ' + name + '.', url = SITE + '/p/' + who.id, image = SITE + who.avatar;
+  const set = (key, value) => { page = page.replace(new RegExp('(<meta (?:property|name)="' + key + '" content=")[^"]*'), (_, head) => head + value); };
+  page = page.replace(/<title>[^<]*/, () => '<title>' + title);
+  for (const k of ['og:title', 'twitter:title']) set(k, title);
+  for (const k of ['description', 'og:description', 'twitter:description']) set(k, about);
+  set('og:url', url); set('og:type', 'profile');
+  if (who.avatar) { for (const k of ['og:image', 'twitter:image']) set(k, image); for (const k of ['og:image:alt', 'twitter:image:alt']) set(k, name); set('og:image:width', '184'); set('og:image:height', '184'); set('twitter:card', 'summary'); }
+  return page;
+}
+async function link(id, request, env) {
+  const base = await quiet(get(SITE + '/calculator/', {}, PICTURE));
+  if (base.status !== 200) return Response.redirect(SITE + '/calculator/#stats', 302);
+  let body = base.bytes;
+  if (PREVIEW.test(request.headers.get('user-agent') || '') && (await env.PLAYERS.limit({ key: request.headers.get('cf-connecting-ip') || 'none' })).success) {
+    const got = await quiet(get(STEAM + '/profiles/' + id + '/?xml=1', {}, MOST, 2500)), who = got.status === 200 ? profile(words(got)) : null;
+    if (who?.id === id) body = preview(words(base), who);
+  }
+  return new Response(body, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' } });
+}
+
 export default {
   async fetch(request, env, ctx) {
+    const path = new URL(request.url).pathname, linked = path.match(/^\/p\/(7656119\d{10})\/?$/);
+    if (path.startsWith('/p/') && !linked) return Response.redirect(SITE + '/calculator/#stats', 302);
+    if (linked && (request.method === 'GET' || request.method === 'HEAD')) return link(linked[1], request, env);
     if (request.method !== 'GET') return sorry(405);
     const from = request.headers.get('sec-fetch-site');
     if (from && from !== 'same-origin' && from !== 'none') return sorry(403);    // other sites cannot use it for their visitors
