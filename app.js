@@ -6,7 +6,7 @@
   const $$ = (q, root = document) => [...root.querySelectorAll(q)];
   const DAY = 864e5, LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
   // What one match gives until the player enters their own average, the same on both pages.
-  const { ROUNDS, MODES, full, matchOf } = globalThis.MedalTypical, Code = globalThis.MedalCode;
+  const { ROUNDS, MODES, full, matchOf } = globalThis.MedalTypical, Code = globalThis.MedalCode, Player = globalThis.MedalPlayer;
   const query = new URLSearchParams(location.search);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // Star colours sampled from each season's medal art (the 2027 "blue" star is teal).
@@ -79,7 +79,7 @@
       mode: MODES.some(m => m.key === r.mode) ? r.mode : d.mode, rounds: halves(r.rounds, 1, 16, d.rounds), tune: cleanTune(r.tune),
       start: day(r.start), end: day(r.end) || d.end, current: whole(r.current, 0, 5, d.current), target: whole(r.target, 1, 6, d.target),
       level: whole(r.level, 1, 40, d.level), xp: whole(r.xp, 0, C.LEVEL - 1, d.xp), minutes: whole(r.minutes, 10, 1080, d.minutes),
-      quest: isObject(r.quest) && Seasons.validDate(r.quest.week) ? { week: r.quest.week, done: whole(r.quest.done, 0, 6, 0), up: r.quest.up === true } : null
+      quest: isObject(r.quest) && Seasons.validDate(r.quest.week) ? { week: r.quest.week, done: whole(r.quest.done, 0, 6, 0), up: r.quest.up === true, auto: whole(r.quest.auto, 0, 6, 0) } : null
     };
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
     return p;
@@ -91,6 +91,7 @@
       if (!isObject(e) || whole(e.t, 1, 4e12) === undefined || seen.has(e.t) || !MODES.some(m => m.key === e.key) || whole(e.xp, 1, C.WEEK_CAP) === undefined || !C.RATES.includes(e.rate)) continue;
       const b = e.before, x = { t: e.t, key: e.key, value: typeof e.value === 'number' && e.value > 0 && e.value <= 9999 ? e.value : null, xp: e.xp, rate: e.rate };
       if (isObject(b) && whole(b.level, 1, 39) && whole(b.xp, 0, C.LEVEL - 1) !== undefined && Seasons.years.includes(b.season)) x.before = { level: b.level, xp: b.xp, season: b.season };
+      if (whole(e.m, 1, 4e12) !== undefined) x.m = e.m;                          // the time of a match of the visitor's own account
       if (e.demo === true) x.demo = true;
       seen.add(e.t); out.push(x);
     }
@@ -167,6 +168,59 @@
   // The name on the card and the medal: the one typed in, else that of the visitor's own Steam profile.
   const nick = () => prefs.nick || [...globalThis.LVL_ME.get()?.name || ''].slice(0, 16).join('').trim();
   const save = () => store.set('state', known || shared || store.get('welcome') ? record() : { schemaVersion: SCHEMA, prefs });
+
+  /* ---------- one level for every section ---------- */
+  // Once a visitor names their own account, the calculator, the tracker and the profile share one level: whatever changes it in one place
+  // changes it in all of them, for both seasons. A level typed in counts from that moment on. XP added to it (`counted`) does not
+  // move that moment, so a match that arrives late is still counted.
+  let counted = false;
+  function oneLevel() {
+    const p = P(), own = stats.own(); if (!own?.seen || visiting()) return;               // no `seen`: written before there was one level, followAccount() settles it
+    if (guest && !guest.kept) { guest.kept = true; Object.assign(p, { level: own.level, xp: own.xp }); }           // a plan taken over from a link keeps its goal, not its owner's level
+    if (p.level !== own.level || (p.level === 40 ? 0 : p.xp) !== own.xp) stats.tell({ level: p.level, xp: p.level === 40 ? 0 : p.xp }, !counted);
+    counted = false;
+    for (const y of Seasons.years) if (plans[y] !== p) Object.assign(plans[y], { level: p.level, xp: p.xp, quest: p.quest && { ...p.quest } });
+  }
+  function setLevel(level, xp) { for (const y of Seasons.years) Object.assign(plans[y], { level, xp: level === 40 ? 0 : xp }); }
+  // The latest answer about the visitor's own account goes into the week, the level, the mission and the plan's average.
+  // Returns what was written down, brought up to date, or null while the level is not known.
+  function followAccount(account, own) {
+    if (visiting()) return { own, matches: 0, xp: 0 };
+    const p = P(), w = week(), from = w.next - 7 * DAY, all = q => (q.level - 1) * C.LEVEL + (q.level === 40 ? 0 : q.xp), first = !own?.seen;
+    const typed = (known || store.get('welcome') === 1) && (p.level !== DEFAULTS[prefs.season].level || p.xp !== DEFAULTS[prefs.season].xp);           // the example is nobody's level
+    const at = Player.place(account, own, from, now()); let since = at ? own.at : Infinity, missionSince = since;
+    if (first) {
+      since = Infinity;                                                          // what is known at the start has these matches in it
+      // Before there was one level, the profile and the plan each had their own. XP only goes up, so of two that lie close the higher is the later one.
+      if (at && !(typed && all(p) > all(at) && all(p) - all(at) < C.LEVEL)) setLevel(at.level, at.xp);
+      else if (at || typed && !own) missionSince = Infinity;
+    }
+    const sure = !!at || first && typed && !own;
+    const got = Player.follow({ log: log || [], matches: account.matches || [], since, seen: own?.seen || [], from, now: now() });
+    log = got.log; let gain = 0;
+    for (const { entry, counts } of got.added) if (counts) { if (p.level < 40) entry.before = { level: p.level, xp: p.xp, season: prefs.season }; addXP(entry.xp); gain += entry.xp; entry.fresh = true; }
+    // The mission counts up by the same matches. A goal the player takes back stays taken back.
+    const mission = missionOf(w.id), times = Player.goals(mission, account.matches || [], from, now()), quest = p.quest && p.quest.week === w.id ? p.quest : { week: w.id, done: 0, up: false, auto: 0 };
+    if (times.length > (quest.auto || 0)) {
+      for (let i = quest.auto || 0; i < times.length; i++) if (i >= quest.done) {
+        const level = p.level; if (times[i] > missionSince) { addXP(mission.payouts[i]); gain += mission.payouts[i]; }
+        quest.done = i + 1; if (p.level > level) quest.up = true;
+      }
+      p.quest = { ...quest, auto: times.length };
+    }
+    const s = Player.sum(account.matches || [], from, now()), rounds = s.count ? Math.min(16, Math.max(1, Math.round(s.average * 2) / 2)) : null;
+    for (const y of Seasons.years) {
+      const q = plans[y], tier = account.medals ? Math.min(5, account.medals[y]?.tier || 0) : null;
+      if (rounds && (sure && !own?.rounds || q.rounds === (own?.rounds ?? ROUNDS))) q.rounds = rounds;                                       // an average typed in by hand stays
+      if (tier !== null && (first || tier > q.current)) q.current = tier;
+      if (q.target <= q.current) q.target = Math.min(6, q.current + 1);
+    }
+    if (first) draft = oneMatch(draft.key);
+    counted = false;
+    if (sure) { store.set('welcome', 1); setLevel(p.level, p.xp); }                                                      // the account has answered the first questions
+    return { own: sure ? { ...(own || { at: now() }), year: prefs.season, tier: p.current, level: p.level, xp: p.level === 40 ? 0 : p.xp, seen: got.seen, ...(rounds ? { rounds } : {}) } : own && { ...own, seen: got.seen },
+      matches: got.added.filter(x => x.counts).length, xp: gain };
+  }
 
   /* ---------- season window ---------- */
   function season() {
@@ -713,6 +767,7 @@
   // Logging a match replaces the sample, so what it adds is worked out from the player's own week.
   const estimate = () => C.nextXP({ ...modeOf(draft.key), value: draft.value }, ownXP());
   function addXP(amount, p = P()) {
+    counted = true;
     const total = Math.max(0, Math.min(C.MEDAL, (p.level - 1) * C.LEVEL + (p.level === 40 ? 0 : p.xp) + amount));
     p.level = Math.min(40, 1 + Math.floor(total / C.LEVEL)); p.xp = total >= C.MEDAL ? 0 : total % C.LEVEL;
   }
@@ -767,6 +822,7 @@
 
     $('care').hidden = !leveled();
 
+    $('autoLog').hidden = !stats.linked();
     const mission = missionOf(w.id), done = p.quest && p.quest.week === w.id ? p.quest.done : 0;
     const missionMode = mission && MODES.find(x => x.name === mission.mode), [task, goalWord] = mission ? OBJECTIVES[mission.objective] : [];
     const asked = mission && t(task, { mode: modeName(missionMode) });
@@ -848,7 +904,7 @@
 
   /* ---------- render ---------- */
   // What the player entered is kept even if a part of the page fails to draw.
-  function render() { try { drawPage(); } finally { save(); } }
+  function render() { oneLevel(); try { drawPage(); } finally { save(); } }
   function drawPage() {
     const p = P();
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
@@ -912,7 +968,7 @@
     if (!Number.isFinite(x)) return;
     if (id === 'avg' && full(modeOf(p.mode))) p.rounds = x;
     else if (id === 'avg' || id === 'len') p.tune[p.mode] = { ...p.tune[p.mode], [id === 'avg' ? 'value' : 'minutes']: x };
-    else if (id === 'result') { draft.value = x; draft.xp = null; } else p[id] = x;
+    else if (id === 'result') { draft.value = x; draft.xp = null; } else { p[id] = x; stats.tell({ level: p.level, xp: p.level === 40 ? 0 : p.xp }, true); }
     const el = $(id); if (document.activeElement === el && v > hi) el.value = x;
     render();
   }
@@ -967,7 +1023,7 @@
       const p = P(), w = week().id, m = missionOf(w), was = p.quest && p.quest.week === w ? p.quest.done : 0, i = +v, next = i < was ? i : i + 1;
       const sum = k => m.payouts.slice(0, k).reduce((a, b) => a + b, 0);
       const level = p.level, up = !!(p.quest && p.quest.week === w && p.quest.up);
-      addXP(sum(next) - sum(was)); p.quest = { week: w, done: next, up: p.level > level || up && p.level === level };
+      addXP(sum(next) - sum(was)); p.quest = { week: w, done: next, up: p.level > level || up && p.level === level, auto: p.quest && p.quest.week === w ? p.quest.auto || 0 : 0 };
     }
   };
   document.addEventListener('click', e => {
@@ -1049,6 +1105,7 @@
   };
 
   function logMatch(key, value, xp) {
+    counted = true;
     log = log.filter(e => !e.demo);
     const p = P(), g = C.weeklyProgress(weekXP()), before = { level: p.level, xp: p.xp, season: prefs.season };
     const next = C.recordMatch({ level: p.level, xp: p.xp, weekXP: weekXP() }, xp);
@@ -1060,6 +1117,7 @@
   }
   // If the profile still stands where this match left it, it returns to the exact spot before it. Otherwise only the XP is taken back.
   function remove(entry) {
+    counted = true;
     const b = entry.before, plan = b && plans[b.season], was = plan && { level: plan.level, xp: plan.xp };
     log = log.filter(e => e !== entry);
     if (plan) {
@@ -1067,7 +1125,7 @@
       if (left.level === plan.level && left.xp === plan.xp) Object.assign(plan, { level: b.level, xp: b.xp }); else addXP(-entry.xp, plan);
     }
     render();
-    return () => { log = [...log, entry].sort((a, b) => a.t - b.t); if (plan) Object.assign(plan, was); render(); };
+    return () => { log = [...log, entry].sort((a, b) => a.t - b.t); if (plan) Object.assign(plan, was); counted = true; render(); };
   }
   $('logBtn').onclick = () => { const xp = draft.xp ?? estimate(), value = draft.xp === null ? draft.value : null; draft.xp = null; logMatch(draft.key, value, xp); };
   $('undoLog').onclick = () => { const last = weekLog().sort((a, b) => b.t - a.t)[0]; if (last) toast(T.dropped, T.undo, remove(last)); };
@@ -1103,13 +1161,11 @@
   const stats = globalThis.LvlStats.create({ C, store, $, ui: {
     T: () => T, year: () => prefs.season, now, week, season, iso, n, t, esc, fig, icon, paint, digits, count, date, rate, roll, halt, stairs, medalName, medalPic, toast, render, show,
     mode: key => MODES.find(m => m.key === key), modeName: key => modeName(modeOf(key)), copy: text => copyText(text),
-    // The plan of this season takes the player's numbers, and the message offers the way back.
-    use(own) {
-      store.set('welcome', 1);                                                         // the account has answered the first questions
-      const next = copyOf(record()), had = next.plans[prefs.season];
-      next.plans[prefs.season] = cleanPlan({ ...had, ...own, target: Math.max(had.target, own.current + 1) }, prefs.season);
-      show('calc'); scrollTo({ top: 0 }); replaceAll(next, T.stUsed);
-    }
+    current: () => P().current, follow: followAccount, setLevel, weekXP: ownXP, logged: () => new Map((log || []).filter(e => e.m).map(e => [e.m, e])),
+    setTier(tier) { P().current = Math.min(5, tier); if (P().target <= P().current) P().target = P().current + 1; },
+    // Everything as it is now, to go back to. Another account starts without the matches and the level of the one before it.
+    mark() { const old = copyOf(record()); return () => { ({ prefs, plans, log } = copyOf(old)); }; },
+    leave() { log = (log || []).filter(e => !e.m); for (const y of Seasons.years) Object.assign(plans[y], { level: DEFAULTS[y].level, xp: DEFAULTS[y].xp, quest: null }); }
   } });
 
   /* a copy of everything saved, as a file */
@@ -1236,7 +1292,7 @@
   // The level belongs to the player, not to a season, so both plans start from it.
   function begin({ level, xp }) {
     for (const y of Seasons.years) Object.assign(plans[y], { level, xp: level === 40 ? 0 : xp });
-    closeWelcome(); render(); startTour();
+    stats.tell({ level, xp: level === 40 ? 0 : xp }, true); closeWelcome(); render(); startTour();
   }
   $('welcomeForm').onsubmit = e => { e.preventDefault(); begin(ask); };
   $('welcomeSkip').onclick = () => { closeWelcome(); settle(); };
@@ -1339,6 +1395,8 @@
   }
   loadMission();
   document.addEventListener('visibilitychange', loadMission);
+  // The own account is read when the page opens, when it comes back into view, and every ten minutes while it is looked at.
+  stats.sync(); document.addEventListener('visibilitychange', () => stats.sync()); setInterval(() => stats.sync(), 10 * 6e4);
   // A choice made on the earlier site counts here, so nobody is asked twice.
   try {
     const was = localStorage.getItem('lvlcs2.analytics.' + document.querySelector('meta[name="google-analytics-id"]')?.content);
@@ -1346,7 +1404,7 @@
   } catch { /* storage blocked: the banner asks */ }
   // The two questions come first, then the short tour, and the cookie card only once both are out of the way.
   // Someone who answered at the end of the Service Medal page (it leaves a 2 here) goes straight to the tour.
-  if (shared && store.get('welcome') === 2) begin(P()); else if (store.get('welcome') !== 1 && !shared && tab !== 'stats') openWelcome(); else settle();
+  if (shared && store.get('welcome') === 2) begin(P()); else if (store.get('welcome') !== 1 && !shared && tab !== 'stats' && !stats.own()) openWelcome(); else settle();
   if (guest) toast(T.guestPlan, T.guestBack, () => { if (guest) goHome(); applyLanguage(); render(); }, 15000);
   document.fonts.ready.then(() => { aim(); if (tab === 'card') renderCard(); });
 })();
