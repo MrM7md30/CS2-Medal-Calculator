@@ -6,7 +6,7 @@
   const $$ = (q, root = document) => [...root.querySelectorAll(q)];
   const DAY = 864e5, LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
   // What one match gives until the player enters their own average, the same on both pages.
-  const { ROUNDS, MODES, full, matchOf } = globalThis.MedalTypical, Code = globalThis.MedalCode, PRESETS = [4, 6, 8, 10, 12];
+  const { ROUNDS, MODES, full, matchOf } = globalThis.MedalTypical, Code = globalThis.MedalCode;
   const query = new URLSearchParams(location.search);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // Star colours sampled from each season's medal art (the 2027 "blue" star is teal).
@@ -350,10 +350,10 @@
     paint($('rack'), [1, 2, 3, 4, 5, 6].map(i => '<button type="button" role="radio" data-target="' + i + '" style="--c:' + TIERS[y][i] + '" aria-label="' + esc(medalName(i)) + '" title="' + esc(medalName(i)) + '">' + medalPic(i) + '<i>' + i + '</i>' + icon('i-check') + '</button>').join(''));
     for (const b of $('rack').children) { const i = +b.dataset.target; b.setAttribute('aria-checked', i === p.target); b.disabled = i <= p.current; }
     nameMedals();
-    put($('level'), p.level); put($('levelBar'), p.level); track($('levelBar'));
+    put($('level'), p.level);
     const top = p.level === 40;
-    put($('xp'), top ? 0 : p.xp); put($('xpBar'), top ? 0 : p.xp); track($('xpBar'));
-    for (const el of [$('xp'), $('xpBar')]) el.disabled = top;
+    put($('xp'), top ? 0 : p.xp);
+    $('xp').disabled = top;
     // With the 4× switch on, these fields show what the plan arrives at instead of asking for it.
     $('goalField').hidden = p.lead !== 'goal'; $('timeField').hidden = p.lead === 'goal';
     for (const el of [$('endDay'), $('endMonth'), $('minutes')]) el.disabled = p.quad;
@@ -556,7 +556,6 @@
       (x.quad ? x.ok : goal()) && [T.sDate, digits(esc(date(x.arrive))), '', true],
       !x.quad && !goal() && x.ok && [T.sDaily, time(p.minutes), '', true],
       !x.quad && !goal() && x.ok && [T.away, digits(esc(date(x.arrive, 'wide') + T.comma + until(x.arrive))) ],
-      goal() && [T.total, time(x.r.minutes)],
       !goal() && [T.sMode, esc(modeName(x.mode))],
       (x.quad || x.ok) && [T.colMatches, x.r.count, played(x.quad ? x.perWeek : Math.ceil(x.r.count / weeks))],
       x.quad ? [T.sDaily, time(x.daily)] : goal() && [T.sMode, esc(modeName(x.mode))]
@@ -627,27 +626,27 @@
     $('rows').replaceChildren(...MODES.map(m => {
       const tr = document.createElement('tr');
       tr.dataset.mode = m.key;
-      tr.innerHTML = '<td><button type="button" class="who">' + icon('m-' + m.key) + '<span><b></b><small></small></span></button></td><td></td><td></td><td></td>';
+      tr.innerHTML = '<td><button type="button" class="who">' + icon('m-' + m.key) + '<span><b></b><small></small></span></button></td><td></td><td></td>';
       rowOf.set(m.key, tr);
       return tr;
     }));
-    tuneRow.className = 'tune-row'; tuneRow.innerHTML = '<td colspan="4"></td>'; tuneRow.firstChild.append($('tune'));
+    tuneRow.className = 'tune-row'; tuneRow.innerHTML = '<td colspan="3"></td>'; tuneRow.firstChild.append($('tune'));
   }
   const two = v => new Intl.NumberFormat(T.locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v);
   function renderModes() {
     const p = P();
     paint($('modesSub'), digits(quad() ? T.quadTable : goal() ? t('compareGoal', { m: medalName(p.target) }) : t('compareTime', { t: span(p.minutes, true) })));
-    paint($('cols'), '<th scope="col">' + esc(T.colMode) + '</th><th scope="col">' + esc(T.colRate) + '</th><th scope="col">' + esc(T.colMatches) + '</th><th scope="col">' + esc(quad() ? T.colWeekly : goal() ? T.colDaily : T.colDate) + '</th>');
+    paint($('cols'), '<th scope="col">' + esc(T.colMode) + '</th><th scope="col">' + esc(T.colMatches) + '</th><th scope="col">' + esc(quad() ? T.colWeekly : goal() ? T.colDaily : T.colDate) + '</th>');
     const order = [...solved].sort((a, b) => cost(a) - cost(b));
     const body = $('rows'), before = new Map([...body.children].map(tr => [tr, tr.offsetTop]));
     for (const x of order) {
       const tr = rowOf.get(x.mode.key), on = x.mode.key === p.mode;
-      tr.className = (on ? 'on ' : '') + (x.best ? 'best' : '');
+      tr.className = (on ? 'on ' : '') + (x.best ? 'best ' : '') + (order.indexOf(x) > 3 && !on ? 'rest' : '');
       tr.querySelector('button').setAttribute('aria-pressed', on);
       tr.querySelector('button').setAttribute('aria-expanded', on);
       paint(tr.querySelector('b'), esc(modeName(x.mode)));
       paint(tr.querySelector('small'), x.best ? '<span class="tag">' + esc(T.fastest) + '</span>' : '');
-      paint(tr.children[1], fig(two(x.rate))); paint(tr.children[2], x.quad || x.ok ? fig(n(x.quad ? x.perWeek : x.r.count)) : '–');
+      paint(tr.children[1], x.quad || x.ok ? fig(n(x.quad ? x.perWeek : x.r.count)) : '–');
       paint(tr.lastChild, x.quad ? small(x.weekly) : goal() ? small(x.daily)
         : x.ok ? '<span class="fig-s">' + DF.short.formatToParts(x.arrive * DAY).map(q => q.type === 'day' ? q.value : q.type === 'month' ? '<i>' + esc(q.value.replace('.', '')) + '</i>' : '').join('') + '</span>' : '<span class="out">' + T.late + '</span>');
     }
@@ -664,13 +663,12 @@
     if (box.key !== key) {
       box.key = key;
       const field = (id, label, max, by = 1, min = 1) => '<div><label for="' + id + '">' + esc(label) + '</label><span class="step"><button type="button" data-step="' + id + ',-' + by + '" aria-label="' + esc(T.less) + '">' + icon('i-minus') + '</button><input type="number" id="' + id + '" min="' + min + '" max="' + max + '" step="' + by + '" inputmode="' + (by < 1 ? 'decimal' : 'numeric') + '"><button type="button" data-step="' + id + ',' + by + '" aria-label="' + esc(T.more) + '">' + icon('i-plus') + '</button></span></div>';
-      box.innerHTML = '<p class="sub" id="sub"></p><div class="tune-head"><h3>' + esc(t('average', { m: modeName(m) })) + '</h3><span id="basis"></span></div><div class="fields">' + field('avg', T[m.type === 'rounds' ? 'rounds' : m.type === 'score' ? 'score' : 'arms'], m.max, m.win ? .5 : 1) + field('len', T.minutes, 120) + '</div>' + (full(m) ? '<div class="presets" role="group" aria-label="' + esc(T.rounds) + '">' + PRESETS.map(r => '<button type="button" data-rounds="' + r + '">' + r + '</button>').join('') + '</div>' : '');
+      box.innerHTML = '<p class="sub" id="sub"></p><div class="tune-head"><h3>' + esc(t('average', { m: modeName(m) })) + '</h3><span id="basis"></span></div><div class="fields">' + field('avg', T[m.type === 'rounds' ? 'rounds' : m.type === 'score' ? 'score' : 'arms'], m.max, m.win ? .5 : 1) + field('len', T.minutes, 120) + '</div>';
     }
     // The quiet line under the chosen mode: whose choice it is, what a match pays, and what it takes.
     paint($('sub'), '<b>' + icon('i-check') + esc(T.picked) + '</b><span>' + digits(esc(t('perMatch', { x: n(C.baseXP(m)) }))) + '</span><span>' + digits(esc(t('lenNow', { m: n(m.minutes) }))) + '</span>');
     const own = Object.keys(p.tune[m.key] || {}).length || full(m) && p.rounds !== ROUNDS;
     paint($('basis'), own ? '<button type="button" data-fair>' + esc(T.fair) + '</button>' : digits(esc(full(m) ? T.half : t('matched', { r: count('wonRounds', p.rounds) }))));
-    for (const b of $$('[data-rounds]')) b.setAttribute('aria-pressed', +b.dataset.rounds === p.rounds);
     paint($('baseNote'), digits(esc(t('levelNote', { r: count('wonRounds', p.rounds), p: modeName(MODES[0]), c: modeName(MODES[1]) }))));
     paint($('lengthNote'), digits(esc(t('lengthNote', { l: MODES.map(x => (T.dir === 'rtl' ? '\u2067' : '\u2066') + modeName(x) + ' ' + n(x.minutes) + '\u2069').join(T.comma) }))));
     put($('avg'), average(m)); put($('len'), m.minutes);
@@ -716,24 +714,21 @@
     const total = Math.max(0, Math.min(C.MEDAL, (p.level - 1) * C.LEVEL + (p.level === 40 ? 0 : p.xp) + amount));
     p.level = Math.min(40, 1 + Math.floor(total / C.LEVEL)); p.xp = total >= C.MEDAL ? 0 : total % C.LEVEL;
   }
-  // One tap logs a win. Modes that pay by score have no winning number of rounds, so they use your average.
-  const winOf = m => m.win ?? Math.round(m.value);
-  const quickXP = m => C.nextXP({ ...m, value: winOf(m) }, ownXP());
-  function quickModes() {
-    const wins = ['premier', 'competitive', 'wingman', 'rush'], own = P().mode;
-    return (wins.includes(own) ? wins : [own, ...wins.slice(0, 3)]).map(modeOf);    // the mode you plan with always has its button
-  }
   const dayStart = at => { const d = new Date(at); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY; };
   const zone = at => new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' }).formatToParts(at).find(q => q.type === 'timeZoneName').value;
   // CS2 hands out one Care Package a week, at the first level gained after the reset.
   const leveled = () => weekLog().some(e => !e.demo && e.before && e.before.xp + e.xp >= C.LEVEL) || !!(P().quest && P().quest.week === week().id && P().quest.up);
   let shownWeek = '';
+  const open = { table: false, picks: false };        // the lists of modes start short
+  function renderOpen() {
+    for (const b of $$('[data-modes]')) { const on = open[b.dataset.modes]; b.setAttribute('aria-expanded', on); b.textContent = on ? T.fewModes : T.allModes; }
+    $('rows').classList.toggle('all', open.table); $('picks').classList.toggle('all', open.picks);
+  }
   function renderTracker() {
     const p = P(), w = week(), xp = weekXP(), g = C.weeklyProgress(xp), { soon, first } = season(), m = modeOf(draft.key), top40 = p.level === 40, from = w.next - 7 * DAY;
     shownWeek = w.id;
     const local = o => new Intl.DateTimeFormat(T.locale, o);
     paint($('resetAt'), digits(esc(local({ weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(w.next))) + ' <small>' + esc(T.yourTime) + ' ' + fig(esc(zone(w.next))) + '</small>');
-    paint($('weekRange'), digits(esc(local({ day: 'numeric', month: 'long' }).formatRange(from, w.next - DAY))));
     $('preSeason').hidden = !soon;
     if (soon) paint($('preSeason'), digits(t('preSeason', { y: prefs.season, d: date(first) })));
     roll($('weekXP'), xp, [[n(xp), 'XP', 'xp']]);
@@ -744,39 +739,24 @@
     stairs($('weekStairs'), { xp, stage: g.stage, mark: typical && typical.xp >= 1 ? typical.at : undefined });
     // The plan from the calculator, and how much of this week's share of it is played.
     // Before the season starts it still shows: XP earned now raises the level the season starts from.
-    const line = $('planLine'), planned = plan.ok && !season().over;
+    const line = $('planLine'), planned = plan.ok && !season().over && !weekLog().some(e => e.demo);      // sample matches say nothing about the plan
     line.hidden = !planned;
     if (planned) {
       // It is measured in XP: a match counts for what it gave. What this week gave goes back into the share, so the aim holds still.
       const own = ownXP(), weeks = ((plan.arrive ?? planEnd()) - season().start + 1) / 7, { aim, more } = C.weekShare(own, plan.r.count, weeks, C.baseXP(plan.mode), plan.quad ? C.STAGES[0] : undefined);
-      const time = plan.quad ? t('perWeek', { n: span(plan.weekly) }) : t('aDay', { t: span(plan.daily) });
-      paint(line, '<p><b>' + esc(T.planNow) + ': ' + esc(medalName(p.target)) + '</b><span>' + digits(esc(time)) + '</span></p>' +
-        '<p><span>' + esc(T.weekNow) + '</span><span><b class="num">' + n(own) + ' / ' + n(aim) + '</b> XP</span></p><i style="--p:' + Math.min(100, own / aim * 100).toFixed(1) + '%"></i>' +
+      paint(line, '<p><b>' + esc(T.planNow) + ': ' + esc(medalName(p.target)) + '</b><span><b class="num">' + n(own) + ' / ' + n(aim) + '</b> XP</span></p>' +
+        '<i style="--p:' + Math.min(100, own / aim * 100).toFixed(1) + '%"></i>' +
         '<p class="more-to-go">' + digits(esc(more ? t('planMore', { m: count('matches', more), mode: modeName(plan.mode), r: plan.mode.type === 'rounds' ? count('wonRounds', average(plan.mode)) : n(average(plan.mode)) + ' ' + unitLabel(plan.mode) }) : T.planDone)) + '</p>');
     }
-
-    // The buttons stay in place between taps; only the XP they would add is rewritten.
-    const quick = quickModes();
-    paint($('wins'), quick.map(m => '<button type="button" data-quick="' + m.key + '">' + icon('m-' + m.key) + '<span><b>' + digits(esc(m.type === 'rounds' ? T.plusWin : T.plusGame)) + '</b> ' + esc(modeName(m)) + '<small>' + digits(esc(m.type === 'rounds' ? count('wonRounds', winOf(m)) : n(winOf(m)) + ' ' + unitLabel(m))) + '</small></span><em class="num"></em></button>').join(''));
-    quick.forEach((m, i) => { const b = $('wins').children[i], add = quickXP(m); paint(b.lastChild, '+' + n(add)); b.disabled = top40 || add < 1; });
-
-    // Columns follow the player's own calendar, so a match after midnight lands on the day the feed shows.
-    const dayOf = at => Math.max(0, Math.min(6, dayStart(at) - dayStart(from))), nowDay = dayOf(now()), sums = Array(7).fill(0);
-    for (const e of weekLog()) sums[dayOf(e.t)] += e.xp;
-    const ghost = typical ? typical.xp / 7 : 0, top = Math.max(1500, ghost, ...sums) * 1.16;
-    const dayWord = (i, weekday) => new Intl.DateTimeFormat(T.locale, { weekday }).format(new Date(from).setHours(12) + i * DAY);
-    pen.font = '700 13.5px ' + getComputedStyle(document.body).fontFamily;
-    const tight = innerWidth < 720 || sums.some((v, i) => pen.measureText(dayWord(i, 'long')).width > $('dayCols').clientWidth / 7 - 12);    // Arabic has no shorter weekday form, so it drops the article
-    paint($('dayCols'), sums.map((v, i) => {
-      const later = i > nowDay, h = (later ? ghost : v) / top * 100;
-      const day = dayWord(i, tight ? 'short' : 'long'), label = tight ? day.replace(/^ال/, '') : day;
-      return '<div class="' + (i === nowDay ? 'today' : later ? 'later' : '') + '"><span style="--v:' + h.toFixed(1) + '%">' + (h ? '<i></i>' : '') + (later ? (ghost ? '<em>' + n(Math.round(ghost)) + '</em>' : '') : v ? '<em>' + n(v) + '</em>' : '') + '</span>' + esc(label) + '</div>';
-    }).join(''));
 
     for (const b of $('picks').children) b.setAttribute('aria-checked', b.dataset.pick === draft.key);
     $('resultCap').textContent = unitLabel(m);
     for (const el of [$('result'), $('resultBar')]) { el.max = m.type === 'score' ? (m.key === 'deathmatch' ? 800 : 160) : m.max; el.min = 1; put(el, draft.value); }
     track($('resultBar'));
+    // The two results asked for most: a win, and the player's own average.
+    const usual = m.type === 'rounds' ? [[t('winChip', { n: m.win }), m.win], [t('avgChip', { n: n(Math.round(m.value)) }), Math.round(m.value)]] : [];
+    paint($('resultChips'), usual.map(([name, v]) => '<button type="button" data-result="' + v + '">' + digits(esc(name)) + '</button>').join(''));
+    for (const b of $('resultChips').children) b.setAttribute('aria-pressed', +b.dataset.result === draft.value);
     put($('gain'), draft.xp ?? estimate());
     $('gainRate').textContent = rate(C.weeklyProgress(ownXP()).rate);
     $('logBtn').hidden = top40; $('logBtn').disabled = top40 || (draft.xp ?? estimate()) < 1; $('maxed').hidden = !top40;
@@ -804,22 +784,11 @@
     }).join(''));
     for (const e of list) delete e.fresh;
   }
-  // Days, hours, minutes and seconds on the same reels as the headline, turning down.
-  function tick() {
-    if (tab !== 'week') return;
-    const w = week(), left = Math.max(0, Math.ceil((w.next - now()) / 1000)), two = v => String(v).padStart(2, '0');
-    if (w.id !== shownWeek) return render();            // the bonus came back while the page was open
-    paint($('ticks'), T.units.map(u => '<span><b class="odo"></b><i>' + esc(u) + '</i></span>').join(''));
-    const parts = [String(Math.floor(left / 86400)), two(Math.floor(left / 3600) % 24), two(Math.floor(left / 60) % 60), two(left % 60)];
-    $$('.odo', $('ticks')).forEach((el, i) => spin(el, parts[i], false, !el.shown || document.hidden || calm.matches));
-    const spoken = parts.slice(0, 3).map((v, i) => +v + ' ' + T.units[i]).join(T.comma);
-    if ($('timer').spoken !== spoken) { $('timer').spoken = spoken; $('timer').setAttribute('aria-label', T.bonusIn + ' ' + spoken); }
-  }
+  const tick = () => { if (tab === 'week' && week().id !== shownWeek) render(); };       // the bonus came back while the page was open
 
-  // The calculator's own reminder of the weekly reset, to the minute. The tracker has the full countdown.
+  // The time until the weekly reset, to the minute: in the header, and in the tracker beside its date.
   function chip() {
     $('resetTop').hidden = tab === 'week';
-    if (tab === 'week') return;
     const w = week(), left = Math.max(0, w.next - now()), d = Math.floor(left / DAY), h = Math.floor(left / 36e5) % 24, m = Math.floor(left / 6e4) % 60;
     const when = (d ? n(d) + '\u00a0' + T.dd + ' ' : '') + n(h) + '\u00a0' + T.h + ' ' + String(m).padStart(2, '0') + '\u00a0' + T.m;
     const at = new Intl.DateTimeFormat(T.locale, { weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(w.next);
@@ -888,8 +857,8 @@
       $('planCode').textContent = Code.write(p, prefs.season) || '';
       renderSetup(); renderVerdict(); renderLine(); renderModes(); setStage(); renderMini(); chip();
       const x = chosen(), w = season().over || x.ready ? null : x.quad || x.ok || !goal() ? typicalWeek(x) : { at: 0 };
-      $('planWeek').hidden = !w;
-      if (w) { stairs($('planStairs'), { xp: w.at, times: w.times }); paint($('planXP'), w.xp === undefined ? '' : n(Math.round(w.xp)) + ' XP'); }
+      $('planMore').hidden = !w;
+      if (w) { stairs($('planStairs'), { xp: w.at, times: w.times }); paint($('planXP'), w.xp === undefined ? '' : esc(T.total) + ' ' + digits(esc(span(x.r.minutes, true)))); }
       // What the cap is worth: hours saved a week if this plan runs past it, or the price of going past it.
       // A plan that gets much of its week there cannot do without it, so nothing is said.
       const waste = w && w.times ? w.times[3] : 0, pay = C.baseXP(x.mode) / x.mode.minutes * C.RATES[3], says = w && w.times && waste * pay <= w.xp / 4;
@@ -897,7 +866,8 @@
       if (says) paint($('capLine'), digits(esc(waste >= 1 ? t('capSave', { c: n(C.WEEK_CAP), t: span(waste, true), x: n(Math.round(waste * pay)) }) : t('capSafe', { c: n(C.WEEK_CAP), x: n(1000), t: span(Math.round(1000 / pay / 60) * 60, true) }))));
     }
     if (tab === 'stats') { stats.render(); setStage(stats.tier()); renderMini(); }
-    if (tab === 'week') { renderTracker(); tick(); }
+    if (tab === 'week') { renderTracker(); chip(); }
+    renderOpen();
     if (tab === 'card') renderCard();
     // One stop per group for the Tab key; arrows move inside it.
     for (const g of $$('[role=radiogroup]')) { const list = $$('[role=radio]', g), stop = list.find(r => r.getAttribute('aria-checked') === 'true') || list[0]; for (const r of list) r.tabIndex = r === stop ? 0 : -1; }
@@ -949,8 +919,6 @@
   document.addEventListener('input', e => {
     const el = e.target, p = P();
     if (limits[el.id]) { if (el.value !== '') write(el.id, el.valueAsNumber); return; }
-    if (el.id === 'levelBar') { p.level = +el.value; return soon(); }
-    if (el.id === 'xpBar') { p.xp = +el.value; return soon(); }
     if (el.id === 'minutes') { p.minutes = +el.value; return soon(); }
     if (el.id === 'endBar') { p.end = iso(Math.max(season().start, +el.value)); return soon(); }
     if (el.id === 'resultBar') { draft.value = +el.value; draft.xp = null; return soon(); }
@@ -984,10 +952,10 @@
     min: v => { P().minutes = +v; },
     pick: v => { draft = oneMatch(v); },
     fair: () => { if (full(modeOf(P().mode))) P().rounds = ROUNDS; delete P().tune[P().mode]; render(); $('avg').focus(); },
-    rounds: v => { P().rounds = +v; },
     start: v => { if (v === 'today') P().start = null; startOpen = v === 'toggle' && !startOpen; render(); (startOpen ? $('startDay') : $$('[data-start=toggle]').find(b => b.offsetParent))?.focus(); },
     format: v => { prefs.format = v; },
-    quick: v => { const m = modeOf(v); logMatch(v, winOf(m), quickXP(m)); },
+    modes: v => { open[v] = !open[v]; },
+    result: v => { draft.value = +v; draft.xp = null; },
     drop: v => {
       const list = $$('[data-drop]'), at = list.findIndex(b => b.dataset.drop === v);
       toast(T.dropped, T.undo, remove(log.find(e => e.t === +v)));
