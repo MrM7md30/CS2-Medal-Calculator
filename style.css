@@ -182,7 +182,7 @@ h1, h2 { font-family: var(--head); font-weight: 900; color: var(--white); line-h
 .start[aria-expanded=true] svg { transform: rotate(180deg); }
 .start:hover, .start[aria-expanded=true] { color: var(--sky); }
 .start.own { color: var(--sky); border-color: var(--on-line); }
-.start-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-block: 1px solid var(--line); font-size: 13.5px; }
+.start-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 0; border-block: 1px solid var(--line); font-size: 13.5px; animation: drop .22s var(--out); }
 .start-pick input { height: 34px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--well); color: var(--white); direction: ltr; }
 .start-pick button { color: var(--sky); text-decoration: underline; text-underline-offset: 3px; }
 .num-text { font-weight: 500 !important; color: var(--text) !important; font-size: 14px; }
@@ -250,16 +250,28 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .toggle input:checked + .knob::after { inset-inline-start: 23px; background: var(--sky); }
 .toggle input:focus-visible + .knob { outline: 2px solid var(--sky); outline-offset: 3px; }
 
+/* Everything that opens in place looks the same: a bar with its name, what it holds, and a caret. LVL_FOLD in boot.js moves it. */
+.folding { overflow: clip; }
+.lost { visibility: hidden; }
+.few.lack, .tiles.few li:nth-child(n + 11) { display: none; }
+.more { border: 1px solid var(--line-2); border-radius: 2px; background: rgb(var(--lift) / .025); transition: border-color .2s; }
+.more:hover, .all-modes:hover, .unfold:hover { border-color: var(--on-line); }
+.more summary, .all-modes { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 4px 14px; cursor: pointer; list-style: none; color: var(--white); font-weight: 700; font-size: 14.5px; text-align: start; }
+.all-modes { border: 1px solid var(--line-2); border-radius: 2px; background: rgb(var(--lift) / .025); transition: border-color .2s, color .2s; }
+.all-modes small { margin-inline-start: auto; color: var(--muted); font-size: 14px; }
+.all-modes > :first-child:nth-last-child(2) { margin-inline-end: auto; }
+:is(.all-modes, .unfold) svg { flex: none; width: 10px; height: 10px; color: var(--muted); transition: transform .3s var(--out); }
+:is(.all-modes, .unfold)[aria-expanded=true] svg { transform: rotate(180deg); color: var(--sky); }
+.unfold { display: inline-flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 2px; background: rgb(var(--lift) / .025); color: var(--text); font-size: 13.5px; font-weight: 600; transition: border-color .2s, color .2s; }
+.unfold:hover, .unfold[aria-expanded=true] { color: var(--white); }
 /* Advanced settings: folded by default. Its line names what inside it is changing the answer. */
-.more { margin-top: -4px; }
-.more summary { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 2px; cursor: pointer; list-style: none; color: var(--white); font-weight: 700; font-size: 14.5px; }
 .more summary::-webkit-details-marker { display: none; }
 .more summary small { margin-inline-start: auto; color: var(--muted); font-size: 13px; font-weight: 400; text-align: end; }
 .more summary small em { font-style: normal; font-weight: 700; color: var(--gold); }
-.more summary .caret { width: 10px; height: 10px; color: var(--muted); transition: transform .25s var(--out); }
+.more summary .caret { width: 10px; height: 10px; color: var(--muted); transition: transform .3s var(--out); }
 .more summary:not(:has(small:empty)) .caret { margin-inline-start: 0; }
 .more summary:has(small:empty) .caret { margin-inline-start: auto; }
-.more[open] summary .caret { transform: rotate(180deg); }
+.more[open]:not(.shut) summary .caret { transform: rotate(180deg); color: var(--sky); }
 .more summary:hover { color: var(--sky); }
 .data { padding-top: 12px; border-top: 1px solid var(--line); }
 .data .chips { margin-top: 0; }
@@ -272,7 +284,7 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 .code-in .chips button { padding: 4px 16px; }
 .data .aside { margin: 8px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .import-ask p { margin-bottom: 8px; color: var(--gold); font-size: 13.5px; }
-.more-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 8px 0 2px; }
+.more-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 8px 14px 14px; }
 
 /* Answered by the plan, not asked of the player */
 .given :is(.date, .bar) { opacity: .55; }
@@ -299,10 +311,10 @@ select:disabled { opacity: 1; }
 
 .slots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .slots button { position: relative; height: 54px; display: grid; place-items: center; align-content: center; border-radius: 2px; border: 1px solid transparent; color: var(--muted); transition: background .2s, border-color .2s; }
-/* The season's medals come in this order, so each carries its place. */
-.slots i, .rack i { font: 400 14px/1 var(--num); color: var(--text); direction: ltr; }
-.slots [aria-checked=true] i { color: var(--white); }
-.slots img { width: 44px; height: 33px; object-fit: cover; filter: brightness(.86); transition: filter .2s, transform .25s var(--out); }
+/* As the game marks its items: a line in the medal's own colour below each. */
+.slots button[style]::after { content: ""; position: absolute; inset: auto 9px 5px; height: 3px; border-radius: 1px; background: var(--c); opacity: .75; transition: inset .25s var(--out), opacity .2s; }
+.slots [aria-checked=true]::after { inset: auto 0 0 !important; opacity: 1 !important; }
+.slots img { width: 46px; height: 38px; margin-bottom: 5px; object-fit: cover; filter: brightness(.86); transition: filter .2s, transform .25s var(--out); }
 .slots svg { width: 20px; height: 20px; opacity: .85; }
 .slots button:hover { background: rgb(var(--lift) / .05); }
 .slots button:hover img { filter: none; transform: scale(1.08); }
@@ -315,17 +327,17 @@ select:disabled { opacity: 1; }
 .rack { display: flex; gap: 5px; height: clamp(88px, 12.6dvh, 124px); margin-inline: 10px; }
 .rack button { position: relative; flex: 1 1 0; min-width: 0; overflow: hidden; border-radius: 2px; transform: skewX(var(--lean)); border: 1px solid var(--line-2); background: linear-gradient(0deg, color-mix(in srgb, var(--c) 42%, var(--tile)), var(--tile) 78%); transition: flex-grow .45s var(--out), border-color .2s; }
 .rack img { position: absolute; top: 50%; left: 50%; height: 100%; width: auto; max-width: none; aspect-ratio: 4 / 3; transform: translate(-50%, -50%) skewX(calc(var(--lean) * -1)) scale(1.02); filter: brightness(.8); transition: filter .3s, transform .45s var(--out); }
-.rack button::after { content: ""; position: absolute; inset: auto 0 0; height: 38px; background: linear-gradient(0deg, var(--fade), transparent); }
-.rack i { position: absolute; z-index: 1; inset-inline: 0; bottom: 6px; text-align: center; font-size: 15px; color: var(--white); transform: skewX(calc(var(--lean) * -1)); }
+.rack button::after { content: ""; position: absolute; inset: auto 0 0; height: 26px; background: linear-gradient(0deg, var(--fade), transparent); }
+.rack button::before { content: ""; position: absolute; z-index: 1; inset: auto 0 0; height: 4px; background: var(--c); }
+.rack button:disabled::before { background: rgb(var(--lift) / .2); }
 .rack button:hover:not(:disabled) img { filter: none; }
 .rack button:hover:not(:disabled) { border-color: rgb(var(--lift) / .34); }
 .rack [aria-checked=true] { flex-grow: 3.1; border-color: var(--sky); }
 .rack [aria-checked=true] img { filter: none; transform: translate(-50%, -50%) skewX(calc(var(--lean) * -1)) scale(.92); }
 .rack button:disabled { border-color: var(--line); background: var(--tile); }
 .rack button:disabled img { filter: grayscale(1) brightness(.4); }
-.rack button svg { display: none; position: absolute; z-index: 1; inset-inline-start: 50%; bottom: 7px; margin-inline-start: -7px; width: 14px; height: 14px; color: var(--sky); transform: skewX(calc(var(--lean) * -1)); }
+.rack button svg { display: none; position: absolute; z-index: 1; inset-inline-start: 50%; bottom: 11px; margin-inline-start: -7px; width: 14px; height: 14px; color: var(--sky); transform: skewX(calc(var(--lean) * -1)); }
 .rack button:disabled svg { display: block; }     /* already yours, or passed on the way */
-.rack button:disabled i { display: none; }
 
 .date { display: grid; grid-template-columns: 68px 1fr auto; gap: 8px; align-items: center; }
 select { height: 40px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 2px; background: var(--well); color: var(--white); font-weight: 600; cursor: pointer; transition: border-color .2s; }
@@ -527,7 +539,8 @@ select option { background: var(--pop); color: var(--white); }
 } }
 
 /* ---------- mode comparison ---------- */
-.modes table { flex: none; width: 100%; border-collapse: collapse; table-layout: fixed; }
+.modes .folds { flex: none; }
+.modes table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .c-games { width: 17.5%; }
 .c-value { width: 25.5%; }
 .modes th { height: 34px; padding: 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); text-align: end; white-space: nowrap; }
@@ -588,16 +601,16 @@ select option { background: var(--pop); color: var(--white); }
 
 /* Lists of modes start with the four that matter most. */
 #rows:not(.all) .rest, #picks:not(.all) button:nth-child(n + 5):not([aria-checked=true]) { display: none; }
-.all-modes { min-height: 44px; padding: 0 18px; color: var(--sky); font-size: 14px; font-weight: 700; text-align: start; }
-.all-modes:hover { color: var(--white); }
-.picks + .all-modes { min-height: 36px; margin-top: calc(-1 * clamp(10px, 2dvh, 24px)); padding: 0; }
+.modes > .all-modes { margin: 12px 18px; }
+.picks + .all-modes { margin-top: calc(6px - clamp(18px, 3.3dvh, 38px)); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px !important; }
 .two .field { margin: 0; }
 .two .cap { flex-direction: column; align-items: stretch; gap: 6px; }
 .two .step { display: flex; height: 40px; }
 .two .step input { flex: 1; width: 0 !important; }
-.plan-more { margin: 0; padding-block: 4px !important; }
-.plan-more > div { padding: 12px 0; }
+.console > .plan-more { margin: 12px 8px; padding: 0; }
+.console > .plan-more + .acts { padding-top: 0; border-top: 0; }
+.plan-more > div { margin-inline: 14px; padding: 12px 0; }
 .plan-more > div + div { border-top: 1px solid var(--line); }
 
 /* ---------- tracker ---------- */
@@ -744,8 +757,10 @@ select option { background: var(--pop); color: var(--white); }
 /* How much of a group is held. */
 .meter { display: block; height: 4px; margin-top: 8px; border-radius: 1px; background: linear-gradient(var(--to), var(--gold) var(--f), rgb(var(--lift) / .1) var(--f)); }
 .groups .meter { margin: -14px 0 14px; height: 3px; }
-.links { display: flex; flex-wrap: wrap; gap: 0 20px; }
-.lack { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.groups .links { gap: 8px; margin-top: 14px; }
+.lack { display: flow-root; }
+.lack ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .lack li { padding: 3px 9px; border: 1px solid var(--line); border-radius: 2px; color: var(--muted); font-size: 13px; }
 /* Saved players: a picture and a name, one press from their profile. */
 .saved h2 { margin-bottom: 10px; font-size: 16px; }
@@ -784,14 +799,13 @@ select option { background: var(--pop); color: var(--white); }
 .case :is(h2, h3) .num, .shelf h2 .num { margin-inline-start: 5px; color: var(--gold); font-weight: 400; }
 .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(min(100%, 420px), 30%), 1fr)); gap: 26px 34px; margin-top: 24px; }
 .groups .tiles { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
-.groups .quiet-link { margin-top: 10px; }
 .stats .facts img { width: 34px; height: 26px; align-self: center; }
 .levels { display: grid; grid-template-columns: repeat(40, 1fr); gap: 3px; height: 22px; margin: 10px 3px 2px; }
 .levels i { border-radius: 1px; background: linear-gradient(var(--to), var(--gold) var(--f), rgb(var(--lift) / .1) var(--f)); transform: skewX(var(--lean)); }
 .how { margin-top: 8px; color: var(--muted); font-size: 13.5px; }
 .how button { min-height: 28px; color: var(--sky); text-decoration: underline; text-underline-offset: 3px; }
 .stats:not(.blank) .inspect { display: none; }             /* the figures below need its place, and the medal still turns */
-.own { display: grid; gap: 12px; }
+.own { display: grid; gap: 12px; animation: drop .22s var(--out); }
 .own > p { color: var(--text); font-size: 14px; line-height: 1.5; }
 .own-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .own label { display: grid; gap: 5px; align-content: end; color: var(--text); font-size: 13.5px; }
@@ -995,7 +1009,7 @@ select option { background: var(--pop); color: var(--white); }
 }
 @media (min-width: 1680px) and (min-height: 930px) {
   .slots button { height: 66px; }
-  .slots img { width: 56px; height: 43px; }
+  .slots img { width: 58px; height: 48px; }
   .rack { height: clamp(88px, 14.4dvh, calc(16.8dvh / var(--z))); }
   .duel button { min-height: 68px; }
 }
@@ -1074,7 +1088,9 @@ select option { background: var(--pop); color: var(--white); }
   .bar { height: 34px; touch-action: pan-y; }
   .bar::-webkit-slider-thumb { width: 16px; height: 28px; margin-top: -10.5px; }
   .bar::-moz-range-thumb { width: 16px; height: 28px; }
-  .more summary { min-height: 48px; }
+  .more summary, .all-modes { min-height: 48px; }
+  .modes > .all-modes { margin-inline: 0; }
+  .unfold { min-height: 42px; }
   .demo button { min-height: 36px; }
   .pulse .ask { margin-bottom: 10px; }
   .inspect { height: 38px; }
@@ -1132,7 +1148,7 @@ select option { background: var(--pop); color: var(--white); }
   .year .strip-head p { display: none; }
   .acts { padding-inline: 8px !important; }
   .slots button { height: 60px; }
-  .slots img { width: 50px; height: 38px; }
+  .slots img { width: 52px; height: 43px; }
   .pulse { gap: 18px 26px; }
   .now { padding: 10px 4px; }
   .stairs { gap: 4px; padding-inline-end: 6px; }

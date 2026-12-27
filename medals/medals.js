@@ -82,7 +82,7 @@
 
   /* ---------- the parts of the page that are drawn from data ---------- */
   const star = '<svg aria-hidden="true"><use href="#i-gem"/></svg>';
-  const gems = (el, one, all) => { el.innerHTML = TIERS.slice(1).map((c, i) => '<button type="button" ' + one + ' data-tier="' + (i + 1) + '" style="--c:' + c + '">' + star + '<i>×' + (i + 1) + '</i></button>').join(''); el.onclick = e => { const b = e.target.closest('[data-tier]'); if (b) all(+b.dataset.tier); }; };
+  const gems = (el, one, all) => { el.innerHTML = TIERS.slice(1).map((c, i) => '<button type="button" ' + one + ' data-tier="' + (i + 1) + '" style="--c:' + c + '">' + star + (el.id === 'gems' ? '<i>×' + (i + 1) + '</i>' : '') + '</button>').join(''); el.onclick = e => { const b = e.target.closest('[data-tier]'); if (b) all(+b.dataset.tier); }; };
   $('climbSteps').innerHTML = '<i></i>'.repeat(40);
   $('weeks').innerHTML = Array.from({ length: 52 }, (_, i) => '<i style="--i:' + i + '"></i>').join('');
   (() => {

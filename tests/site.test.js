@@ -241,3 +241,14 @@ test('nothing in My Stats stays in view, because the badges below would slide un
   assert.ok(sticky.length > 0);
   for (const s of sticky) assert.match(s, /\.calc:not\(\.stats\)/, s);
 });
+
+test('a player answer is never taken from the browser store, and a page without a player shows no badges', () => {
+  const stats = read('stats.js');
+  assert.match(stats, /fetch\('\/api\/' \+ path, \{ mode: 'same-origin', credentials: 'omit', cache: 'no-store', signal \}\)/); assert.equal(stats.split('fetch(').length, 2, 'every question goes through ask()');
+  assert.match(stats, /if \(!on\) \{ \$\('sCase'\)\.hidden = \$\('sVs'\)\.hidden = true; return; \}/);
+});
+
+test('what opens in place is moved by the shared fold', () => {
+  for (const [folder, page] of PAGES) for (const [tag] of page.matchAll(/<details class="(?!info)[^>]*>/g)) assert.ok(tag.includes('data-fold'), folder + tag);
+  assert.match(read('boot.js'), /globalThis\.LVL_FOLD = /);
+});
