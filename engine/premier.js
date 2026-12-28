@@ -26,7 +26,7 @@
   // `today` is the player's own date, as 2027-01-04.
   function standing(told, today) {
     const { rating, wins } = told || blank(), bars = Math.min(BARS, Math.floor(wins / BAR)), tier = rating ? Math.min(COLORS.length - 1, Math.floor(rating / STEP)) : null, days = Math.round((last - Date.parse(today + 'T00:00:00Z')) / DAY);
-    return { rating, wins, bars, part: bars < BARS ? wins % BAR / BAR : 0, left: bars < BARS ? BAR - wins % BAR : 0, tier, more: tier !== null && tier < COLORS.length - 1 ? (tier + 1) * STEP - rating : 0, days, over: days < 0 };
+    return { rating, wins, bars, left: bars < BARS ? BAR - wins % BAR : 0, tier, more: tier !== null && tier < COLORS.length - 1 ? (tier + 1) * STEP - rating : 0, days, over: days < 0 };
   }
 
   const api = Object.freeze({ SEASON, COLORS, STEP, BAR, BARS, MOST, clean, tell, follow, standing });

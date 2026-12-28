@@ -27,7 +27,7 @@ const TEXT = {
       intro: 'By using LVL CS2 you agree to these terms. If you do not agree, please do not use the site.',
       parts: [
         ['What the site is', 'LVL CS2 is a free guide and calculator for the CS2 Service Medals. You need no account, and we never ask for your Steam password.'],
-        ['Not connected to Valve', 'This is an independent fan project. It is not affiliated with, endorsed by or sponsored by Valve. Counter-Strike 2, Steam and the medal art belong to Valve, and other names and logos belong to their owners.'],
+        ['Not connected to Valve', 'This is an independent fan project. It is not affiliated with, endorsed by or sponsored by Valve. Counter-Strike 2, Steam, the medal art and the sounds of the medal belong to Valve, and other names and logos belong to their owners.'],
         ['The figures are estimates', 'XP, playtime and dates come from public information, player tests and estimates. Valve can change the game at any time. We do not promise that you will get a medal, or get it by a certain date.'],
         ['Fair use', 'You may use the site, share links to it and share the cards you make. Do not attack or overload it, try to get around its protection, or pass it off as your own.'],
         ['Our work', 'The original code, design and texts are © 2026 MrM7md30. Ask us before you copy or republish them, except where the law allows it.'],
@@ -61,7 +61,7 @@ const TEXT = {
       intro: 'باستخدامك LVL CS2 فأنت توافق على هذه الشروط. إذا لم توافق عليها، فلا تستخدم الموقع.',
       parts: [
         ['ما هو الموقع', 'موقع LVL CS2 دليل وحاسبة مجانية لميداليات الخدمة في CS2. لا تحتاج إلى حساب، ولا نطلب كلمة مرور Steam أبداً.'],
-        ['لا علاقة لنا بشركة Valve', 'هذا مشروع مستقل من محبي اللعبة، لا يتبع Valve، وليس معتمداً ولا مدعوماً منها. Counter-Strike 2 وSteam وصور الميداليات ملك لشركة Valve، والأسماء والشعارات الأخرى ملك لأصحابها.'],
+        ['لا علاقة لنا بشركة Valve', 'هذا مشروع مستقل من محبي اللعبة، لا يتبع Valve، وليس معتمداً ولا مدعوماً منها. Counter-Strike 2 وSteam وصور الميداليات وأصوات الميدالية ملك لشركة Valve، والأسماء والشعارات الأخرى ملك لأصحابها.'],
         ['الأرقام تقديرية', 'الخبرة ووقت اللعب والمواعيد مبنية على معلومات منشورة وعلى قياسات اللاعبين وتقديراتهم. وقد تغيّر Valve اللعبة في أي وقت. لا نعدك بأنك ستحصل على ميدالية، أو أنك ستحصل عليها في موعد محدد.'],
         ['الاستخدام المسموح', 'يمكنك استخدام الموقع ومشاركة روابطه ومشاركة البطاقات التي تصنعها. لا تهاجم الموقع ولا تُثقل عليه، ولا تحاول تجاوز حمايته، ولا تنسبه إلى نفسك.'],
         ['عملنا', 'الكود والتصميم والنصوص الأصلية © 2026 MrM7md30. اطلب إذننا قبل نسخها أو إعادة نشرها، إلا فيما يسمح به القانون.'],
@@ -95,7 +95,7 @@ const TEXT = {
       intro: 'Al usar LVL CS2 aceptas estos términos. Si no estás de acuerdo, no uses el sitio.',
       parts: [
         ['Qué es el sitio', 'LVL CS2 es una guía y calculadora gratuita de las medallas de servicio de CS2. No necesitas cuenta y nunca pedimos tu contraseña de Steam.'],
-        ['Sin relación con Valve', 'Es un proyecto independiente de fans. No está afiliado a Valve ni cuenta con su aprobación o patrocinio. Counter-Strike 2, Steam y las imágenes de las medallas pertenecen a Valve, y los demás nombres y logotipos, a sus dueños.'],
+        ['Sin relación con Valve', 'Es un proyecto independiente de fans. No está afiliado a Valve ni cuenta con su aprobación o patrocinio. Counter-Strike 2, Steam, las imágenes de las medallas y los sonidos de la medalla pertenecen a Valve, y los demás nombres y logotipos, a sus dueños.'],
         ['Las cifras son estimaciones', 'La XP, el tiempo de juego y las fechas se basan en información pública y en pruebas y estimaciones de jugadores. Valve puede cambiar el juego en cualquier momento. No prometemos que consigas una medalla ni que la consigas en una fecha concreta.'],
         ['Uso permitido', 'Puedes usar el sitio, compartir sus enlaces y compartir las tarjetas que crees. No lo ataques ni lo sobrecargues, no intentes saltarte su protección ni lo presentes como tuyo.'],
         ['Nuestro trabajo', 'El código, el diseño y los textos originales son © 2026 MrM7md30. Pídenos permiso antes de copiarlos o volver a publicarlos, salvo en lo que permita la ley.'],
@@ -129,7 +129,7 @@ const TEXT = {
       intro: 'Ao usar o LVL CS2, você concorda com estes termos. Se não concordar, não use o site.',
       parts: [
         ['O que é o site', 'O LVL CS2 é um guia e uma calculadora gratuita das medalhas de serviço do CS2. Você não precisa de conta, e nunca pedimos sua senha da Steam.'],
-        ['Sem ligação com a Valve', 'Este é um projeto independente de fãs. Não é afiliado à Valve, nem aprovado ou patrocinado por ela. Counter-Strike 2, Steam e as imagens das medalhas pertencem à Valve, e os demais nomes e logotipos, aos seus donos.'],
+        ['Sem ligação com a Valve', 'Este é um projeto independente de fãs. Não é afiliado à Valve, nem aprovado ou patrocinado por ela. Counter-Strike 2, Steam, as imagens das medalhas e os sons da medalha pertencem à Valve, e os demais nomes e logotipos, aos seus donos.'],
         ['Os números são estimativas', 'XP, tempo de jogo e datas se baseiam em informações públicas e em testes e estimativas de jogadores. A Valve pode mudar o jogo a qualquer momento. Não prometemos que você vai conseguir uma medalha, nem que vai consegui-la até certa data.'],
         ['Uso permitido', 'Você pode usar o site, compartilhar links e compartilhar os cartões que criar. Não o ataque nem o sobrecarregue, não tente burlar sua proteção e não o apresente como seu.'],
         ['Nosso trabalho', 'O código, o design e os textos originais são © 2026 MrM7md30. Peça permissão antes de copiá-los ou republicá-los, exceto quando a lei permitir.'],
@@ -163,7 +163,7 @@ const TEXT = {
       intro: 'Пользуясь LVL CS2, вы соглашаетесь с этими условиями. Если вы не согласны, пожалуйста, не пользуйтесь сайтом.',
       parts: [
         ['Что это за сайт', 'LVL CS2 — бесплатный гид и калькулятор медалей за службу в CS2. Аккаунт не нужен, и мы никогда не просим пароль от Steam.'],
-        ['Мы не связаны с Valve', 'Это независимый фанатский проект. Он не связан с Valve, не одобрен и не спонсируется ею. Counter-Strike 2, Steam и изображения медалей принадлежат Valve, остальные названия и логотипы — их владельцам.'],
+        ['Мы не связаны с Valve', 'Это независимый фанатский проект. Он не связан с Valve, не одобрен и не спонсируется ею. Counter-Strike 2, Steam, изображения медалей и звуки медали принадлежат Valve, остальные названия и логотипы — их владельцам.'],
         ['Цифры — это оценки', 'Опыт, время игры и даты основаны на открытых данных, замерах и оценках игроков. Valve может изменить игру в любой момент. Мы не обещаем, что вы получите медаль или получите её к определённой дате.'],
         ['Что можно и нельзя', 'Можно пользоваться сайтом, делиться ссылками и своими карточками. Нельзя атаковать или перегружать сайт, обходить его защиту и выдавать его за свой.'],
         ['Наша работа', 'Исходный код, дизайн и тексты © 2026 MrM7md30. Спросите нас, прежде чем копировать или публиковать их, кроме случаев, разрешённых законом.'],
@@ -197,7 +197,7 @@ const TEXT = {
       intro: 'LVL CS2’yi kullanarak bu koşulları kabul edersin. Kabul etmiyorsan lütfen siteyi kullanma.',
       parts: [
         ['Site nedir', 'LVL CS2, CS2 Hizmet Madalyaları için ücretsiz bir rehber ve hesaplayıcıdır. Hesap gerekmez ve Steam şifreni asla istemeyiz.'],
-        ['Valve ile bağlantımız yok', 'Bu bağımsız bir hayran projesidir. Valve ile bağlantılı değildir, Valve tarafından onaylanmamış veya desteklenmemiştir. Counter-Strike 2, Steam ve madalya görselleri Valve’a, diğer adlar ve logolar sahiplerine aittir.'],
+        ['Valve ile bağlantımız yok', 'Bu bağımsız bir hayran projesidir. Valve ile bağlantılı değildir, Valve tarafından onaylanmamış veya desteklenmemiştir. Counter-Strike 2, Steam, madalya görselleri ve madalya sesleri Valve’a, diğer adlar ve logolar sahiplerine aittir.'],
         ['Rakamlar tahmindir', 'XP, oyun süresi ve tarihler herkese açık bilgilere, oyuncu testlerine ve tahminlerine dayanır. Valve oyunu istediği zaman değiştirebilir. Madalya alacağına veya onu belirli bir tarihe kadar alacağına söz vermiyoruz.'],
         ['İzin verilen kullanım', 'Siteyi kullanabilir, bağlantılarını ve oluşturduğun kartları paylaşabilirsin. Siteye saldırma, onu aşırı yükleme, korumasını aşmaya çalışma ve kendi siten gibi gösterme.'],
         ['Çalışmamız', 'Özgün kod, tasarım ve metinler © 2026 MrM7md30. Yasanın izin verdiği durumlar dışında kopyalamadan veya yeniden yayımlamadan önce bize sor.'],
@@ -231,7 +231,7 @@ const TEXT = {
       intro: 'Mit der Nutzung von LVL CS2 stimmst du diesen Bedingungen zu. Wenn du nicht einverstanden bist, nutze die Seite bitte nicht.',
       parts: [
         ['Was die Seite ist', 'LVL CS2 ist ein kostenloser Ratgeber und Rechner für die CS2-Dienstmedaillen. Du brauchst kein Konto, und wir fragen nie nach deinem Steam-Passwort.'],
-        ['Keine Verbindung zu Valve', 'Dies ist ein unabhängiges Fanprojekt. Es ist weder mit Valve verbunden noch von Valve gebilligt oder gesponsert. Counter-Strike 2, Steam und die Medaillenbilder gehören Valve, andere Namen und Logos ihren Eigentümern.'],
+        ['Keine Verbindung zu Valve', 'Dies ist ein unabhängiges Fanprojekt. Es ist weder mit Valve verbunden noch von Valve gebilligt oder gesponsert. Counter-Strike 2, Steam, die Medaillenbilder und die Töne der Medaille gehören Valve, andere Namen und Logos ihren Eigentümern.'],
         ['Die Zahlen sind Schätzungen', 'XP, Spielzeit und Termine beruhen auf öffentlichen Angaben sowie auf Tests und Schätzungen von Spielern. Valve kann das Spiel jederzeit ändern. Wir versprechen nicht, dass du eine Medaille bekommst oder sie bis zu einem bestimmten Datum bekommst.'],
         ['Erlaubte Nutzung', 'Du darfst die Seite nutzen, Links zu ihr und deine erstellten Karten teilen. Greife sie nicht an, überlaste sie nicht, umgehe ihren Schutz nicht und gib sie nicht als deine eigene aus.'],
         ['Unsere Arbeit', 'Der eigene Code, das Design und die Texte sind © 2026 MrM7md30. Frag uns, bevor du sie kopierst oder neu veröffentlichst, außer das Gesetz erlaubt es.'],
@@ -265,7 +265,7 @@ const TEXT = {
       intro: 'Korzystając z LVL CS2, akceptujesz te warunki. Jeśli się z nimi nie zgadzasz, nie korzystaj ze strony.',
       parts: [
         ['Czym jest ta strona', 'LVL CS2 to darmowy poradnik i kalkulator medali za służbę w CS2. Nie potrzebujesz konta i nigdy nie prosimy o hasło do Steam.'],
-        ['Brak związku z Valve', 'To niezależny projekt fanowski. Nie jest powiązany z Valve ani przez nią zatwierdzony czy sponsorowany. Counter-Strike 2, Steam i grafiki medali należą do Valve, a inne nazwy i logotypy do ich właścicieli.'],
+        ['Brak związku z Valve', 'To niezależny projekt fanowski. Nie jest powiązany z Valve ani przez nią zatwierdzony czy sponsorowany. Counter-Strike 2, Steam, grafiki medali i dźwięki medalu należą do Valve, a inne nazwy i logotypy do ich właścicieli.'],
         ['Liczby są szacunkami', 'XP, czas gry i daty opierają się na publicznych informacjach oraz testach i szacunkach graczy. Valve może zmienić grę w każdej chwili. Nie obiecujemy, że zdobędziesz medal ani że zdobędziesz go do określonego dnia.'],
         ['Dozwolone użycie', 'Możesz korzystać ze strony, udostępniać linki do niej i swoje karty. Nie atakuj jej ani nie przeciążaj, nie próbuj omijać jej zabezpieczeń i nie podawaj jej za własną.'],
         ['Nasza praca', 'Oryginalny kod, projekt graficzny i teksty © 2026 MrM7md30. Zapytaj nas, zanim je skopiujesz lub opublikujesz ponownie, chyba że pozwala na to prawo.'],

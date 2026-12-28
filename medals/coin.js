@@ -144,7 +144,7 @@
   const FS = `#version 300 es
   precision highp float; precision highp int; precision highp sampler2DShadow;
   in vec3 vPos, vNrm, vObj; in vec4 vSun; in vec2 vUV; flat in int vMat; out vec4 o;
-  uniform sampler2D uHigh, uText; uniform sampler2DShadow uShade; uniform highp int uPass; uniform mat3 uTurn; uniform vec3 uEye, uKey, uColor; uniform vec4 uSpark; uniform float uDone[5], uPart[5], uHeat[5], uGlow, uGold;
+  uniform sampler2D uHigh, uText; uniform sampler2DShadow uShade; uniform highp int uPass; uniform mat3 uTurn; uniform vec3 uEye, uKey, uColor; uniform vec4 uSpark; uniform float uDone[5], uHeat[5], uGlow, uGold;
   float box(vec3 d, vec3 f, float w, float h, float s){
     float k = dot(d, f); if (k <= .05) return 0.;
     vec3 r = normalize(cross(vec3(0., 1., 0.), f)), v = cross(f, r); vec2 p = vec2(dot(d, r), dot(d, v)) / k, e = smoothstep(vec2(w, h) + s, vec2(w, h) - s, abs(p)); return e.x * e.y;
@@ -152,9 +152,9 @@
   // The studio of the service medal with whiter lamps, for silver. A wide panel hangs over the viewer; its lower edge is the horizon that runs over every face.
   vec3 room(vec3 d, float r){
     float s = .04 + r * .9; vec3 c = mix(vec3(.085, .088, .095), vec3(.25, .28, .32), smoothstep(-.8, .8, d.y));
-    c += vec3(.90, .91, .92) * smoothstep(-.1 - r * .5, .9, d.z) * mix(.24, 1., smoothstep(-.16 - r * .5, .16 + r * .5, d.y + uKey.y * .35 - .20));
-    c += vec3(1., .985, .96) * 4.4 * box(d, uKey, .34, .2, s) + vec3(.66, .87, 1.) * 2.1 * box(d, normalize(vec3(-1., .12, .30)), .16, .95, s);
-    c += vec3(1., .93, .84) * 1.5 * box(d, normalize(vec3(1., -.18, .34)), .13, .8, s) + vec3(1., .985, .96) * 2.2 * box(d, normalize(vec3(.2, 1., .1)), .8, .14, s);
+    c += vec3(.66, .67, .685) * smoothstep(-.1 - r * .5, .9, d.z) * mix(.50, 1., smoothstep(-.16 - r * .5, .16 + r * .5, d.y + uKey.y * .35 - .20));
+    c += vec3(1., .985, .96) * .85 * box(d, uKey, .34, .2, s) + vec3(.66, .87, 1.) * .95 * box(d, normalize(vec3(-1., .12, .30)), .16, .95, s);
+    c += vec3(1., .93, .84) * .75 * box(d, normalize(vec3(1., -.18, .34)), .13, .8, s) + vec3(1., .985, .96) * 1.1 * box(d, normalize(vec3(.2, 1., .1)), .8, .14, s);
     c += vec3(.92, .96, 1.) * (.75 + .4 * d.y) * (box(d, normalize(vec3(-1., .2, -.42)), .46, .9, s + .12) + box(d, normalize(vec3(1., .2, -.42)), .46, .9, s + .12));
     return c;
   }
@@ -177,7 +177,7 @@
   // How much of a bar's colour lies on this spot of the dial, and whether it is a bar at all.
   const vec2 A[5] = vec2[5](${BARS.map(b => vec(b[0])).join()}), D[5] = vec2[5](${BARS.map(b => vec([b[1][0] - b[0][0], b[1][1] - b[0][1]])).join()}), S[5] = vec2[5](${BARS.map(b => vec(b[2])).join()});
   float cross2(vec2 a, vec2 b){ return a.x * b.y - a.y * b.x; }
-  float ink(int i, float t){ return uDone[i] > 0. && t <= uDone[i] ? 1. : uPart[i] > 0. && t <= uPart[i] ? .42 : 0.; }
+  float ink(int i, float t){ return uDone[i] > 0. && t <= uDone[i] ? 1. : 0.; }
   // What polished metal sees: the dial, where its reflection falls on it, and the room elsewhere.
   vec3 mirror(vec3 R, float r){
     vec3 d = transpose(uTurn) * R, c = room(R, r); if (vObj.z < -.2 || d.z > 0.) return c;
@@ -190,15 +190,15 @@
     if (uPass == 2) { o = vec4(vObj.z * .5 + .5, 0., 0., 1.); return; }
     if (uPass == 3) {                                                               // a long and a short ray that cross
       vec2 d = abs(vUV * 2. - 1.), e = max(1. - d, 0.); float k = exp(-d.y * 46.) * e.x * e.x * e.x + .8 * exp(-d.x * 60.) * pow(max(1. - d.y * 2., 0.), 3.) + 1.2 * exp(-dot(d, d) * 110.);
-      vec3 l = mix(uColor, vec3(1.), min(1., .45 + k * .5)) * k * uSpark.w; o = vec4(l, min(1., max(l.r, max(l.g, l.b)))); return;
+      vec3 l = mix(uColor, vec3(1.), min(1., .35 + k * .5)) * k * .7 * uSpark.w; o = vec4(l, min(1., max(l.r, max(l.g, l.b)))); return;
     }
-    vec3 V = normalize(uEye - vPos), N = normalize(vNrm), f0 = vec3(.93, .932, .935), X = uTurn * vec3(1., 0., 0.), Y = uTurn * vec3(0., 1., 0.); float rough = .16, hair = 0.; if (vMat == ${FACE}) { vec2 g = vec2(dot(vObj.xy, vec2(.773, .634)), dot(vObj.xy, vec2(-.634, .773))); hair = noise(vec2(g.x * 1.1, g.y * 60.)) - .5 + .6 * (noise(vec2(g.x * .6, g.y * 150.)) - .5); }
+    vec3 V = normalize(uEye - vPos), N = normalize(vNrm), f0 = vec3(.86, .866, .88), X = uTurn * vec3(1., 0., 0.), Y = uTurn * vec3(0., 1., 0.); float rough = .27, hair = 0.; if (vMat == ${FACE}) { vec2 g = vec2(dot(vObj.xy, vec2(.773, .634)), dot(vObj.xy, vec2(-.634, .773))); hair = noise(vec2(g.x * 1.1, g.y * 60.)) - .5 + .6 * (noise(vec2(g.x * .6, g.y * 150.)) - .5); }
     vec3 T = uTurn * vec3(normalize(vObj.xy + vec2(.0001, .3)), 0.);                 // the dial is brushed outwards from its middle, like a sun
-    if (vMat == ${WALL}) { f0 *= .80; rough = .28; if (vObj.z > -.1 && (transpose(uTurn) * N).z < -.9) f0 *= .42; }      // the undersides of the number and the word stand back
-    else if (vMat == ${FACE}) { N = normalize(N + X * vObj.x * .018 + Y * vObj.y * .055); N = normalize(N + uTurn * vec3(-.634, .773, 0.) * hair * .035); rough = .19; }        // ground a little round, so that light runs over it
-    else if (vMat == ${WORDS}) { N = normalize(N + Y * (vObj.y - 2.68) * .34 + X * vObj.x * .02); rough = .20; }
+    if (vMat == ${WALL}) { f0 *= .80; rough = .36; if (vObj.z > -.1 && (transpose(uTurn) * N).z < -.9) f0 *= .42; }      // the undersides of the number and the word stand back
+    else if (vMat == ${FACE}) { N = normalize(N + X * vObj.x * .018 + Y * vObj.y * .055); N = normalize(N + uTurn * vec3(-.634, .773, 0.) * hair * .035); rough = .31; }        // ground a little round, so that light runs over it
+    else if (vMat == ${WORDS}) { N = normalize(N + Y * (vObj.y - 2.68) * .34 + X * vObj.x * .02); rough = .31; }
     else if (vMat == ${DIAL}) { f0 = vec3(.25, .254, .262); rough = .30; }
-    else if (vMat == ${REAR}) { f0 = vec3(.60, .604, .615); rough = .32; T = X; }      // the back is brushed from side to side
+    else if (vMat == ${REAR}) { f0 = vec3(.56, .565, .58); rough = .36; T = X; }      // the back is brushed from side to side
     vec3 dx = dFdx(N), dy = dFdy(N); float soft = sqrt(min(1., rough * rough + min(.25, .35 * (dot(dx, dx) + dot(dy, dy)))));
     float rear = (transpose(uTurn) * N).z < -.25 ? 1. : 0., nv = max(dot(N, V), .001), sun = shade(), deep = mix(cavity(), 1., rear), nl = max(dot(N, uKey), 0.);
     vec3 R = reflect(-V, N), F = f0 + (max(vec3(1. - soft), f0) - f0) * pow(1. - nv, 5.), r = transpose(uTurn) * R; float open = smoothstep(-.35, .35, r.z * (1. - 2. * rear) + .1);
@@ -215,16 +215,16 @@
       c = sheen * f0 * mix(1., deep, .8) * mix(.55, 1., sun);
       if (vMat == ${REAR}) { float lum = dot(sheen, vec3(.3, .5, .2)); c *= mix(1., .15, cut.r); c = mix(c, uColor * (.25 + .9 * lum), cut.g); c = mix(c, c * .42, cut.b); }
       if (vMat == ${CELL}) {
-        int i = int(vUV.y + .5); float t = vUV.x, fill = ink(i, t), heat = step(1., fill) * uHeat[i] * (.25 + 1.5 * exp((t - uDone[i]) * 7.));
+        int i = int(vUV.y + .5); float t = vUV.x, fill = ink(i, t), heat = fill * uHeat[i] * (.05 + .8 * exp((t - uDone[i]) * 7.));
         vec3 bare = sheen * vec3(.15, .153, .16) * mix(1., deep, .8) * mix(.55, 1., sun);
         // Coloured glass over the brushed ground, or gold for the highest colour.
         float lum = dot(sheen, vec3(.3, .5, .2)); vec3 glass = uColor * (.20 + .95 * lum) * mix(1.10, .74, smoothstep(.2, 1., abs(vObj.x) / 5.42 + abs(vObj.y) / 4.44)) * mix(.50, 1., sun) * mix(1., deep, .7);
         vec3 gold = sheen * vec3(.90, .515, .13) * mix(1., deep, .8) * mix(.55, 1., sun);
-        float fr = .04 + .96 * pow(1. - nv, 5.); glass += room(R, .05) * fr * .8 + vec3(1.) * spec * .06 * sun;
+        float fr = .04 + .96 * pow(1. - nv, 5.); glass += room(R, .3) * fr * .45 + vec3(1.) * spec * .02 * sun;
         vec3 paint = mix(glass, gold, uGold) + uColor * uGlow * .5; c = mix(bare, paint, fill) + mix(uColor, vec3(1.), .55) * heat;
       }
     } else {
-      c = mirror(R, soft) * mix(vec3(.55), vec3(1.), open) * F * mix(1., deep, .8) * mix(.60, 1., sun) + vec3(1., .985, .95) * spec * F * nl * 1.2 * sun * deep;
+      c = mirror(R, soft) * mix(vec3(.55), vec3(1.), open) * F * mix(1., deep, .8) * mix(.60, 1., sun) + vec3(1., .985, .95) * spec * F * nl * .3 * sun * deep;
     }
     c += uColor * uGlow * .12 * f0; vec3 l = uSpark.xyz - vObj; c += mix(uColor, vec3(1.), .5) * uSpark.w * min(f0, .5) * deep / (1. + dot(l, l) * 2.2);
     o = vec4(pow(film(c * 1.08), vec3(1. / 2.2)), 1.);
@@ -232,16 +232,15 @@
   const unit = v => { const d = hypot(...v); return v.map(x => x / d); }, linear = hex => [1, 3, 5].map(i => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
 
   // How far every bar is drawn. `line(i)` is called when a bar starts to be drawn and `struck(i)` when it is complete.
-  // The bars that are complete at the start are shown faintly first and then drawn one after the other.
+  // A bar stays empty until its 25 wins are there. The bars that are complete at the start are drawn one after the other.
   const DRAW = .85, NEXT = .72;                                                   // seconds a bar takes; how far it is when the next one starts
   function pen({ still = false, seen = () => true, line = () => {}, struck = () => {} } = {}) {
-    const run = [0, 0, 0, 0, 0], done = [0, 0, 0, 0, 0], part = [0, 0, 0, 0, 0], heat = [0, 0, 0, 0, 0]; let wait = .5, first = true, moving = false;
-    function move({ bars, part: more }, dt) {
+    const run = [0, 0, 0, 0, 0], done = [0, 0, 0, 0, 0], heat = [0, 0, 0, 0, 0]; let wait = .5, first = true, moving = false;
+    function move({ bars }, dt) {
       let free = wait <= 0 && seen(); if (seen()) wait = max(0, wait - dt); moving = false;
       for (let i = 0; i < BARS.length; i++) {
-        const full = i < bars, goal = full ? 1 : i === bars ? more : 0;
-        if (still) { if (full && !done[i] && !first) struck(i); run[i] = done[i] = +full; part[i] = goal; continue; }
-        if (first) part[i] = goal; else part[i] = Math.abs(goal - part[i]) < .002 ? goal : full && run[i] < 1 ? part[i] : part[i] + (goal - part[i]) * min(1, dt * 9);
+        const full = i < bars;
+        if (still) { if (full && !done[i] && !first) struck(i); run[i] = done[i] = +full; continue; }
         if (full && run[i] < 1) {
           if (free) { if (!run[i]) line(i); run[i] = min(1, run[i] + dt / DRAW); done[i] = (1 - cos(Math.PI * run[i])) / 2; heat[i] = min(1, run[i] * 5); if (run[i] === 1) { done[i] = 1; struck(i); } }
           free &&= run[i] >= NEXT;
@@ -249,32 +248,31 @@
           if (!full && done[i]) { done[i] = max(0, done[i] - dt * 4); run[i] = Math.acos(1 - 2 * done[i]) / Math.PI; }
           heat[i] = heat[i] < .01 || !full ? 0 : heat[i] * Math.exp(-dt * 3.4);
         }
-        moving ||= heat[i] > 0 || part[i] !== goal && !full || done[i] !== +full;
+        moving ||= heat[i] > 0 || done[i] !== +full;
       }
       first = false;
     }
-    return { done, part, heat, move, moving: () => moving };
+    return { done, heat, move, moving: () => moving };
   }
 
-  // The sound of a bar, made here and not taken from the game, whose sounds may not be handed out: a faint stroke along the metal and a small
-  // bell where it ends, one step higher for every bar. It is quiet, and it is only asked for right after the visitor did something.
-  function chime() {
-    const Context = root.AudioContext || root.webkitAudioContext, NOTES = [659.3, 740, 880, 987.8, 1174.7]; let ctx = null, out = null, sleep = 0;
-    const ready = () => ctx && ctx.state === 'running';
-    function fade(node, from, at, peak, rise, time) { const g = ctx.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + rise); g.gain.exponentialRampToValueAtTime(1e-4, at + time); node.connect(g).connect(out); from.start(at); from.stop(at + time + .02); }
+  // The sound of a bar, from the game itself: its ticker while the line is drawn, and where it ends the ring of the XP milestones, which goes one
+  // step higher for every bar. It is quiet, it is only asked for right after the visitor did something, and a file is fetched when it is needed.
+  function chime(from = '/assets/sounds/') {
+    const Context = root.AudioContext || root.webkitAudioContext, files = {}, heard = {}; let ctx = null, out = null, sleep = 0, open = 0, late = 0, coming = null;
+    const file = name => files[name] ||= fetch(from + name + '.mp3').then(r => { if (!r.ok) throw new Error(name + ' ' + r.status); return r.arrayBuffer(); }), names = bars => ['line', ...bars.map(i => 'bar-' + (i + 1))];
+    const missing = name => e => { delete files[name]; console.info('No sound:', e.message); };
+    async function decode(name) { if (heard[name]) return; open++; try { heard[name] = await ctx.decodeAudioData((await file(name)).slice(0)); } catch (e) { missing(name)(e); } finally { open--; } }
+    function play(name, loud) { if (!ctx || ctx.state !== 'running' || !heard[name]) return; const n = ctx.createBufferSource(), g = ctx.createGain(); n.buffer = heard[name]; g.gain.value = loud; n.connect(g).connect(out); n.start(); }
     return {
+      load(bars) { if (Context) for (const name of names(bars)) file(name).catch(missing(name)); },
       // Browsers let a page make a sound only from inside a press or a key.
-      wake() {
-        try { if (!ctx) { if (!Context) return Promise.resolve(); ctx = new Context(); out = ctx.createGain(); out.gain.value = .5; out.connect(ctx.destination); } clearTimeout(sleep); sleep = setTimeout(() => ctx.suspend().catch(() => {}), 9000); return ctx.state === 'running' ? Promise.resolve() : ctx.resume().catch(() => {}); } catch (e) { console.info('No sound:', e.message); ctx = null; return Promise.resolve(); }
+      async wake(bars) {
+        if (!Context) return; late = performance.now() + 900;
+        try { if (!ctx) { ctx = new Context(); out = ctx.createGain(); out.gain.value = .5; out.connect(ctx.destination); } clearTimeout(sleep); sleep = setTimeout(() => ctx.suspend().catch(() => {}), 12000); await (coming = Promise.all([ctx.state === 'running' ? null : ctx.resume(), ...names(bars).map(decode)])); } catch (e) { console.info('No sound:', e.message); }
       },
-      line() {
-        if (!ready()) return; const n = ctx.createBufferSource(), b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0), f = ctx.createBiquadFilter(), at = ctx.currentTime; for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        n.buffer = b; f.type = 'bandpass'; f.Q.value = 2.2; f.frequency.setValueAtTime(1500, at); f.frequency.exponentialRampToValueAtTime(5200, at + DRAW); n.connect(f); fade(f, n, at, .035, DRAW * .8, DRAW + .1);
-      },
-      struck(i) {
-        if (!ready()) return; const at = ctx.currentTime;
-        for (const [k, loud, time] of [[1, .10, 1.1], [2.76, .045, .55], [5.4, .02, .25]]) { const o = ctx.createOscillator(); o.frequency.value = NOTES[i] * k; fade(o, o, at, loud, .004, time); }
-      }
+      // The pen waits a moment for a sound that is still on its way.
+      ready: () => !open || performance.now() > late,
+      line: () => play('line', .5), struck(i) { const ring = () => play('bar-' + (i + 1), .34); if (heard['bar-' + (i + 1)] || !coming) ring(); else { const until = late; coming.then(() => { if (performance.now() < until) ring(); }, () => {}); } }
     };
   }
 
@@ -312,7 +310,7 @@
 
     const FAR = 21, WIDE = 12.1, TALL = 10.1, pens = pen(tell), hue = [0, 0, 0]; let last = 0, lit = null, gold = 0, flows = false;
     return {
-      most: 2.5, busy: () => flows || pens.moving(), strike({ color, gold, bars, part, back }) { if (back) engrave(back, bars); return { color: linear(color), gold: +gold, bars, part }; },
+      most: 2.5, busy: () => flows || pens.moving(), strike({ color, gold, bars, back }) { if (back) engrave(back, bars); return { color: linear(color), gold: +gold, bars }; },
       paint(piece, { yaw, pitch, roll, lift, hover, sweep, glow }) {
         const t = performance.now(), dt = last ? min(.05, (t - last) / 1000) : 0; pens.move(piece, dt);
         // Another colour flows in where the medal stands.
@@ -321,7 +319,7 @@
         const tip = i => { const [p, q, s] = BARS[i], k = pens.done[i]; return [p[0] + (q[0] - p[0]) * k + s[0] / 2, p[1] + (q[1] - p[1]) * k + s[1] / 2, .1, pens.heat[i]]; }, bright = pens.heat.indexOf(max(...pens.heat));
         const w = canvas.width, h = canvas.height, half = max(WIDE / w, TALL / h) / 2 / FAR, sx = 1 / (half * w), sy = 1 / (half * h), n = 10, f = 34;
         const a = cos(yaw), b = sin(yaw), c = cos(pitch), d = sin(pitch), e = cos(roll), g = sin(roll), turn = [a * e, c * g + d * b * e, d * g - c * b * e, -a * g, c * e - d * b * g, d * e + c * b * g, b, -d * a, c * a];
-        const swing = sin(6.2832 * max(0, min(1, (sweep + .4) / 1.75))), key = unit([hover[0] * .8 - .46 + swing * .9, hover[1] * .6 + .72, .85]);
+        const swing = sin(6.2832 * max(0, min(1, (sweep + .4) / 1.75))), key = unit([hover[0] * .45 - .46 + swing * .35, hover[1] * .35 + .72, .85]);
         gl.bindVertexArray(coin); gl.depthMask(true); gl.uniformMatrix3fv(U.uTurn, false, turn); gl.activeTexture(gl.TEXTURE1);
         // The light's view is drawn again once the medal or the light has moved by a hair.
         const now = [...turn, ...key];
@@ -333,7 +331,7 @@
         gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.uniformMatrix4fv(U.uSee, false, [sx, 0, 0, 0, 0, sy, 0, 0, 0, 0, -(f + n) / (f - n), -1, 0, lift * 4 * sy, (f + n) / (f - n) * FAR - 2 * f * n / (f - n), FAR]);
         gl.uniform3f(U.uEye, 0, 0, FAR); gl.uniform3fv(U.uKey, key); gl.uniform3fv(U.uColor, hue); gl.uniform1f(U.uGlow, glow); gl.uniform4fv(U.uSpark, tip(bright)); gl.uniform1f(U.uGold, gold);
-        gl.uniform1fv(U.uDone, pens.done); gl.uniform1fv(U.uPart, pens.part); gl.uniform1fv(U.uHeat, pens.heat); gl.uniform1i(U.uPass, 0); all();
+        gl.uniform1fv(U.uDone, pens.done); gl.uniform1fv(U.uHeat, pens.heat); gl.uniform1i(U.uPass, 0); all();
         if (a * c > 0 && pens.heat[bright]) {
           gl.bindVertexArray(flare); gl.uniform1i(U.uPass, 3); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
           for (let i = 0; i < 5; i++) if (pens.heat[i]) { gl.uniform4fv(U.uSpark, tip(i)); gl.drawElements(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0); }

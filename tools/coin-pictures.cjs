@@ -21,7 +21,7 @@ const root = path.join(__dirname, '..'), WIDE = 460, HIGH = 384;
       const shrink = (from, to) => { const g = to.getContext('2d'); g.imageSmoothingQuality = 'high'; g.clearRect(0, 0, to.width, to.height); g.drawImage(from, 0, 0, to.width, to.height); };
       // "0" has no bar yet; the others are the colour, counted from 1, and the number of bars.
       for (const [name, tier, bars] of [['0', 0, 0], ...COLORS.flatMap((_, t) => Array.from({ length: BARS }, (_, i) => ['' + (t + 1) + (i + 1), t, i + 1]))]) {
-        const piece = coin.strike({ color: COLORS[tier], gold: tier === COLORS.length - 1, bars, part: 0 });
+        const piece = coin.strike({ color: COLORS[tier], gold: tier === COLORS.length - 1, bars });
         for (let i = 0; i < 2; i++) coin.paint(piece, { yaw: 0, pitch: 0, roll: 0, lift: 0, hover: [0, 0], sweep: -.4, pulse: 0, glow: 0 });
         shrink(big, half); shrink(half, small); out[name] = small.toDataURL('image/webp', .8).split(',')[1];
       }
