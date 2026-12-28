@@ -1,6 +1,6 @@
 'use strict';
 // The medal of the Premier season: its bars and colours, what the account adds, and that its files are there and whole.
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const P = require('../engine/premier'), Player = require('../engine/player');
 const file = name => path.join(__dirname, '../assets/premier/season-' + P.SEASON.number + name), day = d => Date.parse(d + 'T18:00:00Z');
 const match = (d, won, more) => ({ at: day(d), mode: 'premier', map: 'Nuke', won: won ? 13 : 5, lost: won ? 5 : 13, ...more });
@@ -37,10 +37,17 @@ test('what is kept is checked, and another season starts empty', () => {
   const p = Player.clean({ id: '76561190000000001', name: 'x', rating: 1e9, matches: [match('2026-12-27', true, { rating: 15200 }), match('2026-12-26', true, { rating: 'x' }), { ...match('2026-12-25', true, { rating: 14 }) }] });
   assert.equal(p.rating, null); assert.deepEqual(p.matches.map(m => m.rating), [15200, undefined, undefined]);
 });
-test('the shape, its metal and a picture of every colour and bar are there', () => {
-  const b = zlib.gunzipSync(fs.readFileSync(file('.bin'))), [n, tris, , , plate] = [0, 2, 4, 6, 8].map(o => b.readUInt16LE(o)); assert.equal(b.length, 10 + (n * 6 + tris * 3) * 2); assert.ok(plate > 0 && plate < tris);
-  let last = 0; for (let i = n * 6; i < n * 6 + tris * 3; i++) { last = (last + (b[10 + i] | b[10 + n * 6 + tris * 3 + i] << 8)) & 65535; assert.ok(last < n); }
-  for (const x of ['.webp', '-0.webp', ...P.COLORS.flatMap((_, t) => Array.from({ length: P.BARS }, (_, i) => '-' + (t + 1) + (i + 1) + '.webp'))]) assert.ok(fs.existsSync(file(x)), x);
+test('the shape is built whole, and there is a picture of every colour and bar', () => {
+  require('../medals/coin'); const { v, index } = globalThis.LvlCoin.build(), n = v.length / 9, at = i => [...v.slice(i * 9, i * 9 + 9)], used = new Set(index);
+  assert.ok(n > 3000 && n < 65536 && index.length % 3 === 0 && used.size === n && Math.max(...index) < n); assert.ok(v.every(Number.isFinite));
+  const all = Array.from({ length: n }, (_, i) => at(i)); for (const [x, y, z, a, b, c] of all) { assert.ok(Math.abs(x) < 5.3 && Math.abs(y) < 4.4 && z > -.8 && z < .9, [x, y, z].join()); assert.ok(Math.abs(Math.hypot(a, b, c) - 1) < .01); }
+  assert.deepEqual([...new Set(all.map(p => p[8]))].sort(), [0, 1, 2, 3, 4, 5]);
+  // Every bar runs from 0 at its lower end to 1 at its upper one: the pen draws along that.
+  for (let i = 0; i < P.BARS; i++) { const t = all.filter(p => p[8] === 4 && Math.round(p[7]) === i).map(p => p[6]); assert.ok(Math.min(...t) >= 0 && Math.min(...t) < .05 && Math.max(...t) <= 1 && Math.max(...t) > .95, 'bar ' + i); }
+  // Each face looks the way its corners say, and the faces of the number leave no gap: their area is that of its outline.
+  let flat = 0; for (let k = 0; k < index.length; k += 3) { const [a, b, c] = [0, 1, 2].map(j => all[index[k + j]]), u = b.map((x, j) => x - a[j]), w = c.map((x, j) => x - a[j]), g = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; assert.ok(g[0] * a[3] + g[1] * a[4] + g[2] * a[5] >= -1e-6); if (a[8] === 2 && a[2] > .87 && b[2] > .87 && c[2] > .87) flat += g[2] / 2; }
+  assert.ok(flat > 8 && flat < 14, 'the faces of the number: ' + flat);
+  for (const x of ['-0.webp', ...P.COLORS.flatMap((_, t) => Array.from({ length: P.BARS }, (_, i) => '-' + (t + 1) + (i + 1) + '.webp'))]) assert.ok(fs.existsSync(file(x)), x);
 });
 test('a completed bar is drawn once, and the bars follow each other', () => {
   require('../medals/coin'); const { pen } = globalThis.LvlCoin, seen = [], tell = { line: i => seen.push('line ' + i), struck: i => seen.push('struck ' + i) }, run = (p, s, n) => { for (let i = 0; i < n; i++) p.move(s, .05); };

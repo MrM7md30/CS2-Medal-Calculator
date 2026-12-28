@@ -1,5 +1,12 @@
 # LVL CS2 release notes
 
+## 3.19.0 · 2026-12-28
+
+- **The Premier medal is a solid piece of metal now:** a framed plate with a deep floor, five bars cut like stones, and the number and the word as thick slabs with polished edges that throw real shadows. Its outlines are still those of the game's own medal.
+- It moves like something heavy: it follows the hand a little late, hardly sways, and a hard throw turns it round once.
+- The medal is larger in its panel and rests turned a little to the side, so its depth is seen at once.
+- It is lighter to load: the shape is built in the browser instead of being downloaded, about 110 KB less.
+
 ## 3.18.0 · 2026-12-28
 
 - **Every bar of the Premier medal is drawn:** with each 25th win the line runs up the medal with a glint on its tip. Bars you already have are drawn one after the other when the medal comes into view.
