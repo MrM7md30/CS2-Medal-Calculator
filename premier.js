@@ -25,7 +25,7 @@ globalThis.LvlPremier = {
       try {
         await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/medals/coin.js' + new URL(document.querySelector('script[src*="app.js"]').src).search; s.onload = ok; s.onerror = () => no(new Error('its script did not arrive')); document.head.append(s); });
         chime = globalThis.LvlCoin.chime();
-        stage = globalThis.LvlStage.create(host, { heavy: true, own: globalThis.LvlCoin.painter({ still: calm.matches, seen: () => seen && !stage?.behind?.() && (!loud || chime.ready()), line: () => { if (loud) chime.line(); }, struck: i => { if (loud) chime.struck(i); } }), still: calm.matches, sharp: true, lost: () => { stage?.run?.(false); stage = false; box.classList.remove('live'); host.replaceChildren(); } });
+        stage = globalThis.LvlStage.create(host, { faces: 2, own: globalThis.LvlCoin.painter({ still: calm.matches, seen: () => seen && !stage?.behind?.() && (!loud || chime.ready()), line: () => { if (loud) chime.line(); }, struck: i => { if (loud) chime.struck(i); } }), still: calm.matches, sharp: true, lost: () => { stage?.run?.(false); stage = false; box.classList.remove('live'); host.replaceChildren(); } });
         stage.run(near); draw(state(), behind(ui.T()));
       } catch (e) { stage = false; console.info('The Premier medal stays a picture:', e.message); }
     }

@@ -277,13 +277,10 @@
 
   /* ---------- the stage ---------- */
   // `lost` is told when nothing can be drawn any more, so the page can go back to its picture.
-  // `own`: a painter from outside (medals/coin.js), used for everything this stage shows. `heavy`: a solid piece with something to read on both faces:
-  // it follows the hand a little late, hardly sways, turns once at most and comes to rest on either face.
-  function create(host, { still = false, sharp = false, lost = () => {}, own = null, heavy = false } = {}) {
-    // The spring that brings it back to a face (its pull, the most it can pull, its brake) and the one that sets it upright; how far it leans to the pointer, how much it
-    // sways at rest, how far a hand turns it and how late it follows; the speeds of a throw and how far it runs past; and how far its faces lie apart.
-    const M = heavy ? { turn: [18, 21, 6.9], tilt: [30, 9.5], lean: .17, sway: .4, hand: .45, late: 8, ease: 3.5, throw: 4.5, most: 7, past: .06, face: Math.PI }
-      : { turn: [34, 1e9, 8.6], tilt: [60, 12], lean: .3, sway: 1, hand: .62, late: 0, ease: 6, throw: 7, most: 38, past: .24, face: TAU };
+  // `own`: a painter from outside (medals/coin.js), used for everything this stage shows. `faces: 2`: there is something to read on its back too, so a
+  // slow hand and turn() leave it on either face. All else is the same for every medal, so that they weigh the same in the hand.
+  function create(host, { still = false, sharp = false, lost = () => {}, own = null, faces = 1 } = {}) {
+    const FACE = TAU / faces;                                            // from one face it rests on to the next
     // Each painter has a canvas of its own, made when the first medal needs it.
     const kinds = { model, relief, own }, made = {};
     const painter = kind => made[kind] ||= (async () => {
@@ -311,23 +308,22 @@
     }
     function draw() {
       if (!now) return;
-      const idle = still ? 0 : M.sway;
+      const idle = still ? 0 : 1;
       size(now.by);
       now.by.paint(now.piece, {
-        yaw: yaw + hover[0] * M.lean + Math.sin(clock * .55) * .13 * idle, pitch: pitch - hover[1] * M.lean / 1.5 + Math.sin(clock * .8) * .025 * idle, roll: Math.sin(clock * .42) * .008 * idle,
+        yaw: yaw + hover[0] * .3 + Math.sin(clock * .55) * .13 * idle, pitch: pitch + hover[1] * -.2 + Math.sin(clock * .8) * .025 * idle, roll: Math.sin(clock * .42) * .008 * idle,
         lift: Math.sin(clock * 1.15) * .03 * idle, hover, sweep, pulse: .5 + .5 * Math.sin(clock * 1.7) * idle, glow
       });
     }
     function step(dt) {
       clock += dt; glow = glow < .004 ? 0 : glow * Math.exp(-dt * 2.3);
-      for (const i of [0, 1]) hover[i] += (aim[i] - hover[i]) * Math.min(1, dt * M.ease);
-      if (drag && M.late) { const k = 1 - Math.exp(-dt * M.late); yaw += (drag.yaw - yaw) * k; pitch += (drag.pitch - pitch) * k; }
+      hover[0] += (aim[0] - hover[0]) * Math.min(1, dt * 6); hover[1] += (aim[1] - hover[1]) * Math.min(1, dt * 6);
       if (!drag) {
         // Substeps keep the spring stable after a dropped frame.
         for (let left = dt; left > 0; left -= .008) {
           const h = Math.min(.008, left);
-          if (!fling) { spin += (Math.max(-M.turn[1], Math.min(M.turn[1], M.turn[0] * (rest - yaw))) - M.turn[2] * spin) * h; yaw += spin * h; }
-          tip += (-M.tilt[0] * pitch - M.tilt[1] * tip) * h; pitch += tip * h;
+          if (!fling) { spin += (-34 * (yaw - rest) - 8.6 * spin) * h; yaw += spin * h; }
+          tip += (-60 * pitch - 12 * tip) * h; pitch += tip * h;
         }
         if (fling) {
           fling.t = Math.min(fling.time, fling.t + dt);
@@ -358,26 +354,27 @@
     let wanted = false;
     document.addEventListener('visibilitychange', () => run(wanted));
 
-    // Inspect: drag to turn, let go and it settles on the nearest face. Thrown hard, it keeps the speed of the hand,
-    // slows down turn by turn, runs a little past the middle and the spring brings it back to rest there.
+    // Inspect: drag to turn, let go and it settles on the nearest face. Thrown hard, it keeps the speed of the
+    // hand, slows down turn by turn, runs a little past the middle and the spring brings it back to rest face-on.
+    const THROW = 7, FASTEST = 38, PAST = .24;        // radians a second; radians
     function toss(v) {
-      v = Math.max(-M.most, Math.min(M.most, v));
+      v = Math.max(-FASTEST, Math.min(FASTEST, v));
       const way = Math.sign(v), time = Math.min(5.2, 1.8 + Math.abs(v) * .11);
-      rest = Math.round((yaw + v * time / 3) / M.face) * M.face;
-      if ((rest - yaw) * way < M.face / 2) rest += way * M.face;
-      const far = rest + way * M.past - yaw;
+      rest = Math.round((yaw + v * time / 3) / TAU) * TAU;
+      if ((rest - yaw) * way < Math.PI) rest += way * TAU;
+      const far = rest + way * PAST - yaw;
       fling = { from: yaw, way: far, t: 0, time: 3 * far / v };     // the cubic leaves at exactly the speed of the hand
     }
     host.addEventListener('pointerdown', e => {
       if (e.button) return;
-      drag = { x: e.clientX, y: e.clientY, yaw, pitch, trail: [[e.timeStamp, yaw]] }; spin = 0; tip = 0; fling = null; aim = [0, 0];
+      drag = { x: e.clientX, y: e.clientY, trail: [[e.timeStamp, yaw]] }; spin = 0; tip = 0; fling = null; aim = [0, 0];
       host.setPointerCapture(e.pointerId); host.classList.add('held');
     });
     host.addEventListener('pointermove', e => {
       if (!drag) return;
-      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, k = TAU / host.clientWidth * M.hand;
-      drag.yaw += dx * k; drag.pitch = Math.max(-.7, Math.min(.7, drag.pitch + dy * k * .5)); if (!on || !M.late) { yaw = drag.yaw; pitch = drag.pitch; }
-      drag.x = e.clientX; drag.y = e.clientY; drag.trail.push([e.timeStamp, drag.yaw]);
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y, k = TAU / host.clientWidth * .62;
+      yaw += dx * k; pitch = Math.max(-.7, Math.min(.7, pitch + dy * k * .5));
+      drag.x = e.clientX; drag.y = e.clientY; drag.trail.push([e.timeStamp, yaw]);
       while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][0] > 90) drag.trail.shift();
       if (!on) draw();
     });
@@ -386,10 +383,10 @@
       // The speed of the last moment only: a hand that stopped before letting go throws nothing.
       const [t0, a0] = drag.trail[0], [t1, a1] = drag.trail.at(-1);
       const v = e.type === 'pointerup' && e.timeStamp - t1 < 110 && t1 > t0 ? (a1 - a0) / Math.max(.012, (t1 - t0) / 1000) : 0;
-      const held = drag.yaw; drag = null; host.classList.remove('held');
+      drag = null; host.classList.remove('held');
       if (next) put(next);
-      if (!still && on && Math.abs(v) >= M.throw) return toss(v);
-      spin = v; rest = Math.round((held + spin * .16) / M.face) * M.face;
+      if (!still && on && Math.abs(v) >= THROW) return toss(v);
+      spin = v; rest = Math.round((yaw + spin * .16) / FACE) * FACE;
       if (still) { yaw = rest; pitch = 0; spin = tip = 0; draw(); }
     };
     host.addEventListener('pointerup', release); host.addEventListener('pointercancel', release);
@@ -408,7 +405,7 @@
         if (!fling) { rest = (Math.round(yaw / TAU) + 1) * TAU; swapAt = rest - Math.PI; spin = Math.max(spin, 5); }
         sweepWait = 1; sweep = -.4;
       },
-      turn() { if (fling) return; rest += M.face; if (!heavy) spin = Math.max(spin, 4); if (still) { yaw = Math.abs(yaw % TAU) > 1 ? 0 : Math.PI; rest = 0; } if (!on) draw(); },
+      turn() { if (fling) return; rest += FACE; spin = Math.max(spin, 4); if (still) { yaw = Math.abs(yaw % TAU) > 1 ? 0 : Math.PI; rest = 0; } if (!on) draw(); },
       behind: () => Math.cos(yaw) < 0,                                      // whether its back is towards the viewer
       light(x, y) { if (!drag) aim = [x, y]; },
       run(state) { wanted = state; run(state); },

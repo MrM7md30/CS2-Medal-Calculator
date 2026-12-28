@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.22.1 · 2026-12-29
+
+- **The Premier medal now moves exactly like the 2027 one:** it follows the hand at once, a hard throw spins it for several turns and ends on its front, and it sways and settles with the same weight. The button or a slow hand still turns it to its back.
+
 ## 3.22.0 · 2026-12-29
 
 - **Weekly missions count for weeks you were away.** With your account linked, the goals your Premier, Competitive and Wingman matches reached are added when you come back, for up to eight weeks.
