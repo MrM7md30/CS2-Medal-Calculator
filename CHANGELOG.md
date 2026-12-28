@@ -1,5 +1,11 @@
 # LVL CS2 release notes
 
+## 3.17.0 · 2026-12-28
+
+- **Your Premier season medal:** under the comparison of the modes stands the medal of Season Five, in 3D and in the game's own shape. It takes the colour of your highest CS Rating and fills a bar for every 25 wins. Drag it to turn it, or throw it.
+- It says how many wins the next bar takes, how far the next colour is, and when the season ends (11 January 2027, with a link to Valve's announcement).
+- With your account linked, Premier wins count by themselves. Rating and wins can be corrected by hand, and stay in your browser.
+
 ## 3.16.0 · 2026-12-28
 
 - **What is missing, and how to bring it in:** when your Steam inventory is private or Leetify has no matches of yours, My Stats shows one clear step in that place, with a button to the right page. The step goes once the medals or matches are there.
