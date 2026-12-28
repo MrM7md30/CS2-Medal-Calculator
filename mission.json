@@ -11,5 +11,8 @@
     "objective": "dmPoints",
     "goals": [20, 30, 40],
     "payouts": [250, 150, 150]
-  }
+  },
+  "past": [
+    { "week": "2026-12-16", "mode": "Competitive", "map": "Cache", "objective": "roundWins", "goals": [5, 11, 18], "payouts": [300, 350, 400] }
+  ]
 }

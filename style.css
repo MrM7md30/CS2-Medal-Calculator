@@ -738,6 +738,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .quest .name svg { width: 34px; height: 34px; color: var(--sky); }
 .quest h2 { font-size: 16.5px; }
 .quest p { color: var(--text); font-size: 13.5px; }
+.quest .hint { margin-top: 12px; color: var(--muted); }
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .steps button { position: relative; isolation: isolate; display: grid; justify-items: center; gap: 2px; padding: 9px 4px 10px; font-size: 13.5px; color: var(--muted); }
 .steps button::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 1px solid var(--line-2); border-radius: 2px; background: rgb(var(--lift) / .03); transition: background .2s, border-color .2s; }
