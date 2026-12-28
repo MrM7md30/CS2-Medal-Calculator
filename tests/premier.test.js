@@ -42,3 +42,14 @@ test('the shape, its metal and a picture of every colour and bar are there', () 
   let last = 0; for (let i = n * 6; i < n * 6 + tris * 3; i++) { last = (last + (b[10 + i] | b[10 + n * 6 + tris * 3 + i] << 8)) & 65535; assert.ok(last < n); }
   for (const x of ['.webp', '-0.webp', ...P.COLORS.flatMap((_, t) => Array.from({ length: P.BARS }, (_, i) => '-' + (t + 1) + (i + 1) + '.webp'))]) assert.ok(fs.existsSync(file(x)), x);
 });
+test('a completed bar is drawn once, and the bars follow each other', () => {
+  require('../medals/coin'); const { pen } = globalThis.LvlCoin, seen = [], tell = { line: i => seen.push('line ' + i), struck: i => seen.push('struck ' + i) }, run = (p, s, n) => { for (let i = 0; i < n; i++) p.move(s, .05); };
+  const p = pen(tell); run(p, { bars: 1, part: .96 }, 60); assert.deepEqual(seen.splice(0), ['line 0', 'struck 0']); assert.deepEqual([p.done, p.part.map(x => +x.toFixed(2))], [[1, 0, 0, 0, 0], [1, .96, 0, 0, 0]]); assert.equal(p.moving(), false);
+  // The 50th win: the second bar grows from its lower end, and it is drawn over what was there.
+  p.move({ bars: 2, part: 0 }, .05); assert.ok(p.done[1] > 0 && p.done[1] < .1 && p.part[1] > .9 && p.moving()); run(p, { bars: 2, part: 0 }, 60); assert.deepEqual(seen.splice(0), ['line 1', 'struck 1']);
+  // Three at once go one after the other, and taking wins away makes no sound.
+  run(p, { bars: 5, part: 0 }, 90); assert.deepEqual(seen.splice(0), ['line 2', 'line 3', 'struck 2', 'line 4', 'struck 3', 'struck 4']); run(p, { bars: 0, part: .2 }, 90); assert.deepEqual([seen, p.done, p.moving()], [[], [0, 0, 0, 0, 0], false]);
+  // Without motion everything stands there at once. Nothing is drawn before the medal is in view.
+  const q = pen({ ...tell, still: true }); q.move({ bars: 3, part: .5 }, 0); assert.deepEqual([q.done, seen], [[1, 1, 1, 0, 0], []]); q.move({ bars: 4, part: 0 }, 0); assert.deepEqual(seen.splice(0), ['struck 3']);
+  let view = false; const r = pen({ ...tell, seen: () => view }); run(r, { bars: 1, part: 0 }, 60); assert.deepEqual([r.done[0], seen], [0, []]); view = true; run(r, { bars: 1, part: 0 }, 60); assert.equal(r.done[0], 1);
+});

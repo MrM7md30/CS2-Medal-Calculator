@@ -102,7 +102,7 @@
   const langOf = v => v === 'pt-BR' || v === 'pt-br' ? 'pt' : v;
   function cleanPrefs(raw) {
     const r = isObject(raw) ? raw : {};
-    return { lang: LANGS.find(k => k === r.lang) || globalThis.LVL_LANG, season: Seasons.years.find(y => y === r.season) || 2027, nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false) };
+    return { lang: LANGS.find(k => k === r.lang) || globalThis.LVL_LANG, season: Seasons.years.find(y => y === r.season) || 2027, nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false), sound: flag(r.sound, true) };
   }
   const cleanState = raw => ({ prefs: cleanPrefs(raw.prefs), plans: Object.fromEntries(Seasons.years.map(y => [y, cleanPlan(isObject(raw.plans) ? raw.plans[y] : null, y)])), log: cleanLog(raw.log), trail: Object.fromEntries(Seasons.years.map(y => [y, globalThis.MedalPlayer.cleanTrail(isObject(raw.trail) ? raw.trail[y] : null)])), premier: Premier.clean(raw.premier) });
   // Before version 3 the page kept separate keys. They are read once and left as they are: the older pages still use them.
@@ -119,6 +119,7 @@
   }
   const saved = store.get('state'), before = isObject(saved) && saved.schemaVersion ? saved : legacy();
   let { prefs, plans, log, trail, premier } = cleanState({ ...before, premier: isObject(saved) ? saved.premier : null });       // premier: the season medal, kept from the first figure on
+  while (today() > prefs.season + '-12-31' && Seasons.years.includes(prefs.season + 1)) prefs.season++;      // a season that is over is not opened again by itself, only through its button or a link
   const known = Object.keys(before.plans || {}).length > 0 || Array.isArray(before.log), lastSeason = prefs.season;         // known: the visitor has a plan here already
   // The address may only pick from the known languages and seasons, so what is kept is always one of ours.
   const askedLang = LANGS.find(k => k === langOf(document.documentElement.dataset.lang || query.get('lang'))), askedYear = Seasons.years.find(y => y === +query.get('season'));
@@ -706,7 +707,7 @@
     const p = P();
     paint($('modesSub'), digits(quad() ? T.quadTable : goal() ? t('compareGoal', { m: medalName(p.target) }) : t('compareTime', { t: span(p.minutes, true) })));
     paint($('cols'), '<th scope="col">' + esc(T.colMode) + '</th><th scope="col">' + esc(T.colMatches) + '</th><th scope="col">' + esc(quad() ? T.colWeekly : goal() ? T.colDaily : T.colDate) + '</th>');
-    const order = [...solved].sort((a, b) => cost(a) - cost(b));
+    const order = [...solved].sort((a, b) => cost(a) - cost(b)), { over } = season();
     const body = $('rows'), before = new Map([...body.children].map(tr => [tr, tr.offsetTop]));
     for (const x of order) {
       const tr = rowOf.get(x.mode.key), on = x.mode.key === p.mode;
@@ -714,14 +715,15 @@
       tr.querySelector('button').setAttribute('aria-pressed', on);
       tr.querySelector('button').setAttribute('aria-expanded', on);
       paint(tr.querySelector('b'), esc(modeName(x.mode)));
-      paint(tr.querySelector('small'), x.best ? '<span class="tag">' + esc(T.fastest) + '</span>' : '');
-      paint(tr.children[1], x.quad || x.ok ? fig(n(x.quad ? x.perWeek : x.r.count)) : '–');
-      paint(tr.lastChild, x.quad ? small(x.weekly) : goal() ? small(x.daily)
+      paint(tr.querySelector('small'), x.best && !over ? '<span class="tag">' + esc(T.fastest) + '</span>' : '');
+      paint(tr.children[1], !over && (x.quad || x.ok) ? fig(n(x.quad ? x.perWeek : x.r.count)) : '–');
+      paint(tr.lastChild, over ? '–' : x.quad ? small(x.weekly) : goal() ? small(x.daily)
         : x.ok ? '<span class="fig-s">' + DF.short.formatToParts(x.arrive * DAY).map(q => q.type === 'day' ? q.value : q.type === 'month' ? '<i>' + esc(q.value.replace('.', '')) + '</i>' : '').join('') + '</span>' : '<span class="out">' + T.late + '</span>');
     }
     const rows = order.flatMap(x => x.mode.key === p.mode ? [rowOf.get(x.mode.key), tuneRow] : [rowOf.get(x.mode.key)]);
     if (rows.some((tr, i) => body.children[i] !== tr)) {
-      body.append(...rows);
+      // The row with the fields stays where it is and the others move around it: taking it out would end the typing.
+      const at = rows.indexOf(tuneRow); if (tuneRow.parentNode !== body) body.append(...rows); else { tuneRow.before(...rows.slice(0, at)); tuneRow.after(...rows.slice(at + 1)); }
       if (ranked && !calm.matches && !document.hidden) for (const [tr, top] of before) {
         const move = top - tr.offsetTop;
         if (move && tr !== tuneRow) tr.animate([{ transform: 'translateY(' + move + 'px)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' });
@@ -1011,10 +1013,16 @@
     if (el.id === 'gain') { draft.xp = el.value === '' ? null : Math.min(C.WEEK_CAP, Math.max(1, Math.trunc(el.valueAsNumber) || 1)); return; }
     if (el.id === 'nick') { prefs.nick = el.value.trim().slice(0, 16); return render(); }
   });
+  // Pressing a button right after typing leaves the field first. Drawing the page anew at that moment could take the button away
+  // from under the finger, and the press was lost: it waits until the button is let go.
+  let held = false, due = false;
+  addEventListener('pointerdown', () => { held = true; }, true);
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => setTimeout(() => { held = false; if (due) { due = false; render(); } }), true);
+  const redraw = () => { if (held) due = true; else render(); };
   document.addEventListener('change', e => {
     const el = e.target, p = P();
-    if (limits[el.id]) { el.value = read(el.id); return render(); }
-    if (el.id === 'gain') return render();
+    if (limits[el.id]) { el.value = read(el.id); return redraw(); }
+    if (el.id === 'gain') return redraw();
     if (el.id === 'mission') { p.mission = el.checked; return render(); }
     if (el.id === 'quad') { p.quad = el.checked; return render(); }
     if (el.id === 'endMonth' || el.id === 'endDay') {
@@ -1198,7 +1206,7 @@
   } });
 
   /* the medal of the Premier season (premier.js) */
-  const season5 = globalThis.LvlPremier.create({ $, told: () => premier, linked: () => stats.linked(), ui: { T: () => T, t, n, esc, digits, paint, count, date, iso, put, asset, today: () => num(today()), ready: seen } });
+  const season5 = globalThis.LvlPremier.create({ $, told: () => premier, linked: () => stats.linked(), sound: v => { if (v !== undefined) { prefs.sound = v; save(); } return prefs.sound; }, ui: { T: () => T, t, n, esc, digits, paint, count, date, iso, put, asset, today: () => num(today()), ready: seen } });
 
   /* a copy of everything saved, as a file */
   $('exportData').onclick = () => {

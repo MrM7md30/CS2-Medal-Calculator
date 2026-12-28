@@ -612,6 +612,8 @@ html:lang(ar) :is(.fig-s, .facts dd), .big.turned { direction: rtl; justify-cont
 .coin-gl.held { cursor: grabbing; }
 .coin-gl canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .35s; }
 .coin.live .coin-gl canvas { opacity: 1; }
+.coin-art .icon { position: absolute; left: 0; bottom: 0; visibility: hidden; }          /* the corner that the slanted medal leaves free */
+.coin.live .coin-art .icon { visibility: visible; }
 .coin.live .coin-art img { visibility: hidden; transition: visibility 0s .35s; }
 .coin-big { font-weight: 700; font-size: 19px; line-height: 1.25; color: var(--white); }
 .coin-big .num { font-size: 32px; line-height: 1; }
