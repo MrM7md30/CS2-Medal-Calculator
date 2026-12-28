@@ -8,7 +8,7 @@ const at = p => path.join(root, p), text = p => fs.readFileSync(at(p), 'utf8').r
 const TYPES = { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.png': 'image/png' };
 const banner = name => '/* ' + '='.repeat(24) + ' ' + name + ' ' + '='.repeat(24) + ' */\n';
 const uri = p => 'data:' + TYPES[path.extname(p)] + ';base64,' + fs.readFileSync(at(p)).toString('base64');
-const medals = ['assets/', 'assets/premier/'].flatMap(dir => fs.readdirSync(at(dir)).filter(f => f.endsWith('.webp')).map(f => dir + f));
+const medals = ['assets/', 'assets/premier/'].flatMap(dir => fs.readdirSync(at(dir)).filter(f => f.endsWith('.webp') && f !== 'season-5.webp').map(f => dir + f));      // the metal of the 3D coin is of no use without its shape
 
 const css = text('style.css').replace(/url\((assets\/[^)]+)\)/g, (_, p) => 'url(' + uri(p) + ')');
 let html = text('calculator/index.html').replace(/\?v=[\d.]+(?=")/g, '')
