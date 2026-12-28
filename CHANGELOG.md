@@ -1,5 +1,14 @@
 # LVL CS2 release notes
 
+## 3.18.0 · 2026-12-28
+
+- **Every bar of the Premier medal is drawn:** with each 25th win the line runs up the medal with a glint on its tip. Bars you already have are drawn one after the other when the medal comes into view.
+- A quiet ring marks a bar you complete yourself, one step higher for each. The button beside the medal turns it off. The page never makes a sound on its own.
+- Typing the length of a match or your average no longer takes the fields away when the order of the modes changes.
+- The first press on a button right after typing a figure always counts.
+- When the year ends, a plan for 2026 gives way to 2027 by itself, and a season that is over shows no playtime for the modes.
+- Browsers and search engines that ask for `favicon.ico` get one.
+
 ## 3.17.1 · 2026-12-28
 
 - First page: the scoreboard, the player card and the notes under the 52 weeks stand in their places again. Names shared with My Stats and the picture tags had moved them.

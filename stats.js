@@ -124,7 +124,7 @@ globalThis.LvlStats = {
         (p.streak ? '<li class="bolt">' + icon('i-bolt') + '<span>' + digits(esc(t('stStreak', { w: count('weeks', p.streak) }))) + ' <a href="https://csxp.gg/players/' + p.id + '" target="_blank" rel="noopener noreferrer" dir="ltr">csxp.gg</a></span></li>' : '') +
         (p.shelf.length ? '<li>' + icon('i-medal') + '<span>' + digits(esc(t('stCount', { n: n(p.shelf.length) }))) + '</span></li>' : '') + '</ul>');
       const groups = P.kinds(p.shelf), service = groups.find(g => g.kind === 'service'), all = P.tally(p.shelf, new Date(ui.now()).getUTCFullYear());
-      paint($('sShelf'), service ? '<h2>' + esc(T.stShelf) + ' ' + of(all.by.service) + '</h2>' + tiles(service.items) : p.shelf.length ? '' : p.closed && mine() ? todo(T.stOpen, T.stOpenSays, 'https://steamcommunity.com/profiles/' + p.id + '/edit/settings', 'i-steam', T.stOpenGo, T) : '<p class="hint">' + esc(p.closed ? T.stClosed : p.medals ? T.medals[0] : T.stUnread) + '</p>');
+      paint($('sShelf'), service ? '<h2>' + esc(T.stShelf) + ' ' + of(all.by.service) + '</h2>' + tiles(service.items) : p.shelf.length ? '' : p.closed && mine() ? todo(T.stOpen, T.stOpenSays, 'https://steamcommunity.com/profiles/' + p.id + '/edit/settings', 'i-steam', T.stOpenGo, T) : (!p.closed && p.medals ? '<h2>' + esc(T.stShelf) + '</h2>' : '') + '<p class="hint">' + esc(p.closed ? T.stClosed : p.medals ? T.medals[0] : T.stUnread) + '</p>');
       paint($('sKeep'), mine() ? '<button type="button" data-stats="forget">' + esc(T.stForget) + '</button>' : '');
       paint($('sSaved'), savedList(T));
       drawCase(T, groups.filter(g => g !== service), all); drawVersus(T);

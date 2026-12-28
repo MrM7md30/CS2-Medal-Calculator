@@ -337,7 +337,7 @@
     function put(item) { now = item; next = null; for (const c of host.children) c.hidden = c !== item.by.canvas; }
     function loop(ts) {
       raf = on ? requestAnimationFrame(loop) : 0;
-      const was = busy; busy = !!(drag || fling || next || glow || sweep > -.4 || Math.abs(spin) > .2 || Math.abs(aim[0] - hover[0]) + Math.abs(aim[1] - hover[1]) > .02);
+      const was = busy; busy = !!(drag || fling || next || glow || now?.by.busy?.() || sweep > -.4 || Math.abs(spin) > .2 || Math.abs(aim[0] - hover[0]) + Math.abs(aim[1] - hover[1]) > .02);
       // At rest it moves so slowly that thirty pictures a second show all of it, and the machine stays cool.
       if (last && !busy && ts - last < 28) return;
       const gap = (ts - (last || ts)) / 1000; last = ts;
