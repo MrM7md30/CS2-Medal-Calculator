@@ -112,6 +112,8 @@ globalThis.LvlStats = {
       return min > -60 ? f.format(min, 'minute') : min > -1440 ? f.format(Math.round(min / 60), 'hour') : f.format(Math.round(min / 1440), 'day');
     }
 
+    // What is missing from the visitor's own profile, where it is missing, with the one thing that brings it in. It goes when the answer has it.
+    const todo = (head, says, href, sign, go, T) => '<div class="todo"><h3>' + esc(head) + '</h3><p>' + esc(says) + '</p><a class="btn" href="' + href + '" target="_blank" rel="noopener noreferrer">' + (sign ? icon(sign) : '') + '<span>' + esc(go) + '</span></a><p>' + esc(T.stSoon) + '</p></div>';
     function drawPlayer(T) {
       const p = player;
       paint($('sMe'), '<div class="me">' + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" width="96" height="96">' : '<span class="face" aria-hidden="true">' + esc([...p.name][0]) + '</span>') +
@@ -122,7 +124,7 @@ globalThis.LvlStats = {
         (p.streak ? '<li class="bolt">' + icon('i-bolt') + '<span>' + digits(esc(t('stStreak', { w: count('weeks', p.streak) }))) + ' <a href="https://csxp.gg/players/' + p.id + '" target="_blank" rel="noopener noreferrer" dir="ltr">csxp.gg</a></span></li>' : '') +
         (p.shelf.length ? '<li>' + icon('i-medal') + '<span>' + digits(esc(t('stCount', { n: n(p.shelf.length) }))) + '</span></li>' : '') + '</ul>');
       const groups = P.kinds(p.shelf), service = groups.find(g => g.kind === 'service'), all = P.tally(p.shelf, new Date(ui.now()).getUTCFullYear());
-      paint($('sShelf'), service ? '<h2>' + esc(T.stShelf) + ' ' + of(all.by.service) + '</h2>' + tiles(service.items) : p.shelf.length ? '' : '<p class="hint">' + esc(p.closed ? T.stClosed : p.medals ? T.medals[0] : T.stUnread) + '</p>');
+      paint($('sShelf'), service ? '<h2>' + esc(T.stShelf) + ' ' + of(all.by.service) + '</h2>' + tiles(service.items) : p.shelf.length ? '' : p.closed && mine() ? todo(T.stOpen, T.stOpenSays, 'https://steamcommunity.com/profiles/' + p.id + '/edit/settings', 'i-steam', T.stOpenGo, T) : '<p class="hint">' + esc(p.closed ? T.stClosed : p.medals ? T.medals[0] : T.stUnread) + '</p>');
       paint($('sKeep'), mine() ? '<button type="button" data-stats="forget">' + esc(T.stForget) + '</button>' : '');
       paint($('sSaved'), savedList(T));
       drawCase(T, groups.filter(g => g !== service), all); drawVersus(T);
@@ -216,7 +218,7 @@ globalThis.LvlStats = {
 
     function drawPlay(T, s) {
       const none = !player.matches ? T.stBusy : !player.matches.length ? T.stJoin : T.stNoPlay;
-      if (!s.count) return paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2></header><p class="empty">' + esc(none) + '</p>' + (none === T.stJoin ? '<p class="from" dir="ltr"><a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">leetify.com</a></p>' : ''));
+      if (!s.count) return paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2></header>' + (none === T.stJoin && mine() ? todo(T.stBring, T.stBringSays, 'https://leetify.com/', '', T.stBringGo, T) : '<p class="empty">' + esc(none) + '</p>') + (none === T.stJoin && !mine() ? '<p class="from" dir="ltr"><a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">leetify.com</a></p>' : ''));
       const last = player.matches.filter(m => m.mode !== 'wingman').slice(0, 10).reverse(), top = Math.max(13, ...last.map(m => m.won)), gains = new Map(s.week.map(m => [m.at, m])), two = v => new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 }).format(v);
       paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2><p>' + digits(esc(t('stFrom', { m: count('matches', s.count) }))) + '</p></header>' +
         '<div class="scores"><p><span>' + esc(T.stAvg) + '</span><b dir="ltr">' + two(s.average) + '</b></p><p><span>' + esc(T.stWin) + '</span><b dir="ltr">' + Math.round(s.share * 100) + '%</b></p></div>' +
