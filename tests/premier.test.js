@@ -1,6 +1,6 @@
 'use strict';
 // The medal of the Premier season: its bars and colours, what the account adds, and that its files are there and whole.
-const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib');
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const P = require('../engine/premier'), Player = require('../engine/player');
 const file = name => path.join(__dirname, '../assets/premier/season-' + P.SEASON.number + name), day = d => Date.parse(d + 'T18:00:00Z');
 const match = (d, won, more) => ({ at: day(d), mode: 'premier', map: 'Nuke', won: won ? 13 : 5, lost: won ? 5 : 13, ...more });
@@ -37,10 +37,26 @@ test('what is kept is checked, and another season starts empty', () => {
   const p = Player.clean({ id: '76561190000000001', name: 'x', rating: 1e9, matches: [match('2026-12-27', true, { rating: 15200 }), match('2026-12-26', true, { rating: 'x' }), { ...match('2026-12-25', true, { rating: 14 }) }] });
   assert.equal(p.rating, null); assert.deepEqual(p.matches.map(m => m.rating), [15200, undefined, undefined]);
 });
-test('the shape, its metal and a picture of every colour and bar are there', () => {
-  const b = zlib.gunzipSync(fs.readFileSync(file('.bin'))), [n, tris, , , plate] = [0, 2, 4, 6, 8].map(o => b.readUInt16LE(o)); assert.equal(b.length, 10 + (n * 6 + tris * 3) * 2); assert.ok(plate > 0 && plate < tris);
-  let last = 0; for (let i = n * 6; i < n * 6 + tris * 3; i++) { last = (last + (b[10 + i] | b[10 + n * 6 + tris * 3 + i] << 8)) & 65535; assert.ok(last < n); }
-  for (const x of ['.webp', '-0.webp', ...P.COLORS.flatMap((_, t) => Array.from({ length: P.BARS }, (_, i) => '-' + (t + 1) + (i + 1) + '.webp'))]) assert.ok(fs.existsSync(file(x)), x);
+test('the shape is built whole, and there is a picture of every colour and bar', () => {
+  require('../medals/coin'); const { v, index } = globalThis.LvlCoin.build(), n = v.length / 9, all = Array.from({ length: n }, (_, i) => [...v.slice(i * 9, i * 9 + 9)]), [WALL, FACE, CELL, REAR] = [1, 3, 6, 7];
+  assert.ok(n > 2000 && n < 65536 && index.length % 3 === 0 && new Set(index).size === n && Math.max(...index) < n); assert.ok(v.every(Number.isFinite));
+  for (const [x, y, z, a, b, c] of all) { assert.ok(Math.abs(x) < 5.43 && Math.abs(y) < 4.45 && z > -.93 && z < .78, [x, y, z].join()); assert.ok(Math.abs(Math.hypot(a, b, c) - 1) < .001); }
+  assert.deepEqual([...new Set(all.map(p => p[8]))].sort(), [0, 1, 2, 3, 4, 5, 6, 7]);
+  // Every bar runs from 0 at its lower end to 1 at its upper one: the pen draws along that.
+  for (let i = 0; i < P.BARS; i++) { const t = all.filter(p => p[8] === CELL && Math.round(p[7]) === i).map(p => p[6]); assert.ok(Math.min(...t) >= 0 && Math.min(...t) < .05 && Math.max(...t) <= 1 && Math.max(...t) > .95, 'bar ' + i); }
+  // Every triangle looks the way its corners say. The faces of the number leave no gap, and the back, its text the right way round, has none either.
+  let number = 0, back = 0;
+  for (let k = 0; k < index.length; k += 3) {
+    const [a, b, c] = [0, 1, 2].map(j => all[index[k + j]]), u = b.map((x, j) => x - a[j]), w = c.map((x, j) => x - a[j]), g = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    assert.ok(g[0] * a[3] + g[1] * a[4] + g[2] * a[5] >= -1e-6); assert.ok(a[8] === b[8] && b[8] === c[8]);
+    if (a[8] === FACE) number += g[2] / 2; if (a[8] === REAR) { back -= g[2] / 2; for (const p of [a, b, c]) assert.ok(Math.abs(p[6] - (.5 - p[0] / 10.84)) < .001 && Math.abs(p[7] - (.5 + p[1] / 8.88)) < .001); }
+  }
+  assert.ok(number > 7 && number < 12, 'the faces of the number: ' + number); assert.ok(back > 38 && back < 48, 'the back: ' + back); assert.ok(all.some(p => p[8] === WALL));
+  for (const x of ['-0.webp', ...P.COLORS.flatMap((_, t) => Array.from({ length: P.BARS }, (_, i) => '-' + (t + 1) + (i + 1) + '.webp'))]) assert.ok(fs.existsSync(file(x)), x);
+});
+test('what stands on the back is there in all eight languages', () => {
+  require('../i18n'); const all = Object.entries(globalThis.LVL_I18N); assert.equal(all.length, 8);
+  for (const [lang, T] of all) { assert.ok(T.prSeason.includes('{n}') && T.prFrom.includes('{d}') && T.prTo.includes('{d}') && T.prFlip, lang); assert.ok([T.prSeason, T.prFrom, T.prTo].every(x => x.length < 20), lang + ' fits on the plate'); }
 });
 test('a completed bar is drawn once, and the bars follow each other', () => {
   require('../medals/coin'); const { pen } = globalThis.LvlCoin, seen = [], tell = { line: i => seen.push('line ' + i), struck: i => seen.push('struck ' + i) }, run = (p, s, n) => { for (let i = 0; i < n; i++) p.move(s, .05); };

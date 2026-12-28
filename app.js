@@ -1206,7 +1206,7 @@
   } });
 
   /* the medal of the Premier season (premier.js) */
-  const season5 = globalThis.LvlPremier.create({ $, told: () => premier, linked: () => stats.linked(), sound: v => { if (v !== undefined) { prefs.sound = v; save(); } return prefs.sound; }, ui: { T: () => T, t, n, esc, digits, paint, count, date, iso, put, asset, today: () => num(today()), ready: seen } });
+  const season5 = globalThis.LvlPremier.create({ $, told: () => premier, linked: () => stats.linked(), sound: v => { if (v !== undefined) { prefs.sound = v; save(); } return prefs.sound; }, ui: { T: () => T, t, n, esc, digits, paint, count, date, iso, put, asset, nick, today: () => num(today()), ready: seen } });
 
   /* a copy of everything saved, as a file */
   $('exportData').onclick = () => {
