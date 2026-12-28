@@ -252,3 +252,12 @@ test('what opens in place is moved by the shared fold', () => {
   for (const [folder, page] of PAGES) for (const [tag] of page.matchAll(/<details class="(?!info)[^>]*>/g)) assert.ok(tag.includes('data-fold'), folder + tag);
   assert.match(read('boot.js'), /globalThis\.LVL_FOLD = /);
 });
+
+test('a name has its looks in one style sheet only', () => {
+  // The first page loads both sheets, and a name used in both has taken its scoreboard apart. The ones below were looked at and are meant or harmless; give a new part a name of its own.
+  const known = 'at bad bar btn cap caret cup cookie entry face field gold held hint legal live meter num on out over pcard quiet row shut sm steps tabs top wait weeks what wide won'.split(' ');
+  const names = file => new Set([...read(file).replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{/g)].flatMap(m => [...m[1].matchAll(/\.([a-z][\w-]*)/gi)]).map(m => m[1]));
+  const own = names('medals/medals.css');
+  assert.deepEqual([...names('style.css')].filter(name => own.has(name) && !known.includes(name)), []);
+  assert.match(read('style.css'), /picture > source \{ display: none; \}/, 'a source takes no cell of the grid its picture stands in');
+});

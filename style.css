@@ -71,7 +71,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-h
 button:disabled { cursor: not-allowed; }
 svg { width: 18px; height: 18px; fill: currentColor; flex: none; display: block; }
 img { display: block; max-width: 100%; }
-picture { display: contents; }
+picture { display: contents; } picture > source { display: none; }                /* a source would take a cell of the grid the picture stands in */
 [hidden] { display: none !important; }
 ::selection { background: var(--sky); color: var(--bg); }
 :focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; border-radius: 2px; }
@@ -774,11 +774,11 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 #sMe { display: grid; gap: 14px; }
 .trial { color: var(--text); font-size: 13.5px; line-height: 1.5; }
 .trial .tag { display: inline-block; margin-inline-end: 6px; }
-.me { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; align-items: center; }
-.me :is(img, .face) { width: 92px; height: 92px; border: 1px solid var(--line-2); border-radius: var(--r); object-fit: cover; }
+.whose { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 16px; align-items: center; }
+.whose :is(img, .face) { width: 92px; height: 92px; border: 1px solid var(--line-2); border-radius: var(--r); object-fit: cover; }
 .face { display: grid; place-items: center; background: var(--node); color: var(--sky); font: 900 40px/1 var(--head); }
-.me h1 { font-size: 23px; font-weight: 900; line-height: 1.25; color: var(--white); text-transform: none !important; overflow-wrap: anywhere; }
-.me p { color: var(--muted); font-size: 13.5px; }
+.whose h1 { font-size: 23px; font-weight: 900; line-height: 1.25; color: var(--white); text-transform: none !important; overflow-wrap: anywhere; }
+.whose p { color: var(--muted); font-size: 13.5px; }
 .steam-id { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--well); color: var(--white); font-size: 16.5px; transition: border-color .2s; }
 .steam-id:hover { border-color: var(--on-line); }
 .steam-id svg { width: 16px; height: 16px; color: var(--sky); }
@@ -830,13 +830,13 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .saved:empty { display: none; }
 /* Head to head: blue is the visitor, gold the other, as the two sides of the game. */
 .versus { order: 8; grid-column: 1 / -1; padding: 18px 0 6px; border-top: 1px solid var(--line-2); outline: none; }
-.versus > :is(.board, .lines) { width: 100%; max-width: 880px; margin-inline: auto; }
-.board { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; margin-top: 12px; }
-.board > div { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.board .them { flex-direction: row-reverse; text-align: right; }
-.board > div > b { color: var(--white); font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
-.board :is(img, .face) { flex: none; width: 64px; height: 64px; border: 2px solid var(--sky); border-radius: 2px; object-fit: cover; }
-.board .them :is(img, .face) { border-color: var(--gold); }
+.versus > :is(.rivals, .lines) { width: 100%; max-width: 880px; margin-inline: auto; }
+.rivals { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 18px; margin-top: 12px; }
+.rivals > div { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.rivals .them { flex-direction: row-reverse; text-align: right; }
+.rivals > div > b { color: var(--white); font-size: 18px; line-height: 1.3; overflow-wrap: anywhere; }
+.rivals :is(img, .face) { flex: none; width: 64px; height: 64px; border: 2px solid var(--sky); border-radius: 2px; object-fit: cover; }
+.rivals .them :is(img, .face) { border-color: var(--gold); }
 .score { display: flex; align-items: center; gap: 12px; }
 .score :is(b, i) { font: 400 62px/1 var(--fig); color: var(--muted); }
 .score i { font-size: 36px; }
@@ -850,8 +850,8 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .lines .us::after { right: 0; left: auto; } .lines .them::after { left: 0; right: auto; }
 .lines .up { color: var(--white); } .lines .us.up::after { background: var(--sky); } .lines .them.up::after { background: var(--gold); }
 @media (max-width: 560px) {
-  .board { gap: 10px; } .board > div, .board .them { flex-direction: column; text-align: center; gap: 8px; }
-  .board > div > b { font-size: 15px; } .score :is(b) { font-size: 46px; } .lines li { grid-template-columns: minmax(0, 1fr) minmax(96px, 130px) minmax(0, 1fr); gap: 10px; }
+  .rivals { gap: 10px; } .rivals > div, .rivals .them { flex-direction: column; text-align: center; gap: 8px; }
+  .rivals > div > b { font-size: 15px; } .score :is(b) { font-size: 46px; } .lines li { grid-template-columns: minmax(0, 1fr) minmax(96px, 130px) minmax(0, 1fr); gap: 10px; }
 }
 .case h3 { padding-bottom: 8px; margin-bottom: 14px; border-bottom: 1px solid var(--line); font: 700 15px/1.4 var(--body); color: var(--text); text-transform: none; }
 .case :is(h2, h3) .num, .shelf h2 .num { margin-inline-start: 5px; color: var(--gold); font-weight: 400; }
@@ -880,10 +880,10 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .form i { position: relative; height: calc(var(--v) * 84px); border-radius: 2px 2px 0 0; background: rgb(var(--lift) / .18); }
 .form b { position: absolute; inset: auto 0 100%; font: 400 15px/1.5 var(--num); color: var(--muted); text-align: center; }
 .form .w { background: var(--sky); } .form .w b { color: var(--white); }
-.keys { display: flex; gap: 18px; padding: 8px 18px 14px; color: var(--muted); font-size: 13px; }
-.keys span { display: flex; align-items: center; gap: 7px; }
-.keys span::before { content: ""; width: 10px; height: 10px; border-radius: 1px; background: rgb(var(--lift) / .18); }
-.keys .w::before { background: var(--sky); }
+.bar-keys { display: flex; gap: 18px; padding: 8px 18px 14px; color: var(--muted); font-size: 13px; }
+.bar-keys span { display: flex; align-items: center; gap: 7px; }
+.bar-keys span::before { content: ""; width: 10px; height: 10px; border-radius: 1px; background: rgb(var(--lift) / .18); }
+.bar-keys .w::before { background: var(--sky); }
 .games { border-top: 1px solid var(--line-2); }
 .games li { display: grid; grid-template-columns: 24px minmax(0, 1fr) 74px 74px; align-items: center; gap: 12px; min-height: 56px; padding: 6px 18px; border-bottom: 1px solid var(--line); }
 .games svg { width: 22px; height: 22px; color: var(--muted); }

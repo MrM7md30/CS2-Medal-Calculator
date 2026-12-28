@@ -1,5 +1,10 @@
 # LVL CS2 release notes
 
+## 3.17.1 · 2026-12-28
+
+- First page: the scoreboard, the player card and the notes under the 52 weeks stand in their places again. Names shared with My Stats and the picture tags had moved them.
+- My Stats keeps its looks under names of its own, and a test stops two style sheets from sharing a name unnoticed.
+
 ## 3.17.0 · 2026-12-28
 
 - **Your Premier season medal:** under the comparison of the modes stands the medal of Season Five, in 3D and in the game's own shape. It takes the colour of your highest CS Rating and fills a bar for every 25 wins. Drag it to turn it, or throw it.
