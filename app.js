@@ -6,7 +6,7 @@
   const $$ = (q, root = document) => [...root.querySelectorAll(q)];
   const DAY = 864e5, LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
   // What one match gives until the player enters their own average, the same on both pages.
-  const { ROUNDS, MODES, full, matchOf } = globalThis.MedalTypical, Code = globalThis.MedalCode, Player = globalThis.MedalPlayer;
+  const { ROUNDS, MODES, full, matchOf } = globalThis.MedalTypical, Code = globalThis.MedalCode, Player = globalThis.MedalPlayer, Premier = globalThis.MedalPremier;
   const query = new URLSearchParams(location.search);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // Star colours sampled from each season's medal art (the 2027 "blue" star is teal).
@@ -104,7 +104,7 @@
     const r = isObject(raw) ? raw : {};
     return { lang: LANGS.find(k => k === r.lang) || globalThis.LVL_LANG, season: Seasons.years.find(y => y === r.season) || 2027, nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false) };
   }
-  const cleanState = raw => ({ prefs: cleanPrefs(raw.prefs), plans: Object.fromEntries(Seasons.years.map(y => [y, cleanPlan(isObject(raw.plans) ? raw.plans[y] : null, y)])), log: cleanLog(raw.log), trail: Object.fromEntries(Seasons.years.map(y => [y, globalThis.MedalPlayer.cleanTrail(isObject(raw.trail) ? raw.trail[y] : null)])) });
+  const cleanState = raw => ({ prefs: cleanPrefs(raw.prefs), plans: Object.fromEntries(Seasons.years.map(y => [y, cleanPlan(isObject(raw.plans) ? raw.plans[y] : null, y)])), log: cleanLog(raw.log), trail: Object.fromEntries(Seasons.years.map(y => [y, globalThis.MedalPlayer.cleanTrail(isObject(raw.trail) ? raw.trail[y] : null)])), premier: Premier.clean(raw.premier) });
   // Before version 3 the page kept separate keys. They are read once and left as they are: the older pages still use them.
   // Rounds typed for Premier or Competitive become the shared level.
   function legacy() {
@@ -118,7 +118,7 @@
     return { prefs: store.get('prefs'), plans, log: store.get('log') };
   }
   const saved = store.get('state'), before = isObject(saved) && saved.schemaVersion ? saved : legacy();
-  let { prefs, plans, log, trail } = cleanState(before);
+  let { prefs, plans, log, trail, premier } = cleanState({ ...before, premier: isObject(saved) ? saved.premier : null });       // premier: the season medal, kept from the first figure on
   const known = Object.keys(before.plans || {}).length > 0 || Array.isArray(before.log), lastSeason = prefs.season;         // known: the visitor has a plan here already
   // The address may only pick from the known languages and seasons, so what is kept is always one of ours.
   const askedLang = LANGS.find(k => k === langOf(document.documentElement.dataset.lang || query.get('lang'))), askedYear = Seasons.years.find(y => y === +query.get('season'));
@@ -164,11 +164,11 @@
   let solved = [];
   let touring = -1;                                   // the stop the first-visit tour is at, -1 when it is closed
   const P = () => plans[prefs.season];
-  const record = () => ({ schemaVersion: SCHEMA, prefs, plans: visiting() ? { ...plans, [guest.year]: guest.mine } : plans, log, trail });
+  const record = () => ({ schemaVersion: SCHEMA, prefs, plans: visiting() ? { ...plans, [guest.year]: guest.mine } : plans, log, trail, premier });
   // Until the first questions are answered or skipped the page shows an example, and an example is not kept as the visitor's plan.
   // The name on the card and the medal: the one typed in, else that of the visitor's own Steam profile.
   const nick = () => prefs.nick || [...globalThis.LVL_ME.get()?.name || ''].slice(0, 16).join('').trim();
-  const save = () => store.set('state', known || shared || store.get('welcome') ? record() : { schemaVersion: SCHEMA, prefs });
+  const save = () => store.set('state', known || shared || store.get('welcome') ? record() : { schemaVersion: SCHEMA, prefs, ...(premier ? { premier } : {}) });
 
   /* ---------- one level for every section ---------- */
   // Once a visitor names their own account, the calculator, the tracker and the profile share one level: whatever changes it in one place
@@ -196,6 +196,7 @@
   // The latest answer about the visitor's own account goes into the week, the level, the mission and the plan's average.
   // Returns what was written down, brought up to date, or null while the level is not known.
   function followAccount(account, own) {
+    premier = Premier.follow(premier, account, now());
     if (visiting()) return { own, matches: 0, xp: 0 };
     const p = P(), w = week(), from = w.next - 7 * DAY, all = q => (q.level - 1) * C.LEVEL + (q.level === 40 ? 0 : q.xp), first = !own?.seen;
     const typed = (known || store.get('welcome') === 1) && (p.level !== DEFAULTS[prefs.season].level || p.xp !== DEFAULTS[prefs.season].xp);           // the example is nobody's level
@@ -939,7 +940,7 @@
     for (const b of $$('[data-season]')) b.setAttribute('aria-checked', +b.dataset.season === prefs.season);
     if (tab === 'calc') {
       $('planCode').textContent = Code.write(p, prefs.season) || '';
-      renderSetup(); renderVerdict(); renderLine(); renderModes(); setStage(); renderMini(); chip();
+      renderSetup(); renderVerdict(); renderLine(); renderModes(); season5.render(); setStage(); renderMini(); chip();
       const x = chosen(), w = season().over || x.ready ? null : x.quad || x.ok || !goal() ? typicalWeek(x) : { at: 0 };
       $('planMore').hidden = !w;
       if (w) { stairs($('planStairs'), { xp: w.at, times: w.times }); paint($('planXP'), w.xp === undefined ? '' : esc(T.total) + ' ' + digits(esc(span(x.r.minutes, true)))); }
@@ -988,17 +989,18 @@
   }
 
   /* ---------- events ---------- */
-  const limits = { level: [1, 40], xp: [0, 4999], avg: [() => full(modeOf(P().mode)) ? 1 : modeOf(P().mode).win ? .5 : Math.ceil(1 / modeOf(P().mode).factor), () => modeOf(P().mode).max], len: [1, 120], result: [1, () => +$('result').max] };
+  const limits = { level: [1, 40], xp: [0, 4999], avg: [() => full(modeOf(P().mode)) ? 1 : modeOf(P().mode).win ? .5 : Math.ceil(1 / modeOf(P().mode).factor), () => modeOf(P().mode).max], len: [1, 120], result: [1, () => +$('result').max], prRating: [0, Premier.MOST.rating], prWins: [0, Premier.MOST.wins] };
   function write(id, v) {
     const [lo, hi] = limits[id].map(x => typeof x === 'function' ? x() : x), by = id === 'avg' && modeOf(P().mode).win ? 2 : 1, x = Math.min(hi, Math.max(lo, Math.trunc(v * by) / by)), p = P();     // average rounds go in halves
     if (!Number.isFinite(x)) return;
-    if (id === 'avg' && full(modeOf(p.mode))) p.rounds = x;
+    if (id === 'prRating' || id === 'prWins') premier = Premier.tell(premier, id === 'prWins' ? 'wins' : 'rating', x, now());
+    else if (id === 'avg' && full(modeOf(p.mode))) p.rounds = x;
     else if (id === 'avg' || id === 'len') p.tune[p.mode] = { ...p.tune[p.mode], [id === 'avg' ? 'value' : 'minutes']: x };
     else if (id === 'result') { draft.value = x; draft.xp = null; } else { p[id] = x; stats.tell({ level: p.level, xp: p.level === 40 ? 0 : p.xp }, true); }
     const el = $(id); if (document.activeElement === el && v > hi) el.value = x;
     render();
   }
-  const read = id => id === 'avg' ? average(modeOf(P().mode)) : id === 'len' ? modeOf(P().mode).minutes : id === 'result' ? draft.value : P()[id];
+  const read = id => id === 'avg' ? average(modeOf(P().mode)) : id === 'len' ? modeOf(P().mode).minutes : id === 'result' ? draft.value : id === 'prRating' ? premier?.rating ?? null : id === 'prWins' ? premier?.wins ?? null : P()[id];
 
   document.addEventListener('input', e => {
     const el = e.target, p = P();
@@ -1191,9 +1193,12 @@
     current: () => P().current, follow: followAccount, setLevel, weekXP: ownXP, logged: () => new Map((log || []).filter(e => e.m).map(e => [e.m, e])),
     setTier(tier) { P().current = Math.min(5, tier); if (P().target <= P().current) P().target = P().current + 1; },
     // Everything as it is now, to go back to. Another account starts without the matches and the level of the one before it.
-    mark() { const old = copyOf(record()); return () => { ({ prefs, plans, log, trail } = copyOf(old)); }; },
-    leave() { log = (log || []).filter(e => !e.m); for (const y of Seasons.years) trail[y] = []; for (const y of Seasons.years) Object.assign(plans[y], { level: DEFAULTS[y].level, xp: DEFAULTS[y].xp, quest: null }); }
+    mark() { const old = copyOf(record()); return () => { ({ prefs, plans, log, trail, premier } = copyOf(old)); }; },
+    leave() { premier = null; log = (log || []).filter(e => !e.m); for (const y of Seasons.years) trail[y] = []; for (const y of Seasons.years) Object.assign(plans[y], { level: DEFAULTS[y].level, xp: DEFAULTS[y].xp, quest: null }); }
   } });
+
+  /* the medal of the Premier season (premier.js) */
+  const season5 = globalThis.LvlPremier.create({ $, told: () => premier, linked: () => stats.linked(), ui: { T: () => T, t, n, esc, digits, paint, count, date, iso, put, asset, today: () => num(today()), ready: seen } });
 
   /* a copy of everything saved, as a file */
   $('exportData').onclick = () => {
@@ -1215,9 +1220,9 @@
     asking(true); incoming = cleanState(data); $('importYes').focus();
   };
   $('importNo').onclick = () => { asking(false); $('importData').focus(); };
-  const copyOf = s => ({ prefs: { ...s.prefs }, plans: clone(s.plans), log: clone(s.log), trail: clone(s.trail) });   // each part on its own, so nothing typed in one part can reach another
+  const copyOf = s => ({ prefs: { ...s.prefs }, plans: clone(s.plans), log: clone(s.log), trail: clone(s.trail), premier: s.premier && { ...s.premier } });   // each part on its own, so nothing typed in one part can reach another
   function replaceAll(next, said) {
-    const old = copyOf(record()), use = s => { guest = null; ({ prefs, plans, log, trail } = copyOf(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); follow('season', prefs.season); applyLanguage(); refreshStairs(); render(); };
+    const old = copyOf(record()), use = s => { guest = null; ({ prefs, plans, log, trail, premier } = copyOf(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); follow('season', prefs.season); applyLanguage(); refreshStairs(); render(); };
     next.prefs.more = true; use(next); toast(said, T.undo, () => use(old));
   }
   $('importYes').onclick = () => { const next = incoming; asking(false); if (next) replaceAll(next, T.imported); };

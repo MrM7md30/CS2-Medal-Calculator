@@ -7,9 +7,9 @@ const icon = (year, tier) => Buffer.concat([Buffer.alloc(60, 7), Buffer.from('e0
 const item = (name, pic, day) => ({ appid: 730, classid: '1', instanceid: '0', icon_url: pic, descriptions: [{ type: 'html', value: 'About "it"', name: 'description' }, ...(day ? [{ type: 'html', value: 'Date of Issue: ' + day + ' GMT', name: 'attr: issue date' }] : [])], tradable: 0, name, name_color: 'D2D2D2', type: 'Extraordinary Collectible', market_name: name });
 const inventory = JSON.stringify({ assets: [{ appid: 730, contextid: '2', assetid: '1', classid: '1' }], descriptions: [item('Cologne 2026 Silver Coin', 'A'.repeat(100)), { ...item('MP9 | Pine', 'B'.repeat(100)), type: 'Consumer Grade SMG' }, item('2027 Service Medal', icon('2027', 3), 'Jan 14, 2027'), item('2026 Service Medal', icon('2026', 1), 'Sep 24, 2026')], total_inventory_count: 4, success: 1 });
 const xml = '<?xml version="1.0"?><profile><steamID64>' + ID + '</steamID64><steamID><![CDATA[<b>Me</b>]]></steamID><avatarFull><![CDATA[https://avatars.example/' + 'a'.repeat(40) + '_full.jpg]]></avatarFull><memberSince>October 7, 2016</memberSince></profile>';
-const played = { recent_matches: [
-  { finished_at: '2027-01-15T10:00:00.000Z', data_source: 'matchmaking', rank_type: 11, outcome: 'loss', map_name: 'de_dust2', score: [13, 6] },
-  { finished_at: '2027-01-16T10:00:00.000Z', data_source: 'matchmaking_competitive', outcome: 'win', map_name: 'de_nuke', score: [4, 13] },
+const played = { ranks: { premier: 15210, wingman: 9 }, recent_matches: [
+  { finished_at: '2027-01-15T10:00:00.000Z', data_source: 'matchmaking', rank_type: 11, rank: 15340, outcome: 'loss', map_name: 'de_dust2', score: [13, 6] },
+  { finished_at: '2027-01-16T10:00:00.000Z', data_source: 'matchmaking_competitive', rank: 14, outcome: 'win', map_name: 'de_nuke', score: [4, 13] },
   { finished_at: '2027-01-16T11:00:00.000Z', data_source: 'matchmaking_wingman', outcome: 'tie', map_name: 'de_vertigo', score: [8, 8] },
   { finished_at: '2027-01-16T12:00:00.000Z', data_source: 'faceit', outcome: 'win', map_name: 'de_nuke', score: [13, 2] },
   { finished_at: 'x', data_source: 'matchmaking', outcome: 'win', score: [13, 2] }, { finished_at: '2027-01-16T12:00:00.000Z', data_source: 'matchmaking', outcome: '?', score: [13, 2] }, null] };
@@ -45,6 +45,7 @@ test('the server answers with a profile the page accepts', async () => {
   assert.deepEqual(p.medals, { 2026: { tier: 1, at: Date.parse('2026-09-24T00:00:00Z') }, 2027: { tier: 3, at: Date.parse('2027-01-14T00:00:00Z') } });
   assert.deepEqual(p.shelf.map(x => x.name), ['2027 Service Medal', '2026 Service Medal', 'Cologne 2026 Silver Coin']);
   assert.deepEqual(p.matches.map(m => [m.mode, m.map, m.won, m.lost]), [['wingman', 'Vertigo', 8, 8], ['competitive', 'Nuke', 13, 4], ['premier', 'Dust II', 6, 13]]);
+  assert.deepEqual([p.rating, ...body.matches.map(m => m.rating)], [15210, 15340, undefined, undefined], 'the CS Rating, and never the group of another mode'); assert.equal((await ask('/api/player/id/' + ID, { answers: { games: '{"ranks":{"premier":"<b>"},"recent_matches":[]}' } })).body.rating, null);
   assert.ok(!JSON.stringify([...r.headers]).includes(KEY) && !JSON.stringify(body).includes(KEY));
   for (const a of asked) { assert.equal(a.options.redirect, 'manual'); assert.equal(a.options.headers._leetify_key, a.url.startsWith('https://api-public.cs-prod.leetify.com/') ? KEY : undefined); }
 });

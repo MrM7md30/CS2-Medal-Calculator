@@ -6,7 +6,7 @@
   const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
   const text = (v, most) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, most) : '';
   const picture = v => typeof v === 'string' && /^\/api\/[\w/-]+(?:\.\w+)?$/.test(v) ? v : null;      // pictures come from this site only
-  const PLAYED = ['premier', 'competitive', 'wingman'], DAY = 864e5, WEEK = 7 * DAY;
+  const PLAYED = ['premier', 'competitive', 'wingman'], rated = v => whole(v, 100, 60000), DAY = 864e5, WEEK = 7 * DAY;
 
   // A SteamID64 or a profile link. Returns the path the server is asked with, or null.
   function who(typed) {
@@ -31,11 +31,11 @@
     for (const [year, m] of Object.entries(raw.medals || {})) if (/^20\d\d$/.test(year) && whole(m?.tier, 1, 6)) medals[year] = { tier: m.tier, at: whole(m.at, 1, 1e14) ? m.at : null };
     const level = whole(raw.level, 1, 40) && whole(raw.xp, 0, C.LEVEL - 1) ? raw.level : null;
     const matches = !Array.isArray(raw.matches) ? null : list(raw.matches).filter(m => whole(m.at, 1, 1e14) && PLAYED.includes(m.mode) && whole(m.won, 0, 60) && whole(m.lost, 0, 60))
-      .map(m => ({ at: m.at, mode: m.mode, map: text(m.map, 24), won: m.won, lost: m.lost })).sort((a, b) => b.at - a.at).slice(0, 200);
+      .map(m => ({ at: m.at, mode: m.mode, map: text(m.map, 24), won: m.won, lost: m.lost, ...(m.mode === 'premier' && rated(m.rating) ? { rating: m.rating } : {}) })).sort((a, b) => b.at - a.at).slice(0, 200);
     return {
       id: raw.id, name: text(raw.name, 32) || raw.id, avatar: picture(raw.avatar), since: whole(raw.since, 2003, 2100) ? raw.since : null,
       updated: whole(raw.updated, 1, 1e14) ? raw.updated : null, level, xp: level === null ? null : level === 40 ? 0 : raw.xp, medals, matches,
-      vac: typeof raw.vac === 'boolean' ? raw.vac : null, streak: whole(raw.streak, 1, 999) ? raw.streak : 0, closed: raw.closed === true,
+      vac: typeof raw.vac === 'boolean' ? raw.vac : null, streak: whole(raw.streak, 1, 999) ? raw.streak : 0, rating: rated(raw.rating) ? raw.rating : null, closed: raw.closed === true,
       shelf: list(raw.shelf).map(x => ({ name: text(x.name, 80), image: picture(x.image) })).filter(x => x.name && x.image).slice(0, 600)
     };
   }

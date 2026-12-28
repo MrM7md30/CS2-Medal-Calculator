@@ -277,9 +277,10 @@
 
   /* ---------- the stage ---------- */
   // `lost` is told when nothing can be drawn any more, so the page can go back to its picture.
-  function create(host, { still = false, sharp = false, lost = () => {} } = {}) {
+  // `own`: a painter from outside (medals/coin.js), used for everything this stage shows.
+  function create(host, { still = false, sharp = false, lost = () => {}, own = null } = {}) {
     // Each painter has a canvas of its own, made when the first medal needs it.
-    const kinds = { model, relief }, made = {};
+    const kinds = { model, relief, own }, made = {};
     const painter = kind => made[kind] ||= (async () => {
       const canvas = document.createElement('canvas'); canvas.hidden = true; host.append(canvas);
       try {
@@ -392,9 +393,10 @@
       // `info`: key, tier, year, color, solid (there is a model of it) and the lines on its back. `art` fetches its picture, which only the relief needs.
       async show(info, art) {
         const turn = ++asked;
-        const by = info.solid && await painter('model').catch(e => { console.info('No 3D model here:', e.message); }) || await painter('relief');
+        const by = own ? await painter('own') : info.solid && await painter('model').catch(e => { console.info('No 3D model here:', e.message); }) || await painter('relief');
         const piece = await by.strike(info, art);
         if (turn !== asked) return;
+        if (info.same && now) { (next || now).piece = piece; return draw(); }              // the same medal, a little further on
         if (!now || still || !on) { put({ by, piece }); return draw(); }
         if (piece === now.piece && !next) return;
         next = { by, piece };

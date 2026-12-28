@@ -89,6 +89,7 @@ function modeOf(m) {
   if (!s.startsWith('matchmaking')) return null;
   return /wingman/.test(s) || m.rank_type === 7 || m.rank_type === 'wingman' ? 'wingman' : /competitive/.test(s) || m.rank_type === 12 || m.rank_type === 'competitive' ? 'competitive' : 'premier';
 }
+const rated = v => Number.isInteger(v) && v >= 100 && v <= 60000;          // a CS Rating; the skill groups of the other modes end at 18
 export function matches(raw) {
   const out = [];
   for (const m of Array.isArray(raw?.recent_matches) ? raw.recent_matches : []) {
@@ -96,7 +97,7 @@ export function matches(raw) {
     if (!mode || !Number.isFinite(at) || score.length !== 2 || !score.every(Number.isInteger)) continue;
     const [low, high] = [Math.min(...score), Math.max(...score)], won = m.outcome === 'win';      // the result says whose score is whose
     if (!won && m.outcome !== 'loss' && low !== high) continue;
-    out.push({ at, mode, map: mapName(m.map_name), won: won ? high : low, lost: won ? low : high });
+    out.push({ at, mode, map: mapName(m.map_name), won: won ? high : low, lost: won ? low : high, ...(mode === 'premier' && rated(m.rank) ? { rating: m.rank } : {}) });
   }
   return out;
 }
@@ -123,11 +124,11 @@ async function player(kind, value, env, keep) {
   const who = profile(words(got));
   if (!who) return json({ error: 404 }, 404, 300);
   const [{ open, hidden }, games, streak] = await Promise.all(early || [inventory(who.id, keep), played(who.id), overload(who.id)]);
-  let history = null;
-  if (games.status === 200) try { history = matches(JSON.parse(words(games))); } catch { /* said below: the matches cannot be read now */ }
+  let history = null, rating = null;
+  if (games.status === 200) try { const told = JSON.parse(words(games)); history = matches(told); if (rated(told?.ranks?.premier)) rating = told.ranks.premier; } catch { /* said below: the matches cannot be read now */ }
   if (games.status === 404) history = [];
   const whole = (open || hidden) && history;                                     // an answer with a part missing is asked for again soon
-  return json({ ...who, updated: Date.now(), ...(open || { medals: null, shelf: [], closed: !!hidden }), matches: history, streak }, 200, whole ? FRESH : 60);
+  return json({ ...who, updated: Date.now(), ...(open || { medals: null, shelf: [], closed: !!hidden }), matches: history, rating, streak }, 200, whole ? FRESH : 60);
 }
 
 // A name as Steam allows it: 2 to 32 signs with a letter or digit among them.
