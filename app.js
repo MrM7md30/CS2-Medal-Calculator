@@ -15,10 +15,12 @@
     2027: [, '#CFD8E6', '#2FD62B', '#16CFCC', '#7A4BFF', '#E83FD8', '#F0433D']
   };
   // This week's mission, and the one after it under `next`: the engine hides a mission outside its own week, so the page
-  // changes over at the reset by itself. The copy here shows at once; mission.json, next to the page, replaces it.
+  // changes over at the reset by itself. Under `past` stand the ones before, for players who come back after a week or more.
+  // The copy here shows at once; mission.json, next to the page, replaces it.
   let MISSION = {
     week: '2026-12-23', mode: 'Competitive', map: 'Office', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400],
-    next: { week: '2026-12-30', mode: 'Deathmatch', objective: 'dmPoints', goals: [20, 30, 40], payouts: [250, 150, 150] }
+    next: { week: '2026-12-30', mode: 'Deathmatch', objective: 'dmPoints', goals: [20, 30, 40], payouts: [250, 150, 150] },
+    past: [{ week: '2026-12-16', mode: 'Competitive', map: 'Cache', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400] }]
   };
   // Where the figures come from; each page was read again on 20 December 2026.
   const SOURCES = {
@@ -31,7 +33,7 @@
   const STRAIN = 180, HEAVY = 360;
 
   // The mission only shows when its mode is one the page knows: a mistyped name in mission.json counts as no mission.
-  const missionOf = id => [MISSION, MISSION.next].map(m => C.missionForWeek(id, m)).find(m => m && MODES.some(x => x.name === m.mode)) || null;
+  const missionOf = id => [MISSION, MISSION.next, ...Array.isArray(MISSION.past) ? MISSION.past : []].map(m => C.missionForWeek(id, m)).find(m => m && MODES.some(x => x.name === m.mode)) || null;
   // What the mission asks for: its sentence, and the word that counts its goals.
   const OBJECTIVES = { roundWins: ['missionRounds', 'goalRounds'], matchWins: ['missionWins', 'matches'], dmPoints: ['missionKills', 'goalKills'] };
 
@@ -213,6 +215,9 @@
     log = got.log; let gain = 0;
     for (const { entry } of got.added) { const m = (account.matches || []).find(x => x.at === entry.m); if (m?.map) entry.map = m.map; }
     for (const { entry, counts } of got.added) if (counts) { if (p.level < 40) entry.before = { level: p.level, xp: p.xp, season: prefs.season }; addXP(entry.xp); gain += entry.xp; entry.fresh = true; }
+    // Missions of weeks nobody looked in are made up for first.
+    let quests = own?.quests || {};
+    if (!first) { const late = Player.missed({ missionOf, matches: account.matches || [], seen: own.seen, done: quests, quest: p.quest, since, from }); quests = late.done; for (const { xp } of late.paid) { addXP(xp); gain += xp; } }
     // The mission counts up by the same matches. A goal the player takes back stays taken back.
     const mission = missionOf(w.id), times = Player.goals(mission, account.matches || [], from, now()), quest = p.quest && p.quest.week === w.id ? p.quest : { week: w.id, done: 0, up: false, auto: 0 };
     if (times.length > (quest.auto || 0)) {
@@ -222,6 +227,7 @@
       }
       p.quest = { ...quest, auto: times.length };
     }
+    quests = { ...quests, [w.id]: Math.max(quest.done, quest.auto || 0, times.length) };
     const s = Player.sum(account.matches || [], from, now()), rounds = s.count ? Math.min(16, Math.max(1, Math.round(s.average * 2) / 2)) : null;
     for (const y of Seasons.years) {
       const q = plans[y], tier = account.medals ? Math.min(5, account.medals[y]?.tier || 0) : null;
@@ -232,7 +238,7 @@
     if (first) draft = oneMatch(draft.key);
     counted = false;
     if (sure) { store.set('welcome', 1); setLevel(p.level, p.xp); }                                                      // the account has answered the first questions
-    return { own: sure ? { ...(own || { at: now() }), year: prefs.season, tier: p.current, level: p.level, xp: p.level === 40 ? 0 : p.xp, seen: got.seen, ...(rounds ? { rounds } : {}) } : own && { ...own, seen: got.seen },
+    return { own: sure ? { ...(own || { at: now() }), year: prefs.season, tier: p.current, level: p.level, xp: p.level === 40 ? 0 : p.xp, seen: got.seen, quests, ...(rounds ? { rounds } : {}) } : own && { ...own, seen: got.seen },
       matches: got.added.filter(x => x.counts).length, xp: gain };
   }
 
@@ -854,9 +860,10 @@
     $('autoLog').hidden = !stats.linked();
     const mission = missionOf(w.id), done = p.quest && p.quest.week === w.id ? p.quest.done : 0;
     const missionMode = mission && MODES.find(x => x.name === mission.mode), [task, goalWord] = mission ? OBJECTIVES[mission.objective] : [];
+    const byHand = mission?.goals.length && stats.linked() && !['premier', 'competitive', 'wingman'].includes(missionMode.key);      // the account does not show these modes
     const asked = mission && t(task, { mode: modeName(missionMode) });
     paint($('quest'), '<div class="name">' + icon(missionMode ? 'm-' + missionMode.key : 'i-goal') + '<div><h2>' + T.missionWeek + '</h2><p>' + (mission ? esc(mission.map ? t('missionMap', { text: asked, map: mission.map }) : asked) : digits(t('missionNone', { x: n(C.AVERAGE) }))) + '</p></div></div>' +
-      (mission ? '<div class="steps">' + mission.goals.map((v, i) => '<button type="button" data-quest="' + i + '"><b>+' + n(mission.payouts[i]) + '</b><span>' + digits(count(goalWord, v)) + '</span></button>').join('') + '</div>' : ''));
+      (mission ? '<div class="steps">' + mission.goals.map((v, i) => '<button type="button" data-quest="' + i + '"><b>+' + n(mission.payouts[i]) + '</b><span>' + digits(count(goalWord, v)) + '</span></button>').join('') + '</div>' : '') + (byHand ? '<p class="hint">' + esc(T.missionHand) + '</p>' : ''));
     $$('[data-quest]').forEach((b, i) => b.setAttribute('aria-pressed', i < done));
 
     const list = weekLog().sort((a, b) => b.t - a.t);

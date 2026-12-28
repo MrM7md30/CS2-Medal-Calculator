@@ -163,11 +163,27 @@
     return out;
   }
 
+  // The missions of the last eight weeks that the visitor did not look in for. `done` holds how many goals of a week are counted already, by its
+  // first day; `quest` is the mission the visitor saw last. A week without an entry counts as far as the matches in `seen` go, because those were
+  // counted when they came in. A mission nobody has written down yet is counted once it is known. Goals reached before the level was given are in it.
+  function missed({ missionOf, matches, seen, done = {}, quest, since, from }) {
+    const out = {}, paid = [], known = new Set(seen);
+    for (let k = 8; k > 0; k--) {
+      const day = from - k * WEEK + DAY, w = C.matchWeek(day), start = C.matchWeek(day - WEEK).next; if (w.next <= since) continue;
+      const mission = missionOf(w.id), upTo = list => goals(mission, list, start, w.next - 1);
+      const had = Math.max(done[w.id] ?? upTo(matches.filter(m => known.has(m.at))).length, quest?.week === w.id ? Math.max(quest.done, quest.auto || 0) : 0), times = upTo(matches);
+      for (let i = had; i < times.length; i++) if (times[i] > since) paid.push({ week: w.id, at: times[i], xp: mission.payouts[i] });
+      out[w.id] = Math.max(had, times.length);
+    }
+    return { done: out, paid };
+  }
+
   // What the player wrote down: { id, level, xp, at, year, tier }. With `seen`, the matches already counted, the level is kept up to date by
-  // follow(). `rounds` is the average the plan last took from the account.
+  // follow(). `rounds` is the average the plan last took from the account, `quests` the mission goals counted in the last weeks.
   function own(raw, id) {
     const more = raw && Array.isArray(raw.seen) ? { seen: raw.seen.filter(x => whole(x, 1, 1e14)).slice(-400) } : {};
     if (raw && typeof raw.rounds === 'number' && raw.rounds >= 1 && raw.rounds <= 16) more.rounds = raw.rounds;
+    if (raw && raw.quests && typeof raw.quests === 'object') more.quests = Object.fromEntries(Object.entries(raw.quests).filter(([w, n]) => /^20\d\d-\d\d-\d\d$/.test(w) && whole(n, 0, 6)).sort().slice(-9));
     return raw && typeof raw === 'object' && raw.id === id && whole(raw.level, 1, 40) && whole(raw.xp, 0, C.LEVEL - 1) && whole(raw.at, 1, 1e14) && whole(raw.year, 2000, 2100) && whole(raw.tier, 0, 6)
       ? { id, level: raw.level, xp: raw.level === 40 ? 0 : raw.xp, at: raw.at, year: raw.year, tier: raw.tier, ...more } : null;
   }
@@ -201,6 +217,6 @@
   // Matches of an average until the weekly threshold.
   const toCap = (xp, base) => xp >= C.WEEK_CAP || !(base > 0) ? 0 : Math.ceil((C.toBase(C.WEEK_CAP) - C.toBase(xp)) / base - 1e-9);
 
-  const api = { who, name, found, clean, kinds, tally, art, versus, sum, gained, follow, goals, own, place, tier, toCap, cleanTrail, mark, weeks };
+  const api = { who, name, found, clean, kinds, tally, art, versus, sum, gained, follow, goals, missed, own, place, tier, toCap, cleanTrail, mark, weeks };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MedalPlayer = api;
 })(globalThis);

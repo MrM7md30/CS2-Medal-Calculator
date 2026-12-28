@@ -218,9 +218,13 @@ test('the pages, their scripts and the changelog carry one version', () => {
 test('mission.json holds missions the page accepts for their own weeks', () => {
   const data = JSON.parse(read('mission.json'));
   if (!Object.keys(data).length) return;             // {} hides the mission
-  const { next } = data;
+  const { next, past = [] } = data;
+  // The weeks before stay under `past`, newest first and without a gap, eight at most: players who were away get their missions from there.
+  const first = Date.parse('2026-12-16'), back = Math.min(8, (Date.parse(data.week) - first) / (7 * 864e5));
+  assert.deepEqual(past.map(m => m.week), Array.from({ length: back }, (_, i) => new Date(Date.parse(data.week) - (i + 1) * 7 * 864e5).toISOString().slice(0, 10)), 'move the mission of the week before to the top of `past`');
+  const copy = read('app.js').match(/let MISSION = (\{[\s\S]*?\n  \});/)[1]; assert.deepEqual(new Function('return ' + copy)(), data, 'the copy in app.js is the same');
   if (next) assert.equal(Date.parse(next.week) - Date.parse(data.week), 7 * 864e5, 'next is the week after');
-  for (const m of next ? [data, next] : [data]) {
+  for (const m of next ? [data, next, ...past] : [data, ...past]) {
     const mission = missionForWeek(m.week, m);
     assert.ok(mission, 'mission.json is not accepted: ' + m.week);
     assert.equal(mission.goals.length, mission.payouts.length);

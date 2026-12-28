@@ -145,6 +145,21 @@ test('the mission of the week is read from the matches on its map and in its mod
   assert.deepEqual(P.goals({ ...mission, objective: 'dmPoints' }, m, W0, now), []); assert.deepEqual(P.goals(null, m, W0, now), []);
 });
 
+test('missions of weeks nobody looked in are made up for once', () => {
+  const from = C.matchWeek(W0 + DAY).next - 7 * DAY, H = 36e5, id = k => C.matchWeek(from - k * 7 * DAY + DAY).id, mission = { mode: 'Competitive', map: 'Cache', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400] };
+  const on = (k, h, won, map = 'Cache') => ({ at: from - k * 7 * DAY + h * H, mode: 'competitive', map, won, lost: 7 }), known = { [id(1)]: mission, [id(2)]: mission }, missionOf = w => known[w] || null, xp = r => r.paid.map(x => x.xp);
+  const matches = [on(2, 5, 13), on(1, 5, 6), on(1, 30, 13), on(1, 40, 13, 'Nuke'), on(0, 5, 13)], ask = more => P.missed({ missionOf, matches, seen: [], since: from - 20 * DAY, from, ...more });
+  const all = ask(); assert.deepEqual(xp(all), [300, 350, 300, 350, 400]); assert.deepEqual([all.done[id(2)], all.done[id(1)], all.done[id(0)]], [2, 3, undefined]);
+  assert.deepEqual(xp(ask({ done: all.done, seen: matches.map(m => m.at) })), [], 'only once');
+  assert.deepEqual(xp(ask({ seen: [matches[0].at, matches[1].at] })), [350, 400], 'what was seen before was counted then');
+  assert.deepEqual(xp(ask({ quest: { week: id(1), done: 3, auto: 1 } })), [300, 350], 'goals pressed by hand are not paid again');
+  assert.deepEqual(xp(ask({ since: matches[1].at })), [350, 400], 'a level typed in has the goals before it in it');
+  // A mission that was not written down yet is paid later, and a mode the account does not show never is.
+  const late = ask({ missionOf: () => null }); assert.deepEqual(xp(late), []); assert.equal(xp(ask({ done: late.done, seen: matches.map(m => m.at) })).length, 5);
+  known[id(1)] = { ...mission, mode: 'Deathmatch', map: '', objective: 'dmPoints' }; assert.deepEqual(xp(ask()), [300, 350]);
+  const told = { id: ID, level: 9, xp: 1, at: W0, year: 2027, tier: 0, seen: [] }; assert.deepEqual(P.own({ ...told, quests: { '2026-12-16': 2, x: 1, '2026-12-23': 7, '2026-12-30': '1' } }, ID).quests, { '2026-12-16': 2 });
+});
+
 test('a level that is kept up to date does not count its matches again', () => {
   const now = W0 + 6 * DAY, told = { id: ID, level: 9, xp: 4000, at: W0, year: 2027, tier: 0, seen: [W0 + DAY], rounds: 9.5 };
   assert.deepEqual(P.own(told, ID), told); assert.deepEqual(P.own({ ...told, seen: 'x', rounds: 99 }, ID), { id: ID, level: 9, xp: 4000, at: W0, year: 2027, tier: 0 });

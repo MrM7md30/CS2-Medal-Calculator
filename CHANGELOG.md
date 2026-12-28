@@ -1,5 +1,10 @@
 # LVL CS2 release notes
 
+## 3.22.0 · 2026-12-29
+
+- **Weekly missions count for weeks you were away.** With your account linked, the goals your Premier, Competitive and Wingman matches reached are added when you come back, for up to eight weeks.
+- A mission in a mode your account does not show, such as Deathmatch, now says so: press each goal once you reach it.
+
 ## 3.21.0 · 2026-12-28
 
 - The Premier medal mirrors less light: softer steel and calmer glass, so that its colour and its shape are easier to see.
