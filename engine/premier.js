@@ -1,6 +1,6 @@
 /* The Premier season that runs now, its medal, and how far the player is: a colour for the highest CS Rating of the season and a bar for
-   every 25 wins, five at most (Valve, and the game's own pictures of the medal). When Valve starts a new season, SEASON changes, and the
-   shape and pictures in assets/premier with it. Nothing here touches the XP model. */
+   every 25 wins, five at most (Valve, and the game's own pictures of the medal). When Valve starts a new season, SEASON changes, and
+   with it the outlines in medals/coin.js and the pictures in assets/premier. Nothing here touches the XP model. */
 (function (root) {
   'use strict';
   const DAY = 864e5;

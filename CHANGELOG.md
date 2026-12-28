@@ -1,5 +1,12 @@
 # LVL CS2 release notes
 
+## 3.20.0 · 2026-12-28
+
+- **The Premier Season 5 medal is made like the 2027 one:** a polished steel plate with a brushed dial, bars filled with coloured glass, and the number and the word as thick slabs whose edges mirror the colour below them. The outlines are still those of the game's own medal.
+- **Its back is engraved** with the season, its first and last day, your bars and your name, in the language of the page. The button beside the medal turns it over, or turn it by hand: it rests on either side.
+- It moves like something heavier: it follows the hand a little late, sways less, and a hard throw turns it round once.
+- The medal is larger in its panel, and on phones as wide as the page. It is lighter to load as well, about 100 KB less.
+
 ## 3.19.1 · 2026-12-28
 
 - The Premier season medal is back to its earlier look and motion, as in 3.18.0. The bars are still drawn with every 25th win.
