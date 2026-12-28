@@ -1,5 +1,10 @@
 # LVL CS2 release notes
 
+## 3.15.2 · 2026-12-28
+
+- **The right week for a match logged late:** a match played before the weekly reset and written down by hand after it counted for the new week. The tracker now finds it among the matches of your account and puts it back where it was played. Your level stays as it is.
+- **No match twice:** when you log a match that already came in from your account, the tracker asks first.
+
 ## 3.15.1 · 2026-12-28
 
 - **A calmer page under the hand:** pictures and buttons can no longer be dragged off the page, and the words of the first page are not marked while you turn the medal.

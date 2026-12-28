@@ -122,6 +122,21 @@ test('matches of the account join the week that is logged by hand, each once', (
   assert.equal(late.log.find(e => e.m === b.at).rate, 2, 'other modes logged by hand are in the week too');
 });
 
+test('a match written down after the reset stays in the week it was played in', () => {
+  const now = W0 + 6 * DAY, H = 36e5, a = game(W0 - 2 * H, 13), b = game(W0 + 3 * DAY, 13), c = game(W0 + 3 * DAY + H, 6), seen = [a.at, b.at, c.at];
+  const hand = (t, value = 13, key = a.mode) => ({ t, key, value, xp: 1560, rate: 4 }), auto = m => ({ ...hand(m.at, m.won), m: m.at });
+  const run = (log, more) => P.follow({ log, matches: list(a, b, c), since: W0 + 4 * DAY, seen, from: W0, now, ...more }), week = r => r.log.filter(e => e.t >= W0).length;
+  const moved = run([hand(W0 + 14 * H), auto(b), auto(c)]);
+  assert.equal(week(moved), 2, 'played before the reset, logged after it'); assert.deepEqual(moved.log[0], { ...hand(a.at), m: a.at }); assert.equal(moved.added.length, 0);
+  assert.deepEqual(run(moved.log).log, moved.log, 'and stays there');
+  assert.equal(week(run([hand(W0 + 14 * H, 12), auto(b), auto(c)])), 3, 'another result is another match');
+  assert.equal(week(run([hand(W0 + 14 * H, 13, 'rush'), auto(b), auto(c)])), 3, 'another mode too');
+  assert.equal(week(run([hand(W0 + 14 * H)], { matches: list(a), seen: [a.at] })), 1, 'the account may not have the new match yet');
+  assert.equal(week(run([{ ...hand(W0 - H), m: a.at }, hand(W0 + 14 * H), auto(b), auto(c)])), 3, 'a match already in the log is not taken twice');
+  const late = run([hand(b.at + 20 * H)], { matches: list(a, b, c, game(b.at + 21 * H, 4)), seen: [a.at], since: Infinity });
+  assert.equal(late.log.filter(e => e.value === 13).length, 1, 'logged the day after: still one match');
+});
+
 test('the mission of the week is read from the matches on its map and in its mode', () => {
   const mission = { mode: 'Competitive', map: 'Dust 2', objective: 'roundWins', goals: [5, 11, 18], payouts: [1, 2, 3] }, now = W0 + 6 * DAY, on = (h, won, map = 'Dust II', mode = 'competitive') => ({ at: W0 + h * 36e5, mode, map, won, lost: 7 });
   const m = [on(1, 6), on(2, 13, 'Office'), on(3, 13, 'Dust II', 'premier'), on(4, 13), on(-1, 13)];

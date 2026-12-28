@@ -121,8 +121,20 @@
   // The matches of the visitor's own account, put into the week they log by hand. `log` holds { t, key, value, xp, rate } and, for a match
   // of the account, its time as `m`. A match logged by hand is known again by its mode, its rounds and its time, and is not counted twice.
   // Only what was played after `since` still raises the level: what the player wrote down then had the rest in it. `seen` keeps out what was removed.
+  // A match often gets written down hours later, and by then the week may have turned. Once the account shows a later match, its list is complete up to
+  // there: an entry of this week with no match of its own is the nearest one before it with the same mode and rounds, and goes to when that was played.
+  function settle(log, matches, from) {
+    const taken = new Set(log.map(e => e.m).filter(Boolean)), last = Math.max(0, ...matches.map(m => m.at)), times = new Set(log.map(e => e.t));
+    return log.map(e => {
+      if (e.m || e.t < from || e.t >= last || e.value === null) return e;
+      const m = matches.filter(m => m.mode === e.key && m.won === e.value && !taken.has(m.at) && m.at < e.t + 6e5 && m.at > e.t - 48 * 36e5).sort((a, b) => b.at - a.at)[0]; if (!m) return e;
+      taken.add(m.at); if (m.at >= from) return { ...e, m: m.at };
+      let t = m.at; while (times.has(t)) t++; times.add(t);
+      return { ...e, t, m: m.at };
+    });
+  }
   function follow({ log, matches, since, seen, from, now }) {
-    const out = log.filter(e => !e.demo), done = new Set([...seen, ...out.map(e => e.m).filter(Boolean)]), added = [];
+    const out = settle(log.filter(e => !e.demo), matches, from), done = new Set([...seen, ...out.map(e => e.m).filter(Boolean)]), added = [];
     const start = t => from + Math.floor((t - from) / WEEK) * WEEK;
     for (const m of [...matches].sort((a, b) => a.at - b.at)) {
       if (done.has(m.at) || m.at > now) continue;

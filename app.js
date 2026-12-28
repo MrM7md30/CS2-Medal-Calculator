@@ -1151,7 +1151,9 @@
     render();
     return () => { log = [...log, entry].sort((a, b) => a.t - b.t); if (plan) Object.assign(plan, was); counted = true; render(); };
   }
-  $('logBtn').onclick = () => { const xp = draft.xp ?? estimate(), value = draft.xp === null ? draft.value : null; draft.xp = null; logMatch(draft.key, value, xp); };
+  $('logBtn').onclick = () => { const xp = draft.xp ?? estimate(), value = draft.xp === null ? draft.value : null; draft.xp = null;
+    const { key } = draft, there = stats.linked() && value !== null && weekLog().some(e => e.m && e.key === key && e.value === value && now() - e.m < 12 * 36e5);
+    if (there) { render(); toast(T.twice, T.logAnyway, () => logMatch(key, value, xp)); } else logMatch(key, value, xp); };
   $('trailBar').oninput = e => { looking = +e.target.value === +e.target.max ? null : +e.target.value; renderTrail(); };
   $('undoLog').onclick = () => { const last = weekLog().sort((a, b) => b.t - a.t)[0]; if (last) toast(T.dropped, T.undo, remove(last)); };
   for (const b of $$('[data-clear]')) b.onclick = () => { log = log.filter(e => !e.demo); render(); $('logBtn').focus(); };
