@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.19.1 · 2026-12-28
+
+- The Premier season medal is back to its earlier look and motion, as in 3.18.0. The bars are still drawn with every 25th win.
+
 ## 3.19.0 · 2026-12-28
 
 - **The Premier medal is a solid piece of metal now:** a framed plate with a deep floor, five bars cut like stones, and the number and the word as thick slabs with polished edges that throw real shadows. Its outlines are still those of the game's own medal.

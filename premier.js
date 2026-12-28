@@ -21,7 +21,7 @@ globalThis.LvlPremier = {
       try {
         await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/medals/coin.js' + new URL(document.querySelector('script[src*="app.js"]').src).search; s.onload = ok; s.onerror = () => no(new Error('its script did not arrive')); document.head.append(s); });
         chime = globalThis.LvlCoin.chime();
-        stage = globalThis.LvlStage.create(host, { own: globalThis.LvlCoin.painter({ still: calm.matches, seen: () => seen, line: () => { if (loud) chime.line(); }, struck: i => { if (loud) chime.struck(i); } }), still: calm.matches, sharp: true, heavy: true, lost: () => { stage?.run?.(false); stage = false; box.classList.remove('live'); host.replaceChildren(); } });
+        stage = globalThis.LvlStage.create(host, { own: globalThis.LvlCoin.painter(kind => '/assets/' + folder + '.' + kind, { still: calm.matches, seen: () => seen, line: () => { if (loud) chime.line(); }, struck: i => { if (loud) chime.struck(i); } }), still: calm.matches, sharp: true, lost: () => { stage?.run?.(false); stage = false; box.classList.remove('live'); host.replaceChildren(); } });
         stage.run(near); draw(state());
       } catch (e) { stage = false; console.info('The Premier medal stays a picture:', e.message); }
     }
@@ -30,7 +30,7 @@ globalThis.LvlPremier = {
       const T = ui.T(), s = state(), color = T.prColors[s.tier ?? 0], picture = folder + '-' + (s.bars ? (s.tier ?? 0) + 1 + '' + s.bars : 0) + '.webp', name = ui.t('prTitle', { n: S.number });
       box.style.setProperty('--coin', E.COLORS[s.tier ?? 0]);
       $('coinTitle').textContent = name;
-      if (key !== picture) { key = picture; img.src = ui.asset('assets/' + picture); }
+      if (key !== picture) { key = picture; const src = ui.asset('assets/' + picture); img.src = src[0] === '/' ? src + '?r=2' : src; }      // r: raise it when the pictures change, browsers keep them for hours
       img.alt = ui.t('prAlt', { n: S.number, b: s.bars }) + (s.tier === null ? '' : ' ' + color);
       host.setAttribute('aria-label', img.alt);
       if (voice.getAttribute('aria-pressed') !== '' + sound()) { voice.setAttribute('aria-pressed', sound()); voice.querySelector('use').setAttribute('href', sound() ? '#i-sound' : '#i-mute'); }
