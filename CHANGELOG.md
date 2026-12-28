@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.16.0 · 2026-12-28
+
+- **What is missing, and how to bring it in:** when your Steam inventory is private or Leetify has no matches of yours, My Stats shows one clear step in that place, with a button to the right page. The step goes once the medals or matches are there.
+
 ## 3.15.2 · 2026-12-28
 
 - **The right week for a match logged late:** a match played before the weekly reset and written down by hand after it counted for the new week. The tracker now finds it among the matches of your account and puts it back where it was played. Your level stays as it is.
