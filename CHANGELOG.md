@@ -1,5 +1,11 @@
 # LVL CS2 release notes
 
+## 3.21.0 · 2026-12-28
+
+- The Premier medal mirrors less light: softer steel and calmer glass, so that its colour and its shape are easier to see.
+- **A bar stays empty until its 25 wins are there**, and is drawn then. The wins left still stand beside the medal.
+- A completed bar has a quiet sound from the game: its ticker while the line is drawn and the ring of an XP milestone at its end, one step higher for every bar. The button beside the medal turns it off.
+
 ## 3.20.0 · 2026-12-28
 
 - **The Premier Season 5 medal is made like the 2027 one:** a polished steel plate with a brushed dial, bars filled with coloured glass, and the number and the word as thick slabs whose edges mirror the colour below them. The outlines are still those of the game's own medal.

@@ -6,8 +6,8 @@ const file = name => path.join(__dirname, '../assets/premier/season-' + P.SEASON
 const match = (d, won, more) => ({ at: day(d), mode: 'premier', map: 'Nuke', won: won ? 13 : 5, lost: won ? 5 : 13, ...more });
 
 test('a bar stands for 25 wins, and there are five', () => {
-  const at = wins => { const s = P.standing({ season: 5, rating: null, wins, at: 1 }, '2026-12-28'); return [s.bars, s.left, +s.part.toFixed(2)]; };
-  assert.deepEqual([0, 24, 25, 38, 124, 125, 300].map(at), [[0, 25, 0], [0, 1, .96], [1, 25, 0], [1, 12, .52], [4, 1, .96], [5, 0, 0], [5, 0, 0]]);
+  const at = wins => { const s = P.standing({ season: 5, rating: null, wins, at: 1 }, '2026-12-28'); return [s.bars, s.left]; };
+  assert.deepEqual([0, 24, 25, 38, 124, 125, 300].map(at), [[0, 25], [0, 1], [1, 25], [1, 12], [4, 1], [5, 0], [5, 0]]);
 });
 test('the colour follows the rating in steps of 5,000', () => {
   const at = rating => { const s = P.standing({ season: 5, rating, wins: 0, at: 0 }, '2026-12-28'); return [s.tier, s.more]; };
@@ -58,14 +58,17 @@ test('what stands on the back is there in all eight languages', () => {
   require('../i18n'); const all = Object.entries(globalThis.LVL_I18N); assert.equal(all.length, 8);
   for (const [lang, T] of all) { assert.ok(T.prSeason.includes('{n}') && T.prFrom.includes('{d}') && T.prTo.includes('{d}') && T.prFlip, lang); assert.ok([T.prSeason, T.prFrom, T.prTo].every(x => x.length < 20), lang + ' fits on the plate'); }
 });
+test('every bar has its sound of the game, and the files are light', () => {
+  for (const name of ['line', ...Array.from({ length: P.BARS }, (_, i) => 'bar-' + (i + 1))]) { const size = fs.statSync(path.join(__dirname, '../assets/sounds/' + name + '.mp3')).size; assert.ok(size > 3000 && size < 30000, name + ' ' + size); }
+});
 test('a completed bar is drawn once, and the bars follow each other', () => {
   require('../medals/coin'); const { pen } = globalThis.LvlCoin, seen = [], tell = { line: i => seen.push('line ' + i), struck: i => seen.push('struck ' + i) }, run = (p, s, n) => { for (let i = 0; i < n; i++) p.move(s, .05); };
-  const p = pen(tell); run(p, { bars: 1, part: .96 }, 60); assert.deepEqual(seen.splice(0), ['line 0', 'struck 0']); assert.deepEqual([p.done, p.part.map(x => +x.toFixed(2))], [[1, 0, 0, 0, 0], [1, .96, 0, 0, 0]]); assert.equal(p.moving(), false);
-  // The 50th win: the second bar grows from its lower end, and it is drawn over what was there.
-  p.move({ bars: 2, part: 0 }, .05); assert.ok(p.done[1] > 0 && p.done[1] < .1 && p.part[1] > .9 && p.moving()); run(p, { bars: 2, part: 0 }, 60); assert.deepEqual(seen.splice(0), ['line 1', 'struck 1']);
+  const p = pen(tell); run(p, { bars: 0 }, 60); assert.deepEqual([p.done, seen, p.moving()], [[0, 0, 0, 0, 0], [], false]); run(p, { bars: 1 }, 60); assert.deepEqual(seen.splice(0), ['line 0', 'struck 0']); assert.deepEqual(p.done, [1, 0, 0, 0, 0]); assert.equal(p.moving(), false);
+  // The 50th win: the second bar grows from its lower end, and nothing of it was there before.
+  p.move({ bars: 2 }, .05); assert.ok(p.done[1] > 0 && p.done[1] < .1 && p.moving()); run(p, { bars: 2 }, 60); assert.deepEqual(seen.splice(0), ['line 1', 'struck 1']);
   // Three at once go one after the other, and taking wins away makes no sound.
-  run(p, { bars: 5, part: 0 }, 90); assert.deepEqual(seen.splice(0), ['line 2', 'line 3', 'struck 2', 'line 4', 'struck 3', 'struck 4']); run(p, { bars: 0, part: .2 }, 90); assert.deepEqual([seen, p.done, p.moving()], [[], [0, 0, 0, 0, 0], false]);
+  run(p, { bars: 5 }, 90); assert.deepEqual(seen.splice(0), ['line 2', 'line 3', 'struck 2', 'line 4', 'struck 3', 'struck 4']); run(p, { bars: 0 }, 90); assert.deepEqual([seen, p.done, p.moving()], [[], [0, 0, 0, 0, 0], false]);
   // Without motion everything stands there at once. Nothing is drawn before the medal is in view.
-  const q = pen({ ...tell, still: true }); q.move({ bars: 3, part: .5 }, 0); assert.deepEqual([q.done, seen], [[1, 1, 1, 0, 0], []]); q.move({ bars: 4, part: 0 }, 0); assert.deepEqual(seen.splice(0), ['struck 3']);
-  let view = false; const r = pen({ ...tell, seen: () => view }); run(r, { bars: 1, part: 0 }, 60); assert.deepEqual([r.done[0], seen], [0, []]); view = true; run(r, { bars: 1, part: 0 }, 60); assert.equal(r.done[0], 1);
+  const q = pen({ ...tell, still: true }); q.move({ bars: 3 }, 0); assert.deepEqual([q.done, seen], [[1, 1, 1, 0, 0], []]); q.move({ bars: 4 }, 0); assert.deepEqual(seen.splice(0), ['struck 3']);
+  let view = false; const r = pen({ ...tell, seen: () => view }); run(r, { bars: 1 }, 60); assert.deepEqual([r.done[0], seen], [0, []]); view = true; run(r, { bars: 1 }, 60); assert.equal(r.done[0], 1);
 });
