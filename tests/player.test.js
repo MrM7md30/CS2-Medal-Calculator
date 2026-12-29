@@ -58,6 +58,18 @@ test('the level is counted on from what the player wrote down, never guessed', (
   assert.equal(P.place(p, { ...told, at: issued + 1, level: 40, xp: 0 }, W0, now), null);
   assert.deepEqual(P.place(p, { ...told, level: 39, xp: 4999 }, W0, now), { level: 40, xp: 0, by: 'told', since: told.at });
   assert.equal(P.place({ ...p, level: 5, xp: 6 }, told, W0, now).by, 'server');
+  // A medal taken after the level was written down starts it again, once.
+  const calm = { ...p, matches: null }, high = { ...told, level: 39, xp: 4600, at: issued - DAY, seen: [] }, fresh = { level: 1, xp: 0, medal: issued };
+  assert.deepEqual(P.restart(calm, high, W0, now), fresh); assert.deepEqual(P.restart(calm, { ...high, medal: 0 }, W0, now), fresh);
+  assert.equal(P.restart(p, high, W0, now).level * 5000 + P.restart(p, high, W0, now).xp, 5000 + Math.round(P.gained(p.matches, issued + DAY - 1, W0, now)), 'with the matches of the days after it');
+  assert.equal(P.restart(calm, { ...high, medal: issued }, W0, now), null, 'once for each medal');
+  assert.equal(P.restart(calm, { ...high, at: issued + DAY }, W0, now), null, 'written down after the medal');
+  assert.deepEqual(P.restart(calm, { ...high, at: issued + 1, medal: 0 }, W0, now), fresh, 'the same day, before the medal');
+  assert.equal(P.restart(calm, { ...high, at: issued + 1, medal: 0, level: 2 }, W0, now), null, 'the same day, after it');
+  assert.equal(P.restart(calm, { ...high, at: issued + 1 }, W0, now), null, 'kept by an earlier version: nobody knows which');
+  assert.equal(P.restart({ ...calm, medals: null }, high, W0, now), null); assert.equal(P.restart(calm, null, W0, now), null);
+  const kept = P.own({ ...high, ...fresh, at: issued + 1, id: ID }, ID); assert.equal(kept.medal, issued); assert.equal(P.own({ ...high, medal: 'x' }, ID).medal, undefined);
+  assert.equal(P.place(calm, { ...kept, level: 40, xp: 0 }, W0, now).level, 40, 'a level that grew to 40 after the medal is known');
 });
 
 test('what the player wrote down belongs to one account and one season', () => {

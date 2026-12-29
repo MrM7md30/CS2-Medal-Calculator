@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.23.1 · 2026-12-30
+
+- **A new service medal starts the level again at 1 in every section.** With your account linked, the calculator and the weekly tracker kept the level from before the medal and asked for far too little playtime. A line now says that the level has started again, and to write it down if you have played since.
+
 ## 3.23.0 · 2026-12-29
 
 - **My Stats and the weekly tracker say how old the newest match is that has come in**, for example “Last match received: Office, 2 days ago”, so that a match still on its way is not taken for a lost one.
