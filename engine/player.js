@@ -179,10 +179,12 @@
   }
 
   // What the player wrote down: { id, level, xp, at, year, tier }. With `seen`, the matches already counted, the level is kept up to date by
-  // follow(). `rounds` is the average the plan last took from the account, `quests` the mission goals counted in the last weeks.
+  // follow(). `rounds` is the average the plan last took from the account, `quests` the mission goals counted in the last weeks, `medal` the day
+  // of the newest service medal the level already stands after.
   function own(raw, id) {
     const more = raw && Array.isArray(raw.seen) ? { seen: raw.seen.filter(x => whole(x, 1, 1e14)).slice(-400) } : {};
     if (raw && typeof raw.rounds === 'number' && raw.rounds >= 1 && raw.rounds <= 16) more.rounds = raw.rounds;
+    if (raw && whole(raw.medal, 0, 1e14)) more.medal = raw.medal;
     if (raw && raw.quests && typeof raw.quests === 'object') more.quests = Object.fromEntries(Object.entries(raw.quests).filter(([w, n]) => /^20\d\d-\d\d-\d\d$/.test(w) && whole(n, 0, 6)).sort().slice(-9));
     return raw && typeof raw === 'object' && raw.id === id && whole(raw.level, 1, 40) && whole(raw.xp, 0, C.LEVEL - 1) && whole(raw.at, 1, 1e14) && whole(raw.year, 2000, 2100) && whole(raw.tier, 0, 6)
       ? { id, level: raw.level, xp: raw.level === 40 ? 0 : raw.xp, at: raw.at, year: raw.year, tier: raw.tier, ...more } : null;
@@ -190,12 +192,22 @@
   // Level and XP now: from the server if it knows them, else what the player wrote down and the matches after it. Null: the player has
   // to say it once. Matches alone are never enough: missions and the other modes are not among them, and a player who was asked had
   // twice the XP they gave. What was written before a newer service medal is over, because taking one starts again at level 1.
+  const newest = player => Math.max(0, ...Object.values(player.medals || {}).map(m => m.at || 0));               // Steam gives the day only
   function place(player, told, from, now) {
     if (player.level) return { level: player.level, xp: player.xp, by: 'server', since: null };
-    const issued = Math.max(0, ...Object.values(player.medals || {}).map(m => m.at || 0));                      // Steam gives the day only
-    if (!told || issued && told.at < issued + DAY && !(told.at >= issued && told.level < 40)) return null;
+    const issued = newest(player);
+    if (!told || issued && told.medal !== issued && told.at < issued + DAY && !(told.at >= issued && told.level < 40)) return null;
     const all = Math.min(C.MEDAL, Math.round((told.level - 1) * C.LEVEL + told.xp + (player.matches && !told.seen ? gained(player.matches, told.at, from, now) : 0)));
     return { level: Math.floor(all / C.LEVEL) + 1, xp: all % C.LEVEL, by: 'told', since: told.at };
+  }
+  // A service medal taken after the level was written down: the game starts again at level 1, so the level does too, with the matches of the
+  // days after it. Null when there is none, or when the player has written the level down since. On the day of the medal itself the level
+  // tells: nobody climbs twenty levels in what is left of it.
+  function restart(player, told, from, now) {
+    const issued = newest(player);
+    if (player.level || !issued || !told?.seen || told.medal >= issued || told.at >= issued + DAY || told.at >= issued && !(told.medal !== undefined && told.level >= 20)) return null;
+    const all = Math.min(C.MEDAL, Math.round(gained(player.matches || [], issued + DAY - 1, from, now)));
+    return { level: Math.floor(all / C.LEVEL) + 1, xp: all % C.LEVEL, medal: issued };
   }
   // Where the player stood at the end of each week: { w: its first day, tier, level, xp }, oldest first. The week that runs is written again
   // with every change, so it ends as it was seen last. Nothing is made up: a week nobody looked in stands as the one before it.
@@ -217,6 +229,6 @@
   // Matches of an average until the weekly threshold.
   const toCap = (xp, base) => xp >= C.WEEK_CAP || !(base > 0) ? 0 : Math.ceil((C.toBase(C.WEEK_CAP) - C.toBase(xp)) / base - 1e-9);
 
-  const api = { who, name, found, clean, kinds, tally, art, versus, sum, gained, follow, goals, missed, own, place, tier, toCap, cleanTrail, mark, weeks };
+  const api = { who, name, found, clean, kinds, tally, art, versus, sum, gained, follow, goals, missed, own, place, newest, restart, tier, toCap, cleanTrail, mark, weeks };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MedalPlayer = api;
 })(globalThis);

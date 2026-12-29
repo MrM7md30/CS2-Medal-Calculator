@@ -54,7 +54,8 @@ globalThis.LvlStats = {
     function take(p) {
       home = { p, at: Date.now() };
       const got = ui.follow(p, own); setOwn(got.own && { ...got.own, id: me.id });
-      if (got.xp > 0 && got.matches) ui.toast(ui.t('stNew', { m: ui.count('matches', got.matches), x: n(got.xp) }), undefined, undefined, 6000);
+      if (got.again) ui.toast(ui.T().stAgain, undefined, undefined, 10000);
+      else if (got.xp > 0 && got.matches) ui.toast(ui.t('stNew', { m: ui.count('matches', got.matches), x: n(got.xp) }), undefined, undefined, 6000);
     }
     function setOwn(next) { if (next || own) { own = next; store.set('standing', own); } }
     // A level typed in anywhere is the level from now on. XP added to it keeps the moment it was typed.

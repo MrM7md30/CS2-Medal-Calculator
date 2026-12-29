@@ -203,6 +203,9 @@
     if (visiting()) return { own, matches: 0, xp: 0 };
     const p = P(), w = week(), from = w.next - 7 * DAY, all = q => (q.level - 1) * C.LEVEL + (q.level === 40 ? 0 : q.xp), first = !own?.seen;
     const typed = (known || store.get('welcome') === 1) && (p.level !== DEFAULTS[prefs.season].level || p.xp !== DEFAULTS[prefs.season].xp);           // the example is nobody's level
+    // A new service medal starts again at level 1, here as in the game.
+    const again = first ? null : Player.restart(account, own, from, now());
+    if (again) { setLevel(again.level, again.xp); own = { ...own, ...again, at: now() }; }
     const at = Player.place(account, own, from, now()); let since = at ? own.at : Infinity, missionSince = since;
     if (first) {
       since = Infinity;                                                          // what is known at the start has these matches in it
@@ -238,8 +241,8 @@
     if (first) draft = oneMatch(draft.key);
     counted = false;
     if (sure) { store.set('welcome', 1); setLevel(p.level, p.xp); }                                                      // the account has answered the first questions
-    return { own: sure ? { ...(own || { at: now() }), year: prefs.season, tier: p.current, level: p.level, xp: p.level === 40 ? 0 : p.xp, seen: got.seen, quests, ...(rounds ? { rounds } : {}) } : own && { ...own, seen: got.seen },
-      matches: got.added.filter(x => x.counts).length, xp: gain };
+    return { own: sure ? { ...(own || { at: now() }), year: prefs.season, tier: p.current, level: p.level, xp: p.level === 40 ? 0 : p.xp, seen: got.seen, quests, ...(account.medals ? { medal: Math.max(own?.medal || 0, Player.newest(account)) } : {}), ...(rounds ? { rounds } : {}) } : own && { ...own, seen: got.seen },
+      matches: got.added.filter(x => x.counts).length, xp: gain, again: !!again };
   }
 
   /* ---------- season window ---------- */
