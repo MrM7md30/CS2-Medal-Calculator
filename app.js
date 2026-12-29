@@ -857,7 +857,8 @@
     $('care').hidden = !leveled();
     renderTrail();
 
-    $('autoLog').hidden = !stats.linked();
+    $('autoLog').hidden = !stats.linked(); const last = stats.linked() && stats.newest();
+    $('autoLast').hidden = !last; if (last) paint($('autoLast'), digits(esc(last)) + ' ' + esc(T.stLate));
     const mission = missionOf(w.id), done = p.quest && p.quest.week === w.id ? p.quest.done : 0;
     const missionMode = mission && MODES.find(x => x.name === mission.mode), [task, goalWord] = mission ? OBJECTIVES[mission.objective] : [];
     const byHand = mission?.goals.length && stats.linked() && !['premier', 'competitive', 'wingman'].includes(missionMode.key);      // the account does not show these modes

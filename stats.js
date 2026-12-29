@@ -107,10 +107,13 @@ globalThis.LvlStats = {
     };
     const row = (name, value) => '<div><dt>' + esc(name) + '</dt><dd>' + value + '</dd></div>';
     const button = (id, sign, text, more = '') => '<button type="button" class="btn' + more + '" data-stats="' + id + '">' + (sign ? icon(sign) : '') + '<span>' + esc(text) + '</span></button>';
-    function ago(at) {
-      const min = Math.min(0, Math.round((at - Date.now()) / 6e4)), f = new Intl.RelativeTimeFormat(ui.T().locale, { numeric: 'auto' });
+    function ago(at, numeric = 'auto') {
+      const min = Math.min(0, Math.round((at - Date.now()) / 6e4)), f = new Intl.RelativeTimeFormat(ui.T().locale, { numeric });
       return min > -60 ? f.format(min, 'minute') : min > -1440 ? f.format(Math.round(min / 60), 'hour') : f.format(Math.round(min / 1440), 'day');
     }
+
+    // How old the newest match is that has come in, so that nobody takes a match that is on its way for a lost one.
+    const newest = p => { const m = p?.matches?.[0]; return m ? t('stLast', { m: m.map || ui.modeName(m.mode), t: ago(m.at, 'always') }) : ''; };
 
     // What is missing from the visitor's own profile, where it is missing, with the one thing that brings it in. It goes when the answer has it.
     const todo = (head, says, href, sign, go, T) => '<div class="todo"><h3>' + esc(head) + '</h3><p>' + esc(says) + '</p><a class="btn" href="' + href + '" target="_blank" rel="noopener noreferrer">' + (sign ? icon(sign) : '') + '<span>' + esc(go) + '</span></a><p>' + esc(T.stSoon) + '</p></div>';
@@ -224,8 +227,8 @@ globalThis.LvlStats = {
         '<div class="scores"><p><span>' + esc(T.stAvg) + '</span><b dir="ltr">' + two(s.average) + '</b></p><p><span>' + esc(T.stWin) + '</span><b dir="ltr">' + Math.round(s.share * 100) + '%</b></p></div>' +
         '<div class="form" dir="ltr" aria-hidden="true">' + last.map(m => '<i' + (m.won > m.lost ? ' class="w"' : '') + ' style="--v:' + (m.won / top).toFixed(3) + '"><b>' + m.won + '</b></i>').join('') + '</div>' +
         '<p class="bar-keys" aria-hidden="true"><span class="w">' + esc(T.stWon) + '</span><span>' + esc(T.stLost) + '</span></p>' +
-        '<ol class="games">' + player.matches.slice(0, 6).map(m => { const g = gains.get(m.at); return '<li' + (m.won > m.lost ? ' class="w"' : '') + '>' + icon('m-' + m.mode) + '<span class="what"><b><bdi>' + esc(m.map || ui.modeName(m.mode)) + '</bdi></b><small>' + esc(ui.modeName(m.mode)) + '</small></span><span class="end num" dir="ltr">' + m.won + '–' + m.lost + '</span><span class="got num" dir="ltr">' + (g ? '+' + n(g.gain) + '<em>' + rate(g.rate) + '</em>' : '<small>' + esc(date(Math.floor(m.at / 864e5), 'short')) + '</small>') + '</span></li>'; }).join('') + '</ol>' +
-        '<p class="told">' + esc(mine() ? T.stAuto : T.stNote) + '</p><p class="from" dir="ltr">Data Provided by <a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">Leetify</a> · <a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
+        '<p class="told newest">' + digits(esc(newest(player))) + '</p>' + '<ol class="games">' + player.matches.slice(0, 6).map(m => { const g = gains.get(m.at); return '<li' + (m.won > m.lost ? ' class="w"' : '') + '>' + icon('m-' + m.mode) + '<span class="what"><b><bdi>' + esc(m.map || ui.modeName(m.mode)) + '</bdi></b><small>' + esc(ui.modeName(m.mode)) + '</small></span><span class="end num" dir="ltr">' + m.won + '–' + m.lost + '</span><span class="got num" dir="ltr">' + (g ? '+' + n(g.gain) + '<em>' + rate(g.rate) + '</em>' : '<small>' + esc(date(Math.floor(m.at / 864e5), 'short')) + '</small>') + '</span></li>'; }).join('') + '</ol>' +
+        '<p class="told">' + esc(mine() ? T.stAuto + ' ' + T.stLate : T.stNote) + '</p><p class="from" dir="ltr">Data Provided by <a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">Leetify</a> · <a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
     }
 
     function render() {
@@ -305,6 +308,6 @@ globalThis.LvlStats = {
     // The picture in the header leads to the visitor's own profile, whoever was looked at last.
     $('mine').addEventListener('click', () => { if (!me) return; ui.show('stats'); scrollTo({ top: 0 }); if (!mine()) { opened.clear(); load('id/' + me.id); } });
     // Opened: what is kept is shown at once, and read again when it is older than a few minutes.
-    return { render, sync, tell, own: () => own, linked: () => !!me && !(home && !home.p.matches?.length), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
+    return { render, sync, tell, own: () => own, linked: () => !!me && !(home && !home.p.matches?.length), newest: () => newest(home?.p), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
   }
 };

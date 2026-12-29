@@ -1,5 +1,10 @@
 # LVL CS2 release notes
 
+## 3.23.0 · 2026-12-29
+
+- **My Stats and the weekly tracker say how old the newest match is that has come in**, for example “Last match received: Office, 2 days ago”, so that a match still on its way is not taken for a lost one.
+- Beside it stands what to do meanwhile: a match logged by hand the same day is not counted twice when it arrives.
+
 ## 3.22.1 · 2026-12-29
 
 - **The Premier medal now moves exactly like the 2027 one:** it follows the hand at once, a hard throw spins it for several turns and ends on its front, and it sways and settles with the same weight. The button or a slow hand still turns it to its back.
