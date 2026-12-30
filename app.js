@@ -84,7 +84,7 @@
       mode: MODES.some(m => m.key === r.mode) ? r.mode : d.mode, rounds: halves(r.rounds, 1, 16, d.rounds), tune: cleanTune(r.tune),
       start: day(r.start), end: day(r.end) || d.end, current: whole(r.current, 0, 5, d.current), target: whole(r.target, 1, 6, d.target),
       level: whole(r.level, 1, 40, d.level), xp: whole(r.xp, 0, C.LEVEL - 1, d.xp), minutes: whole(r.minutes, 10, 1080, d.minutes),
-      quest: isObject(r.quest) && Seasons.validDate(r.quest.week) ? { week: r.quest.week, done: whole(r.quest.done, 0, 6, 0), up: r.quest.up === true, auto: whole(r.quest.auto, 0, 6, 0) } : null
+      quest: isObject(r.quest) && Seasons.validDate(r.quest.week) ? { week: r.quest.week, done: whole(r.quest.done, 0, 6, 0), up: r.quest.up === true, auto: whole(r.quest.auto, 0, 6, 0), at: (Array.isArray(r.quest.at) ? r.quest.at : []).slice(0, 6).map(t => whole(t, 1, 4e12, 0)) } : null
     };
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
     return p;
@@ -208,17 +208,37 @@
   function followAccount(account, own) {
     premier = Premier.follow(premier, account, now());
     if (visiting()) return { own, matches: 0, xp: 0 };
-    const p = P(), w = week(), from = w.next - 7 * DAY, all = q => (q.level - 1) * C.LEVEL + (q.level === 40 ? 0 : q.xp), first = !own?.seen;
+    const p = P(), w = week(), from = w.next - 7 * DAY, matches = account.matches || [], all = q => (q.level - 1) * C.LEVEL + (q.level === 40 ? 0 : q.xp), first = !own?.seen;
     const typed = (known || store.get('welcome') === 1) && (p.level !== DEFAULTS[prefs.season].level || p.xp !== DEFAULTS[prefs.season].xp);           // the example is nobody's level
     // What csxp.gg read in the game is the truth of that moment, missions and all modes in it. What was logged or reached after it is put on top.
     const read = !first || Player.place(account, null, from, now()) ? Player.reading(account, own) : null, stood = all(p);
-    if (read) {
-      const { payouts } = missionOf(w.id) || {}, late = e => !e.demo && !e.read && (e.m || e.t) > read.at;
-      const goals = first ? [] : Player.goals(missionOf(w.id), account.matches || [], from, now()).slice(0, p.quest?.week === w.id ? p.quest.auto || 0 : 0);
+    // The log as it is with this answer in it: a match logged by hand stands there with the time of the account's match that it was.
+    const mission = missionOf(w.id), times = Player.goals(mission, matches, from, now()), goals = reached(p.quest, matches);
+    const join = since => Player.follow({ log: log || [], matches, since, seen: own?.seen || [], from, now: now(), week: own?.week, paid: own?.week ? paid(matches, own.week.read) : 0 });
+    const ahead = join(Infinity), came = new Set(ahead.added.map(x => x.entry)), held = ahead.log.filter(e => !came.has(e));
+    // That time also tells whether the level has it: one that was taken for read can have been played after the reading, and the other way round.
+    for (const h of held) {
+      const e = (log || []).find(x => x.t === h.t); if (!h.m || !e || e.m) continue;
+      const on = !e.read && e.t > own?.at, after = h.m > own?.at;
+      if (!read && !first && on !== after) addXP(after ? e.xp : -e.xp);
+      delete e.read; delete h.read; if (own && !after) delete e.before;
+    }
+    if (read && first && typed && stood > all(read) && stood - all(read) < C.LEVEL) own = { year: prefs.season, tier: p.current, level: p.level, xp: p.xp, at: now(), read: read.read };      // XP only goes up, so a level typed in that is a little higher is the later one
+    else if (read) {
       setLevel(read.level, read.xp);
-      for (const e of log || []) if (late(e)) addXP(e.xp);
-      goals.forEach((at, i) => { if (at > read.at) addXP(payouts[i]); });
+      for (const e of held) if (!e.read && (e.m || e.t) > read.at) addXP(e.xp);
+      goals.forEach((at, i) => { if (at > read.at) addXP(mission.payouts[i]); });
       own = { ...(own || { year: prefs.season, tier: p.current }), ...read };
+    }
+    // What was put in by hand while a new reading was on its way can be in it already, as far as that brought as much XP. Then it comes off the level again.
+    const had = stats.own()?.week;
+    if (own?.week && own.week.read !== had?.read) {
+      const spare = Math.min(Player.unlisted(own.week, w.id, ahead.log, paid(matches, own.week.read)), own.week.gain - (had?.w === w.id ? had.gain : 0));
+      const hand = [...held.filter(e => !e.m && !e.read).map(e => ({ t: e.t, xp: e.xp, e })), ...goals.map((t, i) => ({ t, xp: mission.payouts[i], i })).slice(times.length)];
+      for (const x of Player.caught(spare, own.week.read, hand)) {
+        if (x.t > own.at) addXP(-x.xp);
+        if (x.e) { x.e.read = true; delete x.e.before; } else p.quest = { ...p.quest, at: goals.map((t, i) => i === x.i ? 0 : p.quest.at?.[i] || 0) };
+      }
     }
     // A new service medal starts again at level 1, here as in the game.
     const again = first ? null : Player.restart(account, own, from, now());
@@ -226,20 +246,20 @@
     const at = Player.place(account, own, from, now()); let since = at ? own.at : Infinity, missionSince = since;
     if (first) {
       since = Infinity;                                                          // what is known at the start has these matches in it
-      // Before there was one level, the profile and the plan each had their own. XP only goes up, so of two that lie close the higher is the later one.
+      // Before there was one level, the profile and the plan each had their own. Of two that lie close the higher is the later one here too.
       if (at && !(typed && all(p) > all(at) && all(p) - all(at) < C.LEVEL)) setLevel(at.level, at.xp);
       else if (at || typed && !own) missionSince = Infinity;
     }
     const sure = !!at || first && typed && !own;
-    const got = Player.follow({ log: log || [], matches: account.matches || [], since, seen: own?.seen || [], from, now: now(), week: own?.week, paid: own?.week ? paid(account.matches || []) : 0 });
+    const got = join(since);
     log = got.log; let gain = 0;
-    for (const { entry } of got.added) { const m = (account.matches || []).find(x => x.at === entry.m); if (m?.map) entry.map = m.map; }
+    for (const { entry } of got.added) { const m = matches.find(x => x.at === entry.m); if (m?.map) entry.map = m.map; }
     for (const { entry, counts } of got.added) if (counts) { if (p.level < 40) entry.before = { level: p.level, xp: p.xp, season: prefs.season }; addXP(entry.xp); gain += entry.xp; entry.fresh = true; }
     // Missions of weeks nobody looked in are made up for first.
     let quests = own?.quests || {};
-    if (!first) { const late = Player.missed({ missionOf, matches: account.matches || [], seen: own.seen, done: quests, quest: p.quest, since, from }); quests = late.done; for (const { xp } of late.paid) { addXP(xp); gain += xp; } }
+    if (!first) { const late = Player.missed({ missionOf, matches, seen: own.seen, done: quests, quest: p.quest, since, from }); quests = late.done; for (const { xp } of late.paid) { addXP(xp); gain += xp; } }
     // The mission counts up by the same matches. A goal the player takes back stays taken back.
-    const mission = missionOf(w.id), times = Player.goals(mission, account.matches || [], from, now()), quest = p.quest && p.quest.week === w.id ? p.quest : { week: w.id, done: 0, up: false, auto: 0 };
+    const quest = p.quest && p.quest.week === w.id ? p.quest : { week: w.id, done: 0, up: false, auto: 0 };
     if (times.length > (quest.auto || 0)) {
       for (let i = quest.auto || 0; i < times.length; i++) if (i >= quest.done) {
         const level = p.level; if (times[i] > missionSince) { addXP(mission.payouts[i]); gain += mission.payouts[i]; }
@@ -248,7 +268,7 @@
       p.quest = { ...quest, auto: times.length };
     }
     quests = { ...quests, [w.id]: Math.max(quest.done, quest.auto || 0, times.length) };
-    const s = Player.sum(account.matches || [], from, now()), rounds = s.count ? Math.min(16, Math.max(1, Math.round(s.average * 2) / 2)) : null;
+    const s = Player.sum(matches, from, now()), rounds = s.count ? Math.min(16, Math.max(1, Math.round(s.average * 2) / 2)) : null;
     for (const y of Seasons.years) {
       const q = plans[y], tier = account.medals ? Math.min(5, account.medals[y]?.tier || 0) : account.service?.year === y ? Math.min(5, account.service.tier) : null;
       if (rounds && (sure && !own?.rounds || q.rounds === (own?.rounds ?? ROUNDS))) q.rounds = rounds;                                       // an average typed in by hand stays
@@ -324,14 +344,20 @@
   /* ---------- this week ---------- */
   const week = () => C.matchWeek(now());
   const weekLog = () => { const w = week(), from = w.next - 7 * DAY; return (log || []).filter(e => e.t >= from && e.t < w.next); };
-  // What csxp.gg read this week beyond the matches in the log. The mission is taken off: a goal counts as read unless a later match reached it.
-  function paid(matches = stats.matches()) {
-    const w = week(), m = missionOf(w.id), q = (visiting() ? guest.mine : P()).quest, read = stats.own()?.week?.read; if (!m || !read || q?.week !== w.id) return 0;
-    const times = globalThis.MedalPlayer.goals(m, matches, w.next - 7 * DAY, now());
-    return m.payouts.slice(0, q.done).reduce((s, xp, i) => s + (times[i] > read ? 0 : xp), 0);
+  // When each goal of this week's mission was reached: by the matches of the account, or when it was marked by hand. 0: csxp.gg had read its XP by then.
+  function reached(q, matches = stats.matches()) {
+    const w = week(), m = missionOf(w.id), times = globalThis.MedalPlayer.goals(m, matches, w.next - 7 * DAY, now());
+    return m && q?.week === w.id ? m.payouts.slice(0, q.done).map((_, i) => times[i] ?? q.at?.[i] ?? 0) : [];
   }
-  const rest = () => globalThis.MedalPlayer.unlisted(stats.own()?.week, week().id, log || [], paid());
-  const weekXP = (list = weekLog()) => C.weekBalance(list.reduce((s, e) => s + e.xp, rest()));
+  const goalXP = q => reached(q).reduce((s, _, i) => s + missionOf(week().id).payouts[i], 0);
+  // What csxp.gg read this week beyond the matches in the log. The mission is taken off, as far as its goals were reached before the reading.
+  function paid(matches = stats.matches(), read = stats.own()?.week?.read) {
+    const { payouts } = missionOf(week().id) || {};
+    return read ? reached((visiting() ? guest.mine : P()).quest, matches).reduce((s, at, i) => s + (at > read ? 0 : payouts[i]), 0) : 0;
+  }
+  const gap = () => globalThis.MedalPlayer.gap(stats.own()?.week, week().id, log || [], paid()), rest = () => Math.max(0, gap());
+  const unsure = () => globalThis.MedalPlayer.unsure(stats.own()?.week, week().id, log || []);
+  const weekXP = (list = weekLog()) => C.weekBalance(Math.max(0, list.reduce((s, e) => s + e.xp, gap())));      // as far as the readings go they rule, whatever the matches in the log were estimated at
   const ownXP = () => weekXP(weekLog().filter(e => !e.demo));                         // a plan never counts the sample matches
   function sampleLog() {
     const from = week().next - 7 * DAY, list = [];
@@ -377,7 +403,7 @@
   // Only the 4× part of every week: play the first 4,500 XP after a reset, then rest until the next one.
   // The pace is fixed by the game, so neither a date nor a daily time is asked; the plan answers with weeks.
   function byBonus(mode, target = P().target) {
-    const { start, last } = season(), cal = calendar(last, target), unit = C.baseXP(mode), full = C.STAGES[0], aim = target * C.MEDAL, stones = [];
+    const { start, last } = season(), cal = calendar(last, target), unit = C.averageXP(mode), full = C.STAGES[0], aim = target * C.MEDAL, stones = [];
     let xp = cal.ownedXP, matches = 0, tier = cal.current + 1, arrive = null;
     for (const w of cal.weeks) {
       const room = Math.max(0, full - w.used), bonus = room ? w.bonus : 0;
@@ -398,10 +424,11 @@
   }
   const quad = () => P().quad;
   const goal = () => !quad() && P().lead === 'goal';
+  const tooMuch = daily => daily > 1440;               // more hours than a day has
   const cost = x => x.quad ? x.weekly : goal() ? x.daily : x.ok ? x.arrive + x.r.minutes / 1e7 : 1e7 - x.r.earned;
   function compare() {
     const rows = MODES.map(m => (quad() ? byBonus : goal() ? m => byDate(m) : m => byTime(m))(modeOf(m.key)));
-    const speed = x => C.baseXP(x.mode) / x.mode.minutes, best = Math.min(...rows.map(cost));
+    const speed = x => C.averageXP(x.mode) / x.mode.minutes, best = Math.min(...rows.map(cost));
     for (const x of rows) { x.rate = speed(x); x.ready = !x.cal.missing; x.best = !x.ready && (x.ok || x.quad) && cost(x) - best < 1e-6; }      // ready: level 40, nothing left to play
     return rows;
   }
@@ -411,7 +438,7 @@
     if (x.quad) return { xp: C.STAGES[0], at: C.STAGES[0], minutes: x.weekly, times: [x.weekly, 0, 0, 0] };
     const length = w => num(w.end) - num(w.start) + 1, all = x.r.schedule.map((w, i) => ({ w, i })), full = all.filter(e => length(e.w) === 7);
     const { w, i } = full.length ? full[full.length >> 1] : all.reduce((a, b) => b.w.xp > a.w.xp ? b : a);
-    const unit = C.baseXP(x.mode), from = x.cal.weeks[i].offset, to = from + unit * w.count, ends = [1125, 2625, 6291, Infinity];
+    const unit = C.averageXP(x.mode), from = x.cal.weeks[i].offset, to = from + unit * w.count, ends = [1125, 2625, 6291, Infinity];
     return { xp: w.xp, at: C.fromBase(to), minutes: w.minutes, times: ends.map((e, k) => Math.max(0, Math.min(to, e) - Math.max(from, ends[k - 1] || 0)) / unit * x.mode.minutes) };
   }
 
@@ -477,6 +504,10 @@
     for (const b of $$('[data-min]')) { b.disabled = p.quad; b.setAttribute('aria-pressed', !p.quad && +b.dataset.min === p.minutes); }
     $('quad').checked = p.quad;
     paint($('quadSub'), p.quad ? '<em>' + digits(count('weeks', x.weeks)) + (x.ok ? T.comma + digits(date(x.arrive, 'short')) : '') + '</em>' : digits(t('quadSub', { x: n(C.STAGES[0]) })));
+    // What the plan starts from this week, and for a visitor without an account the way that brings all three figures in.
+    const runs = !season().soon && !season().over, me = !!globalThis.LVL_ME.get();
+    $('weekIn').hidden = !runs && me; $('fromSteam').hidden = me; $('weekKnown').hidden = !runs;
+    if (runs) paint($('weekKnown'), esc(T.weekNow) + ': <b>' + fig(n(ownXP())) + '</b>');
     $('mission').checked = p.mission;
     paint($('missionSub'), digits(t('missionSub', { x: n(C.AVERAGE) })));
     // Closed, the advanced line still names what in it changes the answer.
@@ -641,7 +672,7 @@
       if (!x.ok) note = t('quadOver', { y: prefs.season, w: count('weeks', Math.ceil((season().last - start + 1) / 7)), m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '');
     } else if (goal()) {
       paint($('ask'), esc(T.needDaily)); roll(big, x.daily, pieces(x.daily, true)); big.classList.toggle('hot', heavy);
-      if (heavy) note = t('heavy', { t: span(Math.min(x.daily * 7, x.r.minutes), true) });
+      if (heavy) note = tooMuch(x.daily) ? t('noDay', { d: date(planEnd(), 'short') }) : t('heavy', { t: span(Math.min(x.daily * 7, x.r.minutes), true) });
       else if (strain) note = '<b class="strain">' + esc(T.strainTag) + '</b> ' + esc(t('strain', { t: span(STRAIN, true) }));
     } else if (x.ok) {
       paint($('ask'), esc(T.arrival));
@@ -649,7 +680,8 @@
       roll(big, x.arrive, [[part.day, part.month, 'day']]);
     } else {
       halt(big); big.classList.add('word'); paint($('ask'), ''); big.textContent = T.noSeason;
-      note = t('endsAt', { m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '') + ' ' + t('needs', { t: span(byDate(x.mode, season().last).daily, true) });
+      const most = byDate(x.mode, season().last).daily;
+      note = t('endsAt', { m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '') + ' ' + (tooMuch(most) ? t('noDay', { d: date(season().last, 'short') }) : t('needs', { t: span(most, true) }));
     }
     const time = min => digits(esc(span(min, true))), played = k => digits(t('perWeek', { n: n(k) }));
     if (!over) facts(x.ready ? [[T.sDate, digits(esc(date(x.arrive))), '', true]] : [
@@ -658,10 +690,11 @@
       !x.quad && !goal() && x.ok && [T.away, digits(esc(date(x.arrive, 'wide') + T.comma + until(x.arrive))) ],
       !goal() && [T.sMode, esc(modeName(x.mode))],
       (x.quad || x.ok) && [T.colMatches, x.r.count, played(x.quad ? x.perWeek : Math.ceil(x.r.count / weeks))],
-      x.quad ? [T.sDaily, time(x.daily)] : goal() && [T.sMode, esc(modeName(x.mode))]
+      x.quad ? [T.sDaily, time(x.daily)] : goal() && [T.sMode, esc(modeName(x.mode))],
+      p.mission && [T.mission, digits(esc((T.dir === 'rtl' ? '\u200f' : '') + t('perWeek', { n: '+' + n(C.AVERAGE) + ' XP' })))]
     ].filter(Boolean));
     const ways = x.ready ? [] : strain ? ease(x) : note || over ? rescue(x) : [];
-    if ((strain || heavy) && !ways.length) note = '';     // nothing to offer, so no sentence that promises it
+    if ((strain || heavy && !tooMuch(x.daily)) && !ways.length) note = '';     // nothing to offer, so no sentence that promises it
     $('help').hidden = !note && !ways.length; $('help').classList.toggle('calm', strain || x.ready);
     paint($('helpText'), digits(note)); $('helpText').hidden = !note;
     $('helpButtons').replaceChildren(...ways.map(([label, act], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = i ? 'btn sm' : 'btn sky sm'; b.innerHTML = '<span>' + esc(label) + '</span>'; b.onclick = () => { act(); render(); }; return b; }));
@@ -770,7 +803,7 @@
       box.innerHTML = '<p class="sub" id="sub"></p><div class="tune-head"><h3>' + esc(t('average', { m: modeName(m) })) + '</h3><span id="basis"></span></div><div class="fields">' + field('avg', T[m.type === 'rounds' ? 'rounds' : m.type === 'score' ? 'score' : 'arms'], m.max, m.win ? .5 : 1) + field('len', T.minutes, 120) + '</div>';
     }
     // The quiet line under the chosen mode: whose choice it is, what a match pays, and what it takes.
-    paint($('sub'), '<b>' + icon('i-check') + esc(T.picked) + '</b><span>' + digits(esc(t('perMatch', { x: n(C.baseXP(m)) }))) + '</span><span>' + digits(esc(t('lenNow', { m: n(m.minutes) }))) + '</span>');
+    paint($('sub'), '<b>' + icon('i-check') + esc(T.picked) + '</b><span>' + digits(esc(t('perMatch', { x: n(Math.round(C.averageXP(m))) }))) + '</span><span>' + digits(esc(t('lenNow', { m: n(m.minutes) }))) + '</span>');
     const own = Object.keys(p.tune[m.key] || {}).length || full(m) && p.rounds !== ROUNDS;
     paint($('basis'), own ? '<button type="button" data-fair>' + esc(T.fair) + '</button>' : digits(esc(full(m) ? T.half : t('matched', { r: count('wonRounds', p.rounds) }))));
     paint($('baseNote'), digits(esc(t('levelNote', { r: count('wonRounds', p.rounds), p: modeName(MODES[0]), c: modeName(MODES[1]) }))));
@@ -861,7 +894,7 @@
     line.hidden = !planned;
     if (planned) {
       // It is measured in XP: a match counts for what it gave. What this week gave goes back into the share, so the aim holds still.
-      const own = ownXP(), weeks = ((plan.arrive ?? planEnd()) - season().start + 1) / 7, { aim, more } = C.weekShare(own, plan.r.count, weeks, C.baseXP(plan.mode), plan.quad ? C.STAGES[0] : undefined);
+      const own = ownXP(), weeks = ((plan.arrive ?? planEnd()) - season().start + 1) / 7, { aim, more } = C.weekShare(own, plan.r.count, weeks, C.averageXP(plan.mode), plan.quad ? C.STAGES[0] : undefined);
       paint(line, '<p><b>' + esc(T.planNow) + ': ' + esc(medalName(p.target)) + '</b><span><b class="num">' + n(own) + ' / ' + n(aim) + '</b> XP</span></p>' +
         '<i style="--p:' + Math.min(100, own / aim * 100).toFixed(1) + '%"></i>' +
         '<p class="more-to-go">' + digits(esc(more ? t('planMore', { m: count('matches', more), mode: modeName(plan.mode), r: plan.mode.type === 'rounds' ? count('wonRounds', average(plan.mode)) : n(average(plan.mode)) + ' ' + unitLabel(plan.mode) }) : T.planDone)) + '</p>');
@@ -884,20 +917,22 @@
     $('care').hidden = !leveled();
     renderTrail();
 
-    $('autoLog').hidden = !stats.linked(); const last = stats.linked() && stats.newest();
-    $('autoLast').hidden = !last; if (last) paint($('autoLast'), digits(esc(last)) + ' ' + esc(T.stLate));
+    // csxp.gg brings level and week of the visitor's own account, Leetify the matches. Either can be there without the other.
+    const reads = stats.read(), linked = stats.linked(), last = linked && stats.newest();
+    $('autoLog').hidden = !reads && !linked; $('autoLog').textContent = reads ? T.stAutoXP : T.stAutoHere;
+    $('autoLast').hidden = !last; if (last) paint($('autoLast'), digits(esc(last)) + (reads ? '' : ' ' + esc(T.stLate)));
     const mission = missionOf(w.id), done = p.quest && p.quest.week === w.id ? p.quest.done : 0;
     const missionMode = mission && MODES.find(x => x.name === mission.mode), [task, goalWord] = mission ? OBJECTIVES[mission.objective] : [];
-    const byHand = mission?.goals.length && stats.linked() && !['premier', 'competitive', 'wingman'].includes(missionMode.key);      // the account does not show these modes
+    const byHand = mission?.goals.length && (linked ? !['premier', 'competitive', 'wingman'].includes(missionMode.key) : reads);      // the account does not show these modes
     const asked = mission && t(task, { mode: modeName(missionMode) });
     paint($('quest'), '<div class="name">' + icon(missionMode ? 'm-' + missionMode.key : 'i-goal') + '<div><h2>' + T.missionWeek + '</h2><p>' + (mission ? esc(mission.map ? t('missionMap', { text: asked, map: mission.map }) : asked) : digits(t('missionNone', { x: n(C.AVERAGE) }))) + '</p></div></div>' +
       (mission ? '<div class="steps">' + mission.goals.map((v, i) => '<button type="button" data-quest="' + i + '"><b>+' + n(mission.payouts[i]) + '</b><span>' + digits(count(goalWord, v)) + '</span></button>').join('') + '</div>' : '') + (byHand ? '<p class="hint">' + esc(T.missionHand) + '</p>' : ''));
     $$('[data-quest]').forEach((b, i) => b.setAttribute('aria-pressed', i < done));
 
     const list = weekLog().sort((a, b) => b.t - a.t);
-    for (const el of $$('[data-demo]')) el.hidden = !list.some(e => e.demo); $('feedEmpty').hidden = !!list.length || rest() > 0; $('undoLog').disabled = !list.length;
-    const more = rest(); $('feedRest').hidden = more < 1;
-    if (more >= 1) paint($('feedRest'), digits(esc(t('stRest', { x: n(more) }) + (mission && done < mission.goals.length ? ' ' + T.stRestGoal : ''))));
+    for (const el of $$('[data-demo]')) el.hidden = !list.some(e => e.demo); $('feedEmpty').hidden = !!list.length || rest() > 0 || unsure() > 0; $('undoLog').disabled = !list.length;
+    const more = gap(), open = unsure(), less = more <= -50; $('feedRest').hidden = more < 1 && open < 1 && !less;
+    paint($('feedRest'), digits(esc([more >= 1 && t('stRest', { x: n(more) }), less && t('stLessXP', { x: n(-more) }), more >= 1 && mission && done < mission.goals.length && T.stRestGoal, open >= 1 && t('stWeekPart', { x: n(open) })].filter(Boolean).join(' '))));
     // The timeline: newest day first, each with its own total.
     const clock = local({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), dayName = local({ weekday: 'long', day: 'numeric', month: 'long' }), near = new Intl.RelativeTimeFormat(T.locale, { numeric: 'auto' });
     const groups = []; for (const e of list) { const d = dayStart(e.t); if (groups.at(-1)?.d !== d) groups.push({ d, list: [] }); groups.at(-1).list.push(e); }
@@ -951,6 +986,7 @@
       x.ready ? T.ready : (x.ok || !goal()) && T.sDaily + ': ' + span(x.daily, true),
       !x.ready && (x.best ? T.bestMode : T.sMode) + ': ' + modeName(x.mode),
       w && T.sWeek + ': ' + n(Math.round(w.xp)) + ' XP',
+      w && goal() && tooMuch(x.daily) && t('noDay', { d: date(planEnd(), 'short') }),
       'lvlcs2.com'
     ].filter(Boolean).join('\n');
   }
@@ -985,7 +1021,7 @@
       if (w) { stairs($('planStairs'), { xp: w.at, times: w.times }); paint($('planXP'), w.xp === undefined ? '' : esc(T.total) + ' ' + digits(esc(span(x.r.minutes, true)))); }
       // What the cap is worth: hours saved a week if this plan runs past it, or the price of going past it.
       // A plan that gets much of its week there cannot do without it, so nothing is said.
-      const waste = w && w.times ? w.times[3] : 0, pay = C.baseXP(x.mode) / x.mode.minutes * C.RATES[3], says = w && w.times && waste * pay <= w.xp / 4;
+      const waste = w && w.times ? w.times[3] : 0, pay = C.averageXP(x.mode) / x.mode.minutes * C.RATES[3], says = w && w.times && waste * pay <= w.xp / 4;
       $('capLine').hidden = !says; $('capLine').classList.toggle('over', waste >= 1);
       if (says) paint($('capLine'), digits(esc(waste >= 1 ? t('capSave', { c: n(C.WEEK_CAP), t: span(waste, true), x: n(Math.round(waste * pay)) }) : t('capSafe', { c: n(C.WEEK_CAP), x: n(1000), t: span(Math.round(1000 / pay / 60) * 60, true) }))));
     }
@@ -1107,13 +1143,13 @@
       const next = $$('[data-drop]'); (next[Math.min(at, next.length - 1)] || $('logBtn')).focus();
     },
     quest: v => {
-      const p = P(), w = week().id, m = missionOf(w), was = p.quest && p.quest.week === w ? p.quest.done : 0, i = +v, next = i < was ? i : i + 1;
-      const sum = k => m.payouts.slice(0, k).reduce((a, b) => a + b, 0);
-      const level = p.level, up = !!(p.quest && p.quest.week === w && p.quest.up);
-      // A goal whose XP csxp.gg has read already is in the level: marking it only takes it out of the week, and back in.
-      const pay = sum(next) - sum(was), had = rest(); p.quest = { week: w, done: next, up, auto: p.quest && p.quest.week === w ? p.quest.auto || 0 : 0 };
-      if ((pay > 0 ? had : rest()) < Math.abs(pay)) addXP(pay);
-      p.quest.up = p.level > level || up && p.level === level;
+      const p = P(), w = week().id, { payouts } = missionOf(w), q = p.quest && p.quest.week === w ? p.quest : { done: 0 }, i = +v, next = i < q.done ? i : i + 1, level = p.level, was = reached(q), at = was.slice(0, next);
+      // A goal whose XP csxp.gg has read already is in the level: marking it only takes it out of the week, and back in. Any other goes on top.
+      const read = !visiting() && stats.own()?.week?.w === w && stats.own().week.read, inIt = []; let had = read ? rest() : 0;
+      for (let k = q.done; k < next; k++) if (had >= payouts[k]) { at[k] = 0; had -= payouts[k]; inIt.push(k); } else { at[k] = now(); addXP(payouts[k]); }
+      for (let k = next; k < q.done; k++) if (!read || was[k] > read) addXP(-payouts[k]);
+      p.quest = { week: w, done: next, up: p.level > level || !!q.up && p.level === level, auto: q.auto || 0, at };
+      if (inIt.length) toast(T.goalRead, T.goalAfter, () => { p.quest = { ...p.quest, at: at.map((t, k) => inIt.includes(k) ? now() : t) }; for (const k of inIt) addXP(payouts[k]); render(); });
     }
   };
   document.addEventListener('click', e => {
@@ -1172,7 +1208,7 @@
   $('copyPlan').onclick = async () => {
     const p = P(), x = chosen(), lines = ['LVL CS2 · ' + medalName(p.target) + ' ' + prefs.season];
     if (x.quad) lines.push(T.quadAsk + ': ' + count('weeks', x.weeks), x.ok ? T.arrival + ': ' + date(x.arrive) : T.noSeason, modeName(x.mode) + ': ' + t('perWeek', { n: count('matches', x.perWeek) }) + T.comma + t('perWeek', { n: span(x.weekly) }));
-    else if (x.ok) lines.push(T.needDaily + ': ' + span(x.daily), T.arrival + ': ' + date(x.arrive), modeName(x.mode) + ': ' + count('matches', x.r.count) + T.comma + t('perWeek', { n: n(Math.ceil(x.r.count / Math.max(1, (x.arrive - season().start + 1) / 7))) }));
+    else if (x.ok) lines.push(T.needDaily + ': ' + span(x.daily), goal() && tooMuch(x.daily) ? t('noDay', { d: date(planEnd(), 'short') }) : T.arrival + ': ' + date(x.arrive), modeName(x.mode) + ': ' + count('matches', x.r.count) + T.comma + t('perWeek', { n: n(Math.ceil(x.r.count / Math.max(1, (x.arrive - season().start + 1) / 7))) }));
     else lines.push(T.noSeason);
     lines.push(planLink());
     toast(await copyText(lines.join('\n')) ? T.copiedLink : T.copyFail);
@@ -1197,7 +1233,8 @@
     log = log.filter(e => !e.demo);
     const p = P(), g = C.weeklyProgress(weekXP()), before = { level: p.level, xp: p.xp, season: prefs.season };
     // XP that csxp.gg has read already is in the level: the match only gets its line. The estimate may be a little off the game's figure.
-    const read = rest() >= xp * .9;
+    // Without a list of matches everything played is XP without a line, so there it takes a reading of the last half hour.
+    const read = rest() >= xp * .9 && (stats.linked() || now() - stats.own().week.read <= 18e5);
     if (!read) { const next = C.recordMatch({ level: p.level, xp: p.xp, weekXP: weekXP() }, xp); p.level = next.level; p.xp = next.xp; }
     let at = now(); while (log.some(e => e.t === at)) at++;          // the time is also the entry's name
     const entry = { t: at, key, value, xp, rate: g.rate, ...(read ? { read } : { before }), fresh: true };
@@ -1254,7 +1291,7 @@
   const stats = globalThis.LvlStats.create({ C, store, $, ui: {
     T: () => T, year: () => prefs.season, now, week, season, iso, n, t, esc, fig, icon, paint, digits, count, date, rate, roll, halt, stairs, medalName, medalPic, toast, render, show, address: () => { if (tab === 'stats') address(); },
     mode: key => MODES.find(m => m.key === key), modeName: key => modeName(modeOf(key)), copy: text => copyText(text),
-    current: () => P().current, follow: followAccount, setLevel, weekXP: ownXP, logged: () => new Map((log || []).filter(e => e.m).map(e => [e.m, e])),
+    current: () => P().current, follow: followAccount, setLevel, weekXP: ownXP, goalXP: () => goalXP(P().quest), unsure, logged: () => new Map((log || []).filter(e => e.m).map(e => [e.m, e])),
     setTier(tier) { P().current = Math.min(5, tier); if (P().target <= P().current) P().target = P().current + 1; },
     // Everything as it is now, to go back to. Another account starts without the matches and the level of the one before it.
     mark() { const old = copyOf(record()); return () => { ({ prefs, plans, log, trail, premier } = copyOf(old)); }; },

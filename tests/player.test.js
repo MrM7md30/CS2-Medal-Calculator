@@ -121,10 +121,10 @@ test('every badge to collect has its picture on the site', () => {
 test('two players are scored line by line, and an unknown figure gives no point', () => {
   const now = Date.UTC(2026, 11, 27), at = (won, lost) => ({ at: now - 36e5, won, lost, mode: 'premier', map: 'Dust II' });
   const player = more => ({ medals: {}, shelf: [], streak: 0, matches: [], ...more }), medal = { name: '2026 Service Medal', image: '/api/picture/a1.png' };
-  const v = P.versus(player({ matches: [at(13, 5)], shelf: [medal] }), player({ matches: [at(8, 13)], streak: 4 }), now - 864e5, now);
-  assert.deepEqual(v.rows.map(r => [r.key, r.a, r.b]), [['rounds', 13, 8], ['share', 100, 0], ['week', v.rows[2].a, v.rows[2].b], ['streak', null, 4], ['service', 1, 0], ['all', 1, 0]]);
-  assert.ok(v.rows[2].a > v.rows[2].b); assert.deepEqual([v.a, v.b], [5, 0]);
-  assert.deepEqual(P.versus(player({ medals: null, matches: null }), player({}), now - 864e5, now), { rows: [{ key: 'week', a: null, b: 0 }, { key: 'service', a: null, b: 0 }, { key: 'all', a: null, b: 0 }], a: 0, b: 0 });
+  const v = P.versus(player({ matches: [at(13, 5)], shelf: [medal] }), player({ matches: [at(8, 13)], streak: 4 }), [1560.4, 960]);
+  assert.deepEqual(v.rows.map(r => [r.key, r.a, r.b]), [['rounds', 13, 8], ['share', 100, 0], ['week', 1560, 960], ['streak', null, 4], ['service', 1, 0], ['all', 1, 0]]);
+  assert.deepEqual([v.a, v.b], [5, 0]);
+  assert.deepEqual(P.versus(player({ medals: null, matches: null }), player({}), [null, 0]), { rows: [{ key: 'week', a: null, b: 0 }, { key: 'service', a: null, b: 0 }, { key: 'all', a: null, b: 0 }], a: 0, b: 0 });
 });
 
 test('matches of the account join the week that is logged by hand, each once', () => {
@@ -166,6 +166,40 @@ test('the week is measured by the readings of csxp.gg, and only by what is sure 
   assert.equal(next.added[0].entry.rate, 2, 'the multiplier knows what was read before the match');
   assert.deepEqual(P.own({ id: '76561190000000001', level: 12, xp: 262, at: 5, year: 2026, tier: 1, week: one }, '76561190000000001').week, one);
   for (const bad of [{ ...one, gain: -1 }, { ...one, w: 'x' }, { ...one, level: '<b>' }, { ...one, since: one.read + 1 }, 5]) assert.equal(P.own({ id: '76561190000000001', level: 12, xp: 262, at: 5, year: 2026, tier: 1, week: bad }, '76561190000000001').week, undefined);
+});
+
+test('the week of any player is what csxp.gg read, with or without matches', () => {
+  const C = require('../engine/calculator'), h = 36e5, reset = C.matchWeek(Date.parse('2026-12-31T12:00:00Z')).next - 7 * 864e5, at = reset + 40 * h;
+  const p = (hours, matches = [], level = 12, xp = 900) => ({ level, xp, read: reset + hours * h, matches }), row = (a, b, level, xp) => ({ from: reset + a * h, until: reset + b * h, level, xp }), m = (hours, won) => ({ at: reset + hours * h, mode: 'premier', map: 'Mirage', won, lost: 13 });
+  const week = (...x) => { const s = P.theirs(...x); return [s.by, s.xp, s.more || 0, s.from ? (s.from - reset) / h : null]; }, known = [row(-40, 1, 11, 3000)];
+  assert.deepEqual(week(p(20), at), ['wait', null, 0, null], 'the readings around the reset are asked for');
+  assert.deepEqual(week(p(20), at, known), ['read', 2900, 0, null], 'no matches at all, and the week is known');
+  assert.deepEqual(week(p(20, null), at, known), ['read', 2900, 0, null], 'the list of matches cannot be reached');
+  assert.deepEqual(week(p(20, [m(10, 8), m(30, 5)]), at, known), ['read', 2900 + 600, 0, null], 'only the match after the reading is put on top');
+  // Nobody read around the reset: how much of what came between the two readings is of this week, nobody can tell. A match in the list can.
+  const open = [row(-60, -20, 11, 1000), row(9, 9, 11, 4500)];
+  assert.deepEqual(week(p(20), at, open), ['read', 1400, 3500, null]); assert.deepEqual(week(p(20, [m(5, 8)]), at, open), ['read', 1400 + 960, 2540, null]);
+  assert.deepEqual(week(p(20), at, [row(9, 9, 11, 4500)]), ['read', 1400, 0, 9], 'the first reading there is'); assert.deepEqual(week(p(20), at, []), ['read', 0, 0, 20]);
+  assert.deepEqual(week(p(20), at, [row(-900, -400, 3, 0), row(9, 9, 11, 4500)]), ['read', 1400, 0, 9], 'a reading of weeks ago tells nothing');
+  // Not read since the reset, or the server is down: the matches tell it, and without them nobody does.
+  assert.deepEqual(week(p(-9, [m(10, 8)]), at), ['play', 960, 0, null]); assert.deepEqual(week(p(-9), at), [null, null, 0, null]); assert.deepEqual(week({ level: null, matches: null }, at), [null, null, 0, null]);
+  assert.deepEqual(week(p(20, [m(10, 8)]), at, null), ['fail', 960, 0, null]); assert.deepEqual(week(p(20), at, null), ['fail', null, 0, null]);
+});
+
+test('what is logged by hand and what csxp.gg reads are never counted twice', () => {
+  const C = require('../engine/calculator'), h = 36e5, reset = C.matchWeek(Date.parse('2026-12-31T12:00:00Z')).next - 7 * 864e5, id = '2026-12-30', at = reset + 40 * h;
+  const week = { w: id, level: 12, xp: 900, read: reset + 20 * h, since: reset, gain: 1320 }, e = (hours, xp, more) => ({ t: reset + hours * h, key: 'premier', value: 11, xp, rate: 4, ...more });
+  assert.equal(P.gap(week, id, [e(19, 1400)]), -80, 'the matches were estimated too high'); assert.equal(P.gap(week, id, [e(19, 600)], 250), 470); assert.equal(P.gap(week, '2027-01-06', [e(19, 1400)]), 0);
+  // XP nobody can tell the week of: what the log has from before the first reading of the week is part of it.
+  const open = P.measure(null, { level: 12, xp: 900, read: reset + 20 * h }, at, [{ from: reset - 60 * h, until: reset - 20 * h, level: 11, xp: 1000 }, { from: reset + 9 * h, until: reset + 9 * h, level: 11, xp: 4500 }]);
+  assert.deepEqual([open.gain, open.more, open.since], [1400, 3500, reset + 9 * h]);
+  assert.equal(P.unsure(open, id, []), 3500); assert.equal(P.unsure(open, id, [e(5, 600), e(12, 400), e(3, 100, { demo: true })]), 2900); assert.equal(P.unsure(week, id, []), 0); assert.equal(P.unsure(open, '2027-01-06', []), 0);
+  const later = P.measure(open, { level: 12, xp: 1900, read: reset + 30 * h }, at); assert.deepEqual([later.gain, later.more], [2400, 3500], 'the next reading keeps the doubt');
+  assert.deepEqual(P.own({ id: '76561190000000001', level: 12, xp: 900, at: 5, year: 2026, tier: 1, week: open }, '76561190000000001').week, open);
+  // Put in by hand while the reading was on its way: in it, as far as it brought more XP than the log explains.
+  const hand = (hours, xp) => ({ t: reset + hours * h, xp }), got = (spare, ...list) => P.caught(spare, week.read, list).map(x => (x.t - reset) / h);
+  assert.deepEqual(got(600, hand(20.5, 600)), [20.5]); assert.deepEqual(got(560, hand(20.5, 600)), [20.5], 'an estimate may be a little off'); assert.deepEqual(got(300, hand(20.5, 600)), []);
+  assert.deepEqual(got(700, hand(21, 600), hand(20.5, 600)), [20.5], 'the earlier one'); assert.deepEqual(got(900, hand(23, 600), hand(19, 600)), [], 'too late for it, or before it');
 });
 
 test('a match written down after the reset stays in the week it was played in', () => {

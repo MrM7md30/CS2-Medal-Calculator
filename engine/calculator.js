@@ -96,8 +96,12 @@
     };
   }
 
+  // XP before the weekly multiplier. A match gives whole XP. An average over many need not be whole: cut down, it made plans up to 1.6% too long.
+  function averageXP(mode) {
+    return Math.min(mode.value * mode.factor, mode.cap ?? Infinity);
+  }
   function baseXP(mode) {
-    return Math.floor(Math.min(mode.value * mode.factor, mode.cap ?? Infinity));
+    return Math.floor(averageXP(mode));
   }
 
   // Work in base XP to integrate matches that cross a bonus boundary.
@@ -182,7 +186,7 @@
   function breakdown(cal, mode, count) {
     const custom = mode.type === 'hourly';
     const minutes = custom ? 1 : mode.minutes;
-    const unit = baseXP(mode) / (custom ? 60 : 1);
+    const unit = averageXP(mode) / (custom ? 60 : 1);
     const bands = RATES.map(rate => ({rate, minutes: 0, xp: 0}));
     const schedule = cal.weeks.map(w => {
       const matches = weekCount(w, count, cal.days);
@@ -223,8 +227,8 @@
     // Custom hourly rate is calculated in one-minute increments.
     const custom = mode.type === 'hourly';
     const duration = custom ? 1 : mode.minutes;
-    const unit = baseXP(mode) / (custom ? 60 : 1);
-    if (!(unit > 0) || !Number.isFinite(unit) || !Number.isInteger(duration) || duration < 1 ||
+    const unit = averageXP(mode) / (custom ? 60 : 1);
+    if (!(baseXP(mode) > 0) || !Number.isFinite(unit) || !Number.isInteger(duration) || duration < 1 ||
         (dailyMinutes !== null && (!Number.isFinite(dailyMinutes) || dailyMinutes < 0 || dailyMinutes > 1440))) {
       throw new RangeError('Invalid XP rate or duration');
     }
@@ -264,7 +268,7 @@
 
   function milestones(cal, result) {
     if (result.impossible) return [];
-    const unit = baseXP(result.mode) / (result.mode.type === 'hourly' ? 60 : 1);
+    const unit = averageXP(result.mode) / (result.mode.type === 'hourly' ? 60 : 1);
     const dates = [];
     let tier = cal.current + 1;
     let previous = cal.ownedXP;
@@ -282,7 +286,7 @@
     return dates;
   }
 
-  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, weekOf, planWeekXP, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, baseXP, nextXP, weekShare, fromBase, toBase, calendar, estimate, forecastRank, leadingModes, milestones, weekCount };
+  const api = { LEVEL, MEDAL, MODES, MISSION_HISTORY, AVERAGE, RATES, WEEK_CAP, MAX_WEEK_XP, weekBalance, weekOf, planWeekXP, STAGES, matchWeek, missionForWeek, weeklyProgress, recordMatch, averageXP, baseXP, nextXP, weekShare, fromBase, toBase, calendar, estimate, forecastRank, leadingModes, milestones, weekCount };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MedalCalc = api;
 })(globalThis);
