@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.28.1 · 2026-12-31
+
+- The profile of another player no longer speaks to the visitor. “Medal you have”, “At your average”, and the hints to correct the level or to sign in at Leetify stand only where they are meant, and the note about the XP beside a match only where there is some.
+
 ## 3.28.0 · 2026-12-31
 
 - **The week of every player, with or without Leetify.** In My Stats the bar of the week was counted from the matches of Leetify, so it was missing for everyone without an account there. Now it follows the readings of csxp.gg on every profile. What nobody can tell is said: a week csxp.gg has not read yet, and XP that can be of the week before.
