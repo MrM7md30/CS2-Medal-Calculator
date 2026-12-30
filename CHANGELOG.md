@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.24.1 · 2026-12-30
+
+- **The sources of a profile stand under it with their own marks:** csxp.gg, Leetify and Steam, each a button that opens the player there. The separate Steam button is gone.
+
 ## 3.24.0 · 2026-12-30
 
 - **Level and XP come in by themselves.** For every player csxp.gg has read in the game, My Stats shows the level and XP it saw and when, with missions, Deathmatch and all other modes in them. With your account linked, the calculator, the tracker and the profile card take them over, and matches played after that are added on top.
