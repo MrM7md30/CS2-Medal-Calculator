@@ -1,11 +1,11 @@
 /* The small server behind My Stats, a Cloudflare Worker on lvlcs2.com/api/* and lvlcs2.com/p/*. It only reads, and only these:
    /p/<SteamID64>                                                  the short link to a profile: the calculator page, which opens it (boot.js)
-   /api/player/id/<SteamID64> and /api/player/name/<custom name>   a public Steam profile, its medals, its matches on Leetify, and its level, XP and XP Overload streak on csxp.gg
+   /api/player/id/<SteamID64> and /api/player/name/<custom name>   a public Steam profile, its matches on Leetify, and its level, XP, medals and XP Overload streak on csxp.gg
    /api/find/<text>                                                players whose Steam name is like the text
-   /api/picture/avatar/<hash>.jpg and /api/picture/item/<icon>.png  the pictures of that answer, so no visitor is sent to Steam for them
+   /api/picture/avatar/<hash>.jpg, /coin/<name>.png and /item/<icon>.png  the pictures of that answer, so no visitor is sent elsewhere for them
    Every address it asks is built here from a checked value. It keeps no list of who was looked up. The keys are the secrets LEETIFY_KEY and CSXP_KEY. */
 const STEAM = 'https://steamcommunity.com', LEETIFY = 'https://api-public.cs-prod.leetify.com', CSXP = 'https://csxp.gg/api/', SITE = 'https://lvlcs2.com';
-const FRESH = 600, SHELF = 3600, LEVEL = 3600, WAIT = 7000, MOST = 8e6, PICTURE = 1e6;
+const FRESH = 600, SHELF = 3600, LEVEL = 3600, COINS = 3 * 86400, WAIT = 7000, MOST = 8e6, PICTURE = 1e6;
 const SAFE = { 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex' };
 const json = (body, status = 200, seconds = 0) => new Response(JSON.stringify(body), { status, headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8', 'cache-control': seconds ? 'public, max-age=' + seconds : 'no-store' } });
 const sorry = status => json({ error: status }, status);
@@ -103,7 +103,8 @@ export function matches(raw) {
   return out;
 }
 
-// Medals change seldom and are the slow part, so they are kept for an hour. The address they are kept under cannot be asked for from outside.
+// The medals in a public Steam inventory, for players csxp.gg does not know. They change seldom and are slow to read, so they are kept for an hour.
+// The address they are kept under cannot be asked for from outside.
 async function inventory(id, keep) {
   const key = new Request('https://lvlcs2.com/api/kept/2/' + id), had = await caches.default.match(key);
   if (had) return { open: await had.json() };
@@ -122,30 +123,57 @@ export function reading(raw) {
   const d = raw?.data, at = d?.cs?.updated_at * 1000, whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, out = {};
   if (d?.cs?.exact_xp === true && whole(d.cs.level, 1, 40) && whole(d.cs.level_xp, 0, 4999) && whole(at, 1, Date.now() + 6e5)) Object.assign(out, { level: d.cs.level, xp: d.cs.level_xp, read: at });
   if (whole(d?.service_medal?.year, 2015, 2100) && whole(d.service_medal.tier, 0, 6)) out.service = { year: d.service_medal.year, tier: d.service_medal.tier };
+  if (whole(d?.cs?.collectible_count, 1, 9999)) out.count = d.cs.collectible_count;
   return out;
 }
 export const thrifty = (limit, left, reset, now) => limit > 0 && left < limit * Math.min(1, Math.max(0, reset - now / 1000) / 2629800) / 2;
-async function level(id, env, keep) {
-  if (!env.CSXP_KEY) return {};
-  const at = name => new Request('https://lvlcs2.com/api/kept/' + name), had = await caches.default.match(at('level/' + id));
-  if (had) return had.json();
-  if (await caches.default.match(at('pause'))) return {};
-  const got = await quiet(get(CSXP + 'v1/players/' + id, { authorization: 'Bearer ' + env.CSXP_KEY }, 1e5, 2500)), told = name => Number(got.said?.get(name) ?? NaN);
+const at = name => new Request('https://lvlcs2.com/api/kept/' + name);
+// One question with the key. It has a number of requests a month: when they go too fast, nobody is asked for for a while.
+async function csxp(path, env, keep, most) {
+  if (!env.CSXP_KEY || await caches.default.match(at('pause'))) return { status: 0 };
+  const got = await quiet(get(CSXP + 'v1/players/' + path, { authorization: 'Bearer ' + env.CSXP_KEY }, most, 2500)), told = name => Number(got.said?.get(name) ?? NaN);
   const rest = got.status === 429 ? Math.min(LEVEL, Math.max(60, told('retry-after') || 60)) : got.status === 401 || got.status === 403 || thrifty(told('x-quota-limit'), told('x-quota-remaining'), told('x-quota-reset'), Date.now()) ? FRESH : 0;
   if (rest) keep(caches.default.put(at('pause'), json({}, 200, rest)));
-  let out = {}; if (got.status === 200) try { out = reading(JSON.parse(words(got))); } catch { /* no level then */ }
-  if (got.status === 200 || got.status === 404) keep(caches.default.put(at('level/' + id), json(out, 200, got.status === 404 && told('retry-after') ? 120 : LEVEL)));      // 404 with a time: looked up for the first time now
+  let raw = null; if (got.status === 200) try { raw = JSON.parse(words(got)); } catch { /* nothing then */ }
+  return { status: got.status, raw, soon: got.status === 404 && !!told('retry-after') };                      // 404 with a time: looked up for the first time now
+}
+async function level(id, env, keep) {
+  const had = await caches.default.match(at('level/' + id)); if (had) return had.json();
+  const got = await csxp(id, env, keep, 1e5), out = reading(got.raw);
+  if (got.status === 200 || got.status === 404) keep(caches.default.put(at('level/' + id), json(out, 200, got.soon ? 120 : LEVEL)));
   return out;
+}
+// Medals, coins, pins and trophies as csxp.gg lists them, under the names the game gives: the tier of a service medal and the rating of a
+// Premier medal are told by its picture.
+export function coins(raw) {
+  const list = raw?.data?.collectibles, medals = {}, shelf = []; if (!Array.isArray(list)) return null;
+  for (const x of list) {
+    const art = typeof x?.image_url === 'string' && x.image_url.match(/\/images\/([a-z0-9_]{3,60}?)(?:_small)?_png\.png$/)?.[1]; if (!art || typeof x.name !== 'string') continue;
+    const [, year, tier = 1] = art.match(/^service_medal_(20\d\d)(?:_(?:lvl)?([1-6]))?$/) || [];
+    if (year && !(medals[year]?.tier >= +tier)) medals[year] = { tier: +tier, at: null };
+    shelf.push({ name: x.name.replace(/(Service Medal) Tier \d$|^(Premier Season .*?Medal) ·.*$/, '$1$2'), image: '/api/picture/coin/' + art + '.png' });
+  }
+  return shelf.length ? { medals, shelf: shelf.slice(0, 600) } : null;
+}
+// They cost a request of their own, so they are asked for again only when their number or the service medal has changed, or after three days.
+// Steam's inventory stands in for a player csxp.gg has no level of, and while its requests have to last.
+async function collected(id, stands, env, keep) {
+  const { count, read, service } = await stands, mark = [count, service?.year, service?.tier].join(), key = at('coins/' + id), had = count && await caches.default.match(key), old = had ? await had.json() : null;
+  if (old?.mark === mark) return { open: old.open };
+  const seen = async () => { const open = count ? coins((await csxp(id + '/collectibles', env, keep, 1e6)).raw) : null; if (open) keep(caches.default.put(key, json({ mark, open }, 200, COINS))); return open && { open }; };
+  const known = read && await seen(); if (known) return known;
+  const own = await inventory(id, keep); if (own.open) return own;
+  return !read && await seen() || (old ? { open: old.open } : own);
 }
 async function player(kind, value, env, keep) {
   const played = id => env.LEETIFY_KEY ? quiet(get(LEETIFY + '/v3/profile?steam64_id=' + id, { _leetify_key: env.LEETIFY_KEY })) : { status: 0 };
   const page = quiet(get(STEAM + (kind === 'id' ? '/profiles/' : '/id/') + value + '/?xml=1'));
-  const early = kind === 'id' ? [inventory(value, keep), played(value), overload(value), level(value, env, keep)] : null;
+  const all = id => { const stands = level(id, env, keep); return [collected(id, stands, env, keep), played(id), overload(id), stands]; }, early = kind === 'id' ? all(value) : null;
   const got = await page;
   if (got.status !== 200) return sorry(502);
   const who = profile(words(got));
   if (!who) return json({ error: 404 }, 404, 300);
-  const [{ open, hidden }, games, streak, stands] = await Promise.all(early || [inventory(who.id, keep), played(who.id), overload(who.id), level(who.id, env, keep)]);
+  const [{ open, hidden }, games, streak, { count, ...stands }] = await Promise.all(early || all(who.id));
   let history = null, rating = null;
   if (games.status === 200) try { const told = JSON.parse(words(games)); history = matches(told); if (rated(told?.ranks?.premier)) rating = told.ranks.premier; } catch { /* said below: the matches cannot be read now */ }
   if (games.status === 404) history = [];
@@ -160,10 +188,11 @@ function wanted(path) {
 }
 
 async function picture(kind, name) {
-  const url = kind === 'avatar' ? 'https://avatars.fastly.steamstatic.com/' + name + '_full.jpg' : 'https://community.akamai.steamstatic.com/economy/image/' + name + '/128fx96f';
-  const got = await quiet(get(url, {}, PICTURE));
+  const url = kind === 'avatar' ? 'https://avatars.fastly.steamstatic.com/' + name + '_full.jpg' : kind === 'coin' ? SITE + '/assets/coins/' + name + '.webp' : 'https://community.akamai.steamstatic.com/economy/image/' + name + '/128fx96f';
+  let got = await quiet(get(url, {}, PICTURE)), days = 7;
+  if (kind === 'coin' && got.status !== 200) { got = await quiet(get('https://csxp.gg/images/' + name + '_small_png.png', {}, PICTURE)); days = 1; }      // newer than the pictures here: a small one until they are added
   if (got.status !== 200 || !/^image\/(?:png|jpeg|webp)$/.test(got.type)) return sorry(got.status === 404 ? 404 : 502);
-  return new Response(got.bytes, { headers: { ...SAFE, 'content-type': got.type, 'cache-control': 'public, max-age=604800, immutable' } });
+  return new Response(got.bytes, { headers: { ...SAFE, 'content-type': got.type, 'cache-control': 'public, max-age=' + days * 86400 + ', immutable' } });
 }
 
 /* ---- The short link ---- */
@@ -200,7 +229,7 @@ export default {
     const from = request.headers.get('sec-fetch-site');
     if (from && from !== 'same-origin' && from !== 'none') return sorry(403);    // other sites cannot use it for their visitors
     const { origin, pathname } = new URL(request.url);
-    const asked = pathname.match(/^\/api\/player\/(?:(id)\/(7656119\d{10})|(name)\/([\w-]{2,32}))$/), shown = pathname.match(/^\/api\/picture\/(?:(avatar)\/([0-9a-f]{40})\.jpg|(item)\/([\w-]{60,400})\.png)$/);
+    const asked = pathname.match(/^\/api\/player\/(?:(id)\/(7656119\d{10})|(name)\/([\w-]{2,32}))$/), shown = pathname.match(/^\/api\/picture\/(?:(avatar)\/([0-9a-f]{40})\.jpg|(item)\/([\w-]{60,400})\.png|(coin)\/([a-z0-9_]{3,60})\.png)$/);
     const sought = asked || shown ? null : wanted(pathname);
     if (!asked && !shown && !sought) return sorry(404);
     // What was read a moment ago is handed out again. The question mark and all behind it are left out, so they cannot force a new reading.
@@ -208,7 +237,7 @@ export default {
     if (had) return had;
     const gate = asked || sought ? env.PLAYERS : env.PICTURES;
     if (!gate || !(await gate.limit({ key: request.headers.get('cf-connecting-ip') || 'none' })).success) return sorry(429);
-    const answer = sought ? await find(sought) : asked ? await player(asked[1] || asked[3], asked[2] || asked[4], env, p => ctx.waitUntil(p)) : await picture(shown[1] || shown[3], shown[2] || shown[4]);
+    const answer = sought ? await find(sought) : asked ? await player(asked[1] || asked[3], asked[2] || asked[4], env, p => ctx.waitUntil(p)) : await picture(shown[1] || shown[3] || shown[5], shown[2] || shown[4] || shown[6]);
     if (/max-age/.test(answer.headers.get('cache-control'))) ctx.waitUntil(cache.put(key, answer.clone()));
     return answer;
   }
