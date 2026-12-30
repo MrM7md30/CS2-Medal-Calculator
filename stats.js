@@ -121,8 +121,8 @@ globalThis.LvlStats = {
     const todo = (head, says, href, sign, go, T) => '<div class="todo"><h3>' + esc(head) + '</h3><p>' + esc(says) + '</p><a class="btn" href="' + href + '" target="_blank" rel="noopener noreferrer">' + (sign ? icon(sign) : '') + '<span>' + esc(go) + '</span></a><p>' + esc(T.stSoon) + '</p></div>';
     // Leetify asks every site with its data for this badge, unaltered and with this link: one for dark pages, one for light ones.
     const badge = '<a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">' + [['white', 115], ['black', 112]].map(([ink, h]) => '<img src="' + ('/assets/leetify-' + ink) + '.png" alt="Data provided by Leetify" width="270" height="' + h + '" loading="lazy">').join('') + '</a>';
-    // Where the figures come from: the player's page on each site. csxp.gg gives its data for free and asks for nothing but this.
-    const sources = (T, id) => '<div class="feeds"><p id="sBy">' + esc(T.stBy) + '</p><ul dir="ltr" aria-labelledby="sBy">' + [['i-csxp', 'csxp.gg', 'csxp.gg/players/'], ['i-leetify', 'Leetify', 'leetify.com/app/profile/'], ['i-steam', 'Steam', 'steamcommunity.com/profiles/']]
+    // Where the figures come from: the player's page on each site. csxp.gg gives its data for free and asks for nothing but this. Leetify is named once, by its badge under the matches.
+    const sources = (T, id) => '<div class="feeds"><p id="sBy">' + esc(T.stBy) + '</p><ul dir="ltr" aria-labelledby="sBy">' + [['i-csxp', 'csxp.gg', 'csxp.gg/players/'], ['i-steam', 'Steam', 'steamcommunity.com/profiles/']]
       .map(([sign, name, path]) => '<li><a href="https://' + path + id + '" target="_blank" rel="noopener noreferrer">' + icon(sign) + '<span>' + name + '</span></a></li>').join('') + '</ul></div>';
     function drawPlayer(T) {
       const p = player;

@@ -790,7 +790,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .whose h1 { font-size: 23px; font-weight: 900; line-height: 1.25; color: var(--white); text-transform: none !important; overflow-wrap: anywhere; }
 .whose p { color: var(--muted); font-size: 13.5px; }
 .feeds p { margin-bottom: 8px; color: var(--muted); font-size: 13.5px; }
-.feeds ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.feeds ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .feeds a { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--well); color: var(--text); font-size: 14px; font-weight: 700; text-decoration: none; }
 .feeds a:hover { border-color: var(--on-line); color: var(--white); }
 .feeds svg { flex: none; width: 19px; height: 19px; }
