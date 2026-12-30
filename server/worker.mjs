@@ -124,7 +124,9 @@ export function reading(raw) {
   if (d?.cs?.exact_xp === true && whole(d.cs.level, 1, 40) && whole(d.cs.level_xp, 0, 4999) && whole(at, 1, Date.now() + 6e5)) Object.assign(out, { level: d.cs.level, xp: d.cs.level_xp, read: at });
   if (whole(d?.service_medal?.year, 2015, 2100) && whole(d.service_medal.tier, 0, 6)) out.service = { year: d.service_medal.year, tier: d.service_medal.tier };
   if (whole(d?.cs?.collectible_count, 1, 9999)) out.count = d.cs.collectible_count;
-  if (whole(d?.steam?.bans?.game_bans, 0, 999)) out.gameBans = d.steam.bans.game_bans;                          // of all games on Steam
+  const bans = d?.steam?.bans, days = bans?.days_since_last_ban;
+  if (whole(bans?.game_bans, 0, 999)) out.gameBans = bans.game_bans;                                            // of all games on Steam
+  if (out.gameBans && whole(days, 0, 9999)) out.banned = Date.now() - days * 864e5;                             // the latest moment the last one can be from
   return out;
 }
 export const thrifty = (limit, left, reset, now) => limit > 0 && left < limit * Math.min(1, Math.max(0, reset - now / 1000) / 2629800) / 2;

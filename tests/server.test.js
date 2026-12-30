@@ -82,6 +82,14 @@ test('medals and badges come from csxp.gg, and Steam stands in where it knows no
   assert.ok(!(JSON.stringify([...one.r.headers]) + JSON.stringify(one.body)).includes(XP_KEY));
   assert.equal(p.gameBans, 0); assert.equal(P.clean((await ask(id, { env, answers: { level: level(5, 2, {}, 2), coins } })).body).gameBans, 2);
   for (const bad of [null, -1, '<b>']) assert.equal(P.clean((await ask(id, { env, answers: { level: level(5, 2, {}, bad), coins } })).body).gameBans, null, 'nothing is said when nobody knows');
+  // A ban from before two service medals or a match on Valve's servers cannot be from CS. Nothing less proves it.
+  const DAY = 864e5, year = y => Date.UTC(y, 0, 31), gone = Math.floor((Date.now() - year(2022)) / DAY), told = async days => P.clean((await ask(id, { env, answers: { page: xml.replace('<memberSince>', '<vacBanned>0</vacBanned><memberSince>'), coins, games: '{"recent_matches":[]}', level: level(5, 2, {}, 2).replace('"game_bans":2', '"game_bans":2,"days_since_last_ban":' + days) } })).body);
+  const past = await told(gone); assert.equal(new Date(past.banned).getUTCFullYear(), 2022); assert.equal(P.elsewhere(past), true); assert.equal(P.elsewhere(await told(0)), false);
+  for (const bad of [-1, 1.5, '"<b>"', null]) { const x = await told(bad); assert.equal(x.banned, null); assert.equal(P.elsewhere(x), false); }
+  const ban = { gameBans: 1, banned: year(2022), vac: false, medals: {}, matches: [] }, ok = more => P.elsewhere({ ...ban, ...more });
+  assert.deepEqual([ok({}), ok({ medals: null, matches: null }), ok({ medals: { 2022: { tier: 5 }, 2023: { tier: 1 } } }), ok({ matches: [{ at: year(2022) + DAY / 2 }] }), ok({ matches: [{ at: year(2022) - DAY }] })], [false, false, false, false, false]);
+  assert.deepEqual([ok({ medals: { 2023: { tier: 1 }, 2025: { tier: 1 } } }), ok({ medals: { 2026: { tier: 2 } } }), ok({ matches: [{ at: year(2022) + 2 * DAY }] })], [true, true, true]);
+  const sure = { medals: { 2026: { tier: 2 } } }; for (const more of [{ vac: true }, { vac: null }, { gameBans: 0 }, { gameBans: null }, { banned: null }]) assert.equal(ok({ ...sure, ...more }), false);
   // The same number and the same service medal: nothing new to ask for. Otherwise once more.
   const again = async (answer, coinsNow = coins) => { const kept = new Map([...one.kept].filter(([k]) => k.includes('/kept/coins/'))); return ask(id, { env, kept, answers: { level: answer, coins: coinsNow } }); };
   const same = await again(level(5)); assert.equal(wants(same, '/collectibles'), 0); assert.deepEqual(same.body.shelf, one.body.shelf);

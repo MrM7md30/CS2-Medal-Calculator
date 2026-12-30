@@ -804,7 +804,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .state { display: grid; gap: 8px; }
 .state li { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 14px; line-height: 1.4; }
 .state svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
-.state .ok svg { color: var(--sky); } .state .bad, .state .bad svg { color: var(--bad); } .state .bolt svg { color: var(--gold); }
+.state .ok svg { color: var(--sky); } .state .bad, .state .bad svg { color: var(--bad); } .state .bolt svg { color: var(--gold); } .state .past { color: var(--muted); }
 .state a { color: var(--muted); font-size: 13px; text-underline-offset: 3px; }
 .quiet-link { min-height: 32px; color: var(--sky); font-size: 13.5px; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
 .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }

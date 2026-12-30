@@ -36,9 +36,17 @@
       id: raw.id, name: text(raw.name, 32) || raw.id, avatar: picture(raw.avatar), since: whole(raw.since, 2003, 2100) ? raw.since : null,
       updated: whole(raw.updated, 1, 1e14) ? raw.updated : null, level, xp: level === null ? null : level === 40 ? 0 : raw.xp, read: level === null ? null : raw.read, medals, matches,
       service: whole(service?.year, 2015, 2100) && whole(service.tier, 0, 6) ? { year: service.year, tier: service.tier } : null,
-      vac: typeof raw.vac === 'boolean' ? raw.vac : null, gameBans: whole(raw.gameBans, 0, 999) ? raw.gameBans : null, streak: whole(raw.streak, 1, 999) ? raw.streak : 0, rating: rated(raw.rating) ? raw.rating : null, closed: raw.closed === true,
+      vac: typeof raw.vac === 'boolean' ? raw.vac : null, gameBans: whole(raw.gameBans, 0, 999) ? raw.gameBans : null, banned: whole(raw.banned, 1, 1e14) ? raw.banned : null, streak: whole(raw.streak, 1, 999) ? raw.streak : 0, rating: rated(raw.rating) ? raw.rating : null, closed: raw.closed === true,
       shelf: list(raw.shelf).map(x => ({ name: text(x.name, 80), image: picture(x.image) })).filter(x => x.name && x.image).slice(0, 600)
     };
+  }
+
+  // A game ban on Steam can be from any game. One in CS keeps the account off Valve's servers for good, so whoever has played there or earned
+  // service medals since the last ban has none in CS. One medal alone could have been taken with XP from before; for a second, all of it is new.
+  function elsewhere(p) {
+    if (!p.gameBans || !p.banned || p.vac !== false) return false;
+    const year = new Date(p.banned).getUTCFullYear(), since = Object.entries(p.medals || {}).reduce((sum, [y, m]) => sum + (+y > year ? m.tier : 0), 0);
+    return since > 1 || (p.matches || []).some(m => m.at > p.banned + 864e5);
   }
 
   // The game names its medals, coins and pins in English, and the name says what each is. In the order they are shown.
@@ -233,6 +241,6 @@
   // Matches of an average until the weekly threshold.
   const toCap = (xp, base) => xp >= C.WEEK_CAP || !(base > 0) ? 0 : Math.ceil((C.toBase(C.WEEK_CAP) - C.toBase(xp)) / base - 1e-9);
 
-  const api = { who, name, found, clean, kinds, tally, art, versus, sum, gained, follow, goals, missed, own, reading, place, newest, restart, tier, toCap, cleanTrail, mark, weeks };
+  const api = { who, name, found, clean, elsewhere, kinds, tally, art, versus, sum, gained, follow, goals, missed, own, reading, place, newest, restart, tier, toCap, cleanTrail, mark, weeks };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MedalPlayer = api;
 })(globalThis);
