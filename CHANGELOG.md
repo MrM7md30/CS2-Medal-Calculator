@@ -1,5 +1,14 @@
 # LVL CS2 release notes
 
+## 3.28.0 · 2026-12-31
+
+- **The week of every player, with or without Leetify.** In My Stats the bar of the week was counted from the matches of Leetify, so it was missing for everyone without an account there. Now it follows the readings of csxp.gg on every profile. What nobody can tell is said: a week csxp.gg has not read yet, and XP that can be of the week before.
+- Fixed: a match logged by hand while a reading of csxp.gg was on its way counted twice. A goal marked by hand stays when an older reading comes in, and so does a level that was typed in shortly before the account was linked.
+- When csxp.gg has read less XP than the matches in the log were estimated at, its figure counts.
+- A plan keeps the fraction of an average match instead of cutting it off: at the usual average, plans in Rush, Retakes, Arms Race, Casual and Deathmatch get up to 1.6% shorter. Premier and Competitive stay the same.
+- The result names the weekly mission it counts on, and the setup shows the XP of the week it starts from. A date that would take more than 24 hours a day is called out of reach, with the first one that works.
+- Fixed in the tracker: “All modes” covered the modes above it on high screens, and numbers in the note under the matches stood in lines of their own.
+
 ## 3.27.0 · 2026-12-31
 
 - **The week follows csxp.gg.** The XP of the week, and with it the multiplier, now grows as soon as csxp.gg has read a player’s level, without waiting for the match to reach Leetify. All modes are in it. When the match arrives, it takes the place of its XP and nothing is counted twice.

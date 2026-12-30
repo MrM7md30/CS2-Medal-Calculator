@@ -32,7 +32,7 @@ globalThis.LvlStats = {
         const r = await ask('player/' + next, stop.signal);
         const found = r.ok ? P.clean(await r.json()) : null;
         if (now !== turn) return;
-        if (found) { player = found; who = next; state = 'shown'; readAt = Date.now(); store.set('player', who); if (!me && P.own(store.get('standing'), found.id) || mine()) claim(); if (mine()) take(found); if (isSaved(found.id)) keep(); ui.address(); }
+        if (found) { if (player?.rows && player.id === found.id && C.matchWeek(player.read).id === C.matchWeek(found.read).id) found.rows = player.rows; player = found; who = next; state = 'shown'; readAt = Date.now(); store.set('player', who); if (!me && P.own(store.get('standing'), found.id) || mine()) claim(); if (mine()) take(found); if (isSaved(found.id)) keep(); ui.address(); }
         else if (!player) state = r.ok || r.status === 404 ? 'none' : 'busy';
       } catch { if (now !== turn) return; if (!player) state = 'busy'; } finally { clearTimeout(timer); }
       ui.render();
@@ -50,11 +50,13 @@ globalThis.LvlStats = {
       ui.render(); if (people) $('sFound').querySelector('button').focus();
     }
 
-    // The week by the readings of csxp.gg. The server is asked for them once a week at most: after that each new one is put on the last.
+    // The week by the readings of csxp.gg, for the profile that is open. The own account asks for them once a week at most: after that each new one is put on the last.
     async function measure(p) {
+      if (p.asking) return; p.asking = true;
       const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
-      try { const r = await ask('week/' + p.id, stop.signal); if (r.ok) p.rows = P.rows(await r.json()); } catch { /* the matches tell the week until the next answer */ } finally { clearTimeout(timer); }
-      if (p.rows && home?.p === p && me?.id === p.id) { take(p); ui.render(); }
+      try { const r = await ask('week/' + p.id, stop.signal); p.rows = r.ok ? P.rows(await r.json()) : null; } catch { p.rows = null; } finally { clearTimeout(timer); p.asking = false; }      // null: the matches tell the week until the next answer
+      if (p.rows && home?.p === p && me?.id === p.id) take(p); else if (player !== p) return;
+      ui.render();
     }
     // The own account's answer goes into every section at once. New matches are said in a line.
     function take(p) {
@@ -109,10 +111,13 @@ globalThis.LvlStats = {
     const tier = () => player ? P.tier(player, mine() ? own : null, ui.year()) : 0;
     const monday = () => ui.week().next - 7 * 864e5;
     const place = () => P.place(player, mine() ? own : null, monday(), ui.now());
-    // The own week is the tracker's: matches of the account and those logged by hand.
+    // The week of another player is what csxp.gg read, or what the matches give where it has read nothing.
+    const theirs = () => { const s = P.theirs(player, ui.now(), player.rows); if (s.by === 'wait') measure(player); return s; };
+    // The own week is the tracker's: what csxp.gg read, matches of the account and those logged by hand.
     const summary = () => {
-      const s = P.sum(player.matches || [], monday(), ui.now()); if (!mine()) return s;
-      const logged = ui.logged(); return { ...s, xp: ui.weekXP(), week: (player.matches || []).filter(m => logged.has(m.at) && m.at >= monday()).map(m => ({ ...m, gain: logged.get(m.at).xp, rate: logged.get(m.at).rate })) };
+      if (!mine()) return theirs();
+      const s = P.sum(player.matches || [], monday(), ui.now()), w = own?.week?.w === ui.week().id ? own.week : null, logged = ui.logged();
+      return { ...s, by: w ? 'read' : player.asking ? 'wait' : player.rows === null ? 'fail' : null, more: ui.unsure(), ...(w?.since > monday() && !w.more ? { from: w.since } : {}), xp: ui.weekXP(), week: (player.matches || []).filter(m => logged.has(m.at) && m.at >= monday()).map(m => ({ ...m, gain: logged.get(m.at).xp, rate: logged.get(m.at).rate })) };
     };
     const row = (name, value) => '<div><dt>' + esc(name) + '</dt><dd>' + value + '</dd></div>';
     const button = (id, sign, text, more = '') => '<button type="button" class="btn' + more + '" data-stats="' + id + '">' + (sign ? icon(sign) : '') + '<span>' + esc(text) + '</span></button>';
@@ -168,8 +173,8 @@ globalThis.LvlStats = {
     let duel = null;                                    // the duel as it stands, for its picture
     function drawVersus(T) {
       const on = facing && home && me && !mine(); $('sVs').hidden = !on; if (!on) return paint($('sVs'), '');
-      const v = P.versus(home.p, player, monday(), ui.now(), ui.weekXP()), two = x => new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 }).format(x);
-      const NAME = { rounds: T.stAvg, share: T.stWin, week: T.weekNow, streak: T.stRun, service: T.stShelf, all: T.stCase }, say = (key, x) => x === null ? '–' : key === 'share' ? x + '%' : key === 'rounds' ? two(x) : n(x);
+      const s = theirs(), v = P.versus(home.p, player, [ui.unsure() ? null : ui.weekXP() + (s.by === 'read' ? ui.goalXP() : 0), s.more ? null : s.xp]), two = x => new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 }).format(x);
+      const NAME = { rounds: T.stAvg, share: T.stWin, week: s.by === 'read' ? T.sWeek : T.weekNow, streak: T.stRun, service: T.stShelf, all: T.stCase }, say = (key, x) => x === null ? '–' : key === 'share' ? x + '%' : key === 'rounds' ? two(x) : n(x);
       const side = (p, c) => '<div class="' + c + '">' + portrait(p, 64) + '<b><bdi>' + esc(p.name) + '</bdi></b></div>';
       paint($('sVs'), '<h2 id="sVsTitle">' + esc(T.stVs) + '</h2><div class="rivals">' + side(home.p, 'us') + '<p class="score"><b' + (v.a >= v.b ? ' class="up"' : '') + '>' + v.a + '</b><i aria-hidden="true">:</i><b' + (v.b >= v.a ? ' class="up"' : '') + '>' + v.b + '</b></p>' + side(player, 'them') + '</div><ul class="lines">' +
         v.rows.map(r => { const top = Math.max(r.a || 0, r.b || 0) || 1, cell = (x, y, c) => '<b class="' + c + (x !== null && y !== null && x > y ? ' up' : '') + '" dir="ltr" style="--f:' + Math.round((x || 0) / top * 100) + '%">' + say(r.key, x) + '</b>'; return '<li>' + cell(r.a, r.b, 'us') + '<span>' + esc(NAME[r.key]) + '</span>' + cell(r.b, r.a, 'them') + '</li>'; }).join('') + '</ul><div class="acts">' + (canShare() ? button('duel-share', 'i-share', T.stVsShare, ' gold') : button('duel-copy', 'i-copy', T.copyImage, ' gold')) + button('duel-save', 'i-save', T.download) + '</div>');
@@ -197,7 +202,7 @@ globalThis.LvlStats = {
     function pace(s, at) {
       const { first, last, open, soon, over } = ui.season(), mode = { ...ui.mode('competitive'), value: s.average };
       if (over || !(C.baseXP(mode) > 0)) return null;
-      const now = tier(), cal = C.calendar({ start: ui.iso(open), end: ui.iso(last), current: now, target: now + 1, level: at.level, xp: at.xp, missions: true, reward: C.AVERAGE, weekXP: soon ? 0 : Math.round(s.xp) });
+      const now = tier(), cal = C.calendar({ start: ui.iso(open), end: ui.iso(last), current: now, target: now + 1, level: at.level, xp: at.xp, missions: true, reward: C.AVERAGE, weekXP: soon ? 0 : Math.round(s.xp || 0) });
       const r = C.estimate(cal, mode);
       return r.impossible ? null : Math.max(1, Math.ceil(r.count / Math.max(1, (last - open + 1) / 7)));
     }
@@ -224,26 +229,30 @@ globalThis.LvlStats = {
         '<p class="how">' + digits(esc(how)) + (mine() ? ' <button type="button" data-stats="fix">' + esc(T.stFix) + '</button>' : '') + '</p>');
     }
 
+    // Read for another player, the week has their mission in it, which nobody can tell apart: then it is all the XP of the week, and what is left at a multiplier is not said.
     function drawWeek(T, s) {
-      $('sWeek').hidden = !player.matches?.length && !s.xp;
-      const g = C.weeklyProgress(s.xp), base = C.baseXP({ ...ui.mode('competitive'), value: s.average }), more = P.toCap(s.xp, base);
-      paint($('sWeekXP'), n(Math.round(s.xp)) + ' XP');
-      ui.stairs($('sStairs'), { xp: s.xp, stage: g.stage });
+      const whole = !mine() && s.by === 'read', known = s.xp !== null, xp = s.xp || 0, g = C.weeklyProgress(xp), base = C.averageXP({ ...ui.mode('competitive'), value: s.average }), more = P.toCap(xp, base);
+      $('sWeek').hidden = !mine() && !player.level && !known;                      // an account nobody has data of
+      $('sWeekName').textContent = whole ? T.sWeek : T.weekNow;
+      paint($('sWeekXP'), known ? n(Math.round(xp)) + (s.more ? '–' + n(Math.round(xp + s.more)) : '') + ' XP' : s.by === 'wait' ? '…' : '–');
+      ui.stairs($('sStairs'), { xp, stage: known ? g.stage : undefined });
       $('sEach').hidden = !base;
-      if (base) [...$('sStairs').children].slice(0, 3).forEach((x, i) => paint(x.querySelector('span'), fig('+' + n(base * C.RATES[i]))));
-      paint($('sLeft'), digits(esc(g.stage < 3 ? more ? t('stCap', { x: n(Math.ceil(C.WEEK_CAP - s.xp)), m: count('matches', more) }) : t('left', { x: n(Math.ceil(g.left)), r: rate(g.rate) }) : t('past', { x: n(C.WEEK_CAP) }))));
+      if (base) [...$('sStairs').children].slice(0, 3).forEach((x, i) => paint(x.querySelector('span'), fig('+' + n(Math.round(base * C.RATES[i])))));
+      const left = g.stage < 3 ? more ? t('stCap', { x: n(Math.ceil(C.WEEK_CAP - xp)), m: count('matches', more) }) : t('left', { x: n(Math.ceil(g.left)), r: rate(g.rate) }) : t('past', { x: n(C.WEEK_CAP) });
+      paint($('sLeft'), [known && !whole && left, whole && T.stWeekRead, [s.by === 'fail' ? T.stBusy : s.by === 'read' || s.by === 'wait' ? '' : T.stWeekNone,
+        !mine() && known && !whole && T.stWeekPlay, s.more && t('stWeekPart', { x: n(Math.round(s.more)) }), s.from && t('stWeekFrom', { d: date(Math.floor(s.from / 864e5), 'short') })].filter(Boolean).join(' ')].filter(Boolean).map(x => digits(esc(x))).join('<br>'));
     }
 
     function drawPlay(T, s) {
       const none = !player.matches ? T.stBusy : !player.matches.length ? T.stJoin : T.stNoPlay;
-      if (!s.count) return paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2></header>' + (none === T.stJoin && mine() ? todo(T.stBring, T.stBringSays, 'https://leetify.com/', '', T.stBringGo, T) : '<p class="empty">' + esc(none) + '</p>') + (none === T.stJoin && !mine() ? '<p class="from" dir="ltr"><a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">leetify.com</a></p>' : ''));
+      if (!s.count) return paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2></header>' + (none === T.stJoin && mine() ? todo(T.stBring, own?.read ? T.stBringList : T.stBringSays, 'https://leetify.com/', '', T.stBringGo, T) : '<p class="empty">' + esc(none) + '</p>') + (none === T.stJoin && !mine() ? '<p class="from" dir="ltr"><a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">leetify.com</a></p>' : ''));
       const last = player.matches.filter(m => m.mode !== 'wingman').slice(0, 10).reverse(), top = Math.max(13, ...last.map(m => m.won)), gains = new Map(s.week.map(m => [m.at, m])), two = v => new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 }).format(v);
       paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2><p>' + digits(esc(t('stFrom', { m: count('matches', s.count) }))) + '</p></header>' +
         '<div class="scores"><p><span>' + esc(T.stAvg) + '</span><b dir="ltr">' + two(s.average) + '</b></p><p><span>' + esc(T.stWin) + '</span><b dir="ltr">' + Math.round(s.share * 100) + '%</b></p></div>' +
         '<div class="form" dir="ltr" aria-hidden="true">' + last.map(m => '<i' + (m.won > m.lost ? ' class="w"' : '') + ' style="--v:' + (m.won / top).toFixed(3) + '"><b>' + m.won + '</b></i>').join('') + '</div>' +
         '<p class="bar-keys" aria-hidden="true"><span class="w">' + esc(T.stWon) + '</span><span>' + esc(T.stLost) + '</span></p>' +
         '<p class="told newest">' + digits(esc(newest(player))) + '</p>' + '<ol class="games">' + player.matches.slice(0, 6).map(m => { const g = gains.get(m.at); return '<li' + (m.won > m.lost ? ' class="w"' : '') + '>' + icon('m-' + m.mode) + '<span class="what"><b><bdi>' + esc(m.map || ui.modeName(m.mode)) + '</bdi></b><small>' + esc(ui.modeName(m.mode)) + '</small></span><span class="end num" dir="ltr">' + m.won + '–' + m.lost + '</span><span class="got num" dir="ltr">' + (g ? '+' + n(g.gain) + '<em>' + rate(g.rate) + '</em>' : '<small>' + esc(date(Math.floor(m.at / 864e5), 'short')) + '</small>') + '</span></li>'; }).join('') + '</ol>' +
-        '<p class="told">' + esc(mine() ? T.stAuto + ' ' + T.stLate : T.stNote) + '</p><p class="from" dir="ltr">' + badge + '<a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
+        '<p class="told">' + esc(!mine() ? T.stNote : own?.read ? T.stAutoXP : T.stAuto + ' ' + T.stLate) + '</p><p class="from" dir="ltr">' + badge + '<a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
     }
 
     function render() {
@@ -323,6 +332,6 @@ globalThis.LvlStats = {
     // The picture in the header leads to the visitor's own profile, whoever was looked at last.
     $('mine').addEventListener('click', () => { if (!me) return; ui.show('stats'); scrollTo({ top: 0 }); if (!mine()) { opened.clear(); load('id/' + me.id); } });
     // Opened: what is kept is shown at once, and read again when it is older than a few minutes.
-    return { render, sync, tell, own: () => own, matches: () => home?.p.matches || [], shown: () => state === 'shown' && player ? player.id : null, guest: visitor, linked: () => !!me && !(home && !home.p.matches?.length), newest: () => newest(home?.p), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
+    return { render, sync, tell, own: () => own, matches: () => home?.p.matches || [], shown: () => state === 'shown' && player ? player.id : null, guest: visitor, linked: () => !!me && !(home && !home.p.matches?.length), read: () => !!me && !!own?.read, newest: () => newest(home?.p), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
   }
 };

@@ -27,7 +27,7 @@ Open the **[Calculator](https://lvlcs2.com/calculator/)**. In **Player setup**, 
 - **Goal · I have a date:** pick a target date (or **+30 days**, **+90 days**, **Season end**). The page shows the **daily playtime needed**.
 - **Time · I have set hours:** enter how long you can play a day. The page shows the **expected medal date**.
 
-Then choose the **medal you have**, the **medal you want**, and enter your **level** and the **XP in this level** from your CS2 profile. The result shows the medal, the time a day, the medal date, the mode, the number of matches (and how many a week) and the total playtime.
+Then choose the **medal you have**, the **medal you want**, and enter your **level** and the **XP in this level** from your CS2 profile. The result shows the medal, the time a day, the medal date, the mode, the number of matches (and how many a week), the weekly mission it counts on and the total playtime.
 
 In the example above, a player at level 14 with no medal yet needs **1 h 14 min of Competitive a day** to reach the **Blue Service Medal 2027** by 31 December 2027: 897 matches, 18 a week.
 

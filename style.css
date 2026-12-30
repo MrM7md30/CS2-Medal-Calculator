@@ -644,9 +644,11 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 /* Lists of modes start with the four that matter most. */
 #rows:not(.all) .rest, #picks:not(.all) button:nth-child(n + 5):not([aria-checked=true]) { display: none; }
 .modes > .all-modes { margin: 12px 18px; }
-.picks + .all-modes { margin-top: calc(6px - clamp(18px, 3.3dvh, 38px)); }
+.picks + .all-modes { margin-top: calc(6px - var(--between)); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px !important; }
 .two .field { margin: 0; }
+.two .hint { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
+.two .hint b { color: var(--text); }
 .two .cap { flex-direction: column; align-items: stretch; gap: 6px; }
 .two .step { display: flex; height: 40px; }
 .two .step input { flex: 1; width: 0 !important; }
@@ -677,7 +679,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .weeks:focus-within:has(:focus-visible) { outline: 2px solid var(--sky); outline-offset: 4px; }
 .versus .acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
 .tracker { display: grid; gap: 16px; grid-template-columns: 338px minmax(0, 1fr) 400px; }
-.log .dock-body { justify-content: flex-start; gap: clamp(18px, 3.3dvh, 38px); }
+.log .dock-body { --between: clamp(18px, 3.3dvh, 38px); justify-content: flex-start; gap: var(--between); }
 .log .rank { margin-top: auto; }
 .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .picks button { display: flex; align-items: center; gap: 11px; min-height: 45px; padding: 4px 11px; border-radius: 2px; border: 1px solid var(--line); background: rgb(var(--lift) / .025); color: var(--text); font-weight: 600; font-size: 13.5px; line-height: 1.25; text-align: left; transition: background .2s, border-color .2s, color .2s; }
@@ -711,7 +713,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .plan-line .num { color: var(--white); font-size: 16px; }
 .plan-line i { display: block; height: 6px; margin-top: 4px; border-radius: 2px; background: linear-gradient(var(--to), var(--sky) var(--p), rgb(var(--lift) / .1) var(--p)); }
 .plan-line .more-to-go { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; }
-.log .dock-body:has(.plan-line:not([hidden])) { gap: clamp(14px, 2.4dvh, 30px); }
+.log .dock-body:has(.plan-line:not([hidden])) { --between: clamp(14px, 2.4dvh, 30px); }
 .notice { align-self: flex-start; padding: 9px 16px; border: 1px solid var(--line-2); border-radius: 2px; background: rgb(var(--lift) / .04); font-size: 13.5px; color: var(--text); }
 .pulse { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 40px; }
 .pulse .big { --size: clamp(54px, 13cqw, 118px); --room: 100cqw; }
@@ -769,7 +771,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .match .icon { width: 28px; height: 28px; color: var(--muted); }
 .match .icon:hover, .match .icon:focus-visible { color: var(--bad); background: rgb(var(--bad-c) / .12); }
 .match .icon svg { width: 11px; height: 11px; }
-.empty { flex: 1; display: grid; place-content: center; padding: 26px 22px; color: var(--muted); text-align: center; }
+.empty { flex: 1; align-content: center; padding: 26px 22px; color: var(--muted); text-align: center; }
 #feed:empty { display: none; }
 
 /* ---------- my stats ---------- */
@@ -1064,7 +1066,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
   :is(.calc:not(.stats), .tracker) > :is(.arena, .modes, .feed) { position: sticky; top: calc(var(--top) + 16px); align-self: start; height: calc(var(--screen) - 36px); min-height: 0; }
   /* With the season medal in it this side can be the longer one: then it scrolls with the page. */
   .calc:not(.stats) > .modes { height: auto; min-height: calc(var(--screen) - 36px); }
-  .log .dock-body:has(.care:not([hidden])) { gap: 13px; }
+  .log .dock-body:has(.care:not([hidden])) { --between: 13px; }
   .setup .dock-body { gap: clamp(7px, 1.2dvh, 18px); padding-block: 12px 14px; }
 }
 @media (min-width: 1340px) and (min-height: 850px) and (max-height: 899px) {

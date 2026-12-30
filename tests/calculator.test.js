@@ -14,6 +14,16 @@ test('all eight match rates plus an hourly input', () => {
   assert.equal(baseXP({ ...premier, value: 13 }), 390);
   assert.equal(baseXP({ ...MODES[3], value: 8 }), 120);
 });
+test('an average keeps its fraction in a plan, a single match gives whole XP', () => {
+  const C = require('../engine/calculator'), T = require('../engine/typical'), of = key => T.matchOf(key);
+  assert.deepEqual(['premier', 'competitive', 'wingman', 'rush', 'retakes', 'casual', 'deathmatch', 'arms'].map(k => Math.round(C.averageXP(of(k)) * 10) / 10), [240, 240, 80, 62.9, 61, 121.9, 57.1, 30.5]);
+  assert.equal(C.averageXP({ ...of('casual'), value: 200 }), 350); assert.equal(C.nextXP(of('rush'), 0), 62 * 4);
+  // Two matches a day for ten days, all at 4×: 20 matches of 62.857 XP.
+  assert.equal(estimate(plan({ start: '2026-01-07', end: '2026-01-13' }), of('rush'), 16).earned, Math.floor(14 * 55 * 8 / 7 * 4));
+  // One match fewer is not enough, whatever the fraction.
+  const cal = plan({ missions: true, reward: 876, level: 14, xp: 1800 }), r = estimate(cal, of('rush'));
+  assert.ok(r.earned >= cal.missing); assert.ok(C.fromBase(0) === 0 && r.count < estimate(cal, { ...of('rush'), value: 62 / 15 }).count, 'the plan is shorter than with a whole number');
+});
 test('Deathmatch truncates points and caps at score 375', () => {
   for (const [value, xp] of [[356,71],[374,74],[375,75],[376,75],[798,75]]) {
     assert.equal(baseXP({ ...dm, value }), xp);
