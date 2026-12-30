@@ -158,6 +158,36 @@ test('the start finds the language, and a lost file never leaves the page empty'
   assert.ok(!page.waits()); assert.equal(page.root.dir, 'ltr');       // open, as it was written, in English
 });
 
+test('the address of an open profile is its link, and no counter is told', () => {
+  const ID = '76561197960287930', opened = (pathname, state) => {
+    const root = { classList: { add() {}, remove() {}, contains: () => false }, dataset: { page: 'calculator' } }; let shown = null;
+    const box = { URLSearchParams, URL, setTimeout() {}, addEventListener() {}, navigator: { languages: ['en'] }, history: { state, replaceState: (a, b, v) => { shown = v; } }, location: { pathname, search: '', hash: '', protocol: 'https:', origin: 'https://lvlcs2.com' }, localStorage: { getItem: () => null }, document: { currentScript: null, documentElement: root, createElement: () => ({}), querySelectorAll: () => [], querySelector: () => null, head: { append() {} } } };
+    vm.runInNewContext(read('boot.js'), box); return [box.LVL_LINK, box.LVL_GUEST, shown];
+  };
+  assert.deepEqual(opened('/p/' + ID, null), [ID, true, '/calculator/#stats'], 'a link someone sent'); assert.deepEqual(opened('/p/' + ID, { profile: 'guest' }), [ID, true, '/calculator/#stats']);
+  assert.deepEqual(opened('/p/' + ID, { profile: 'own' }), [ID, false, '/calculator/#stats'], 'loaded again after it was opened here'); assert.deepEqual(opened('/calculator/', null), [null, false, null]);
+  // address() of app.js: the counter is over before the short link is shown, and never earlier than the visit is counted.
+  const code = read('app.js').replace(/\r\n/g, '\n').match(/  function address\(\) \{\n[\s\S]*?\n  \}\n/)[0], at = (tab, visited, id, beacon) => {
+    const said = [], box = { tab, visited, stats: { shown: () => id, guest: () => false }, usual: () => '/de/calculator/?season=2026', __cfBeacon: beacon, document: { querySelector: () => null, createElement: () => ({}), head: { append: m => said.push(m.name + ' ' + m.content) } } };
+    box.history = { replaceState: (state, _, v) => said.push(v, state && state.profile, box.__cfBeacon) }; vm.runInNewContext(code + 'address();', box); return JSON.parse(JSON.stringify(said));
+  }, token = { token: 'x' };
+  assert.deepEqual(at('stats', true, ID, token), ['referrer strict-origin', '/p/' + ID, 'own', null]); assert.deepEqual(at('stats', true, ID, undefined), ['referrer strict-origin', '/p/' + ID, 'own', { load: 'single' }]);
+  for (const [tab, visited, id, hash] of [['stats', false, ID, '#stats'], ['stats', true, null, '#stats'], ['calc', true, ID, '#calculator'], ['week', true, ID, '#tracker'], ['card', true, ID, '#profile']]) assert.deepEqual(at(tab, visited, id, token), ['/de/calculator/?season=2026' + hash, null, token]);
+});
+
+test('Google starts only when allowed, with the short address, and never again once a profile is open', () => {
+  const start = kept => {
+    const scripts = [], cookies = [], box = { URL, URLSearchParams, Date, location: { origin: 'https://lvlcs2.com', pathname: '/de/calculator/', search: '?season=2027&utm_source=steam' }, localStorage: { getItem: () => JSON.stringify(kept) }, addEventListener() {},
+      document: { referrer: 'https://example.org/a?b=1', querySelector: () => ({ content: 'G-ABCDEF1' }), createElement: () => ({}), head: { append: s => scripts.push(s.src) }, set cookie(v) { cookies.push(v); } } };
+    box.window = box; vm.runInNewContext(read('analytics.js'), box); return { box, scripts, cookies, said: () => JSON.parse(JSON.stringify((box.dataLayer || []).map(a => [...a]))) };
+  };
+  const yes = start('all'), said = yes.said(); assert.equal(yes.scripts.length, 1); assert.deepEqual(said.map(a => a[0]), ['set', 'consent', 'js', 'config'], 'the settings come first, or Google passes them over');
+  assert.equal(said[0][1].page_location, 'https://lvlcs2.com/calculator/?utm_source=steam'); assert.equal(said[0][1].page_referrer, 'https://example.org/'); assert.equal(said[0][1].cookie_domain, 'none');
+  yes.box.LVL_ANALYTICS('over'); assert.equal(yes.box['ga-disable-G-ABCDEF1'], true); yes.box.LVL_ANALYTICS('all'); assert.equal(yes.box['ga-disable-G-ABCDEF1'], true);
+  yes.box.LVL_ANALYTICS('min'); for (const name of ['_ga=', '_ga_ABCDEF1=']) for (const whole of [true, false]) assert.ok(yes.cookies.some(c => c.startsWith(name) && c.includes('Domain=') === whole && c.includes('Max-Age=0')), name);
+  const later = start(null); later.box.LVL_ANALYTICS('over'); later.box.LVL_ANALYTICS('all'); assert.equal(later.scripts.length, 0); assert.equal(start('min').scripts.length, 0);
+});
+
 test('the pages of the languages are the ones the texts give (node tools/build-pages.cjs)', () => {
   for (const [file, text] of Object.entries(require('../tools/build-pages.cjs').build())) assert.ok(read(file).replace(/\r\n/g, '\n') === text, file + ' is out of date');
 });

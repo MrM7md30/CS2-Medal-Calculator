@@ -165,7 +165,10 @@
   // A single match has no half rounds. A new draft starts from the player's average.
   const oneMatch = key => ({ key, value: Math.max(1, Math.round(modeOf(key).value)), xp: null });
   let draft = { key: 'competitive', value: ROUNDS, xp: null };
-  const named = () => ({ '#stats': 'stats', '#tracker': 'week', '#profile': 'card' })[location.hash] || 'calc';
+  const named = () => ({ '#stats': 'stats', '#tracker': 'week', '#profile': 'card' })[location.hash] || (atProfile() ? 'stats' : 'calc');
+  // The address of the page: that of its language and section, or the short link of the profile that is open in My Stats.
+  const atProfile = () => location.pathname.startsWith('/p/'), usual = () => path + (query.toString() ? '?' + query : '');
+  let path = location.pathname, visited = false;      // the page without a profile, and whether the visit has been counted
   let tab = named();
   let solved = [];
   let touring = -1;                                   // the stop the first-visit tour is at, -1 when it is closed
@@ -995,12 +998,26 @@
     for (const k of ['calc', 'stats', 'week', 'card']) { $('view-' + k).hidden = k !== tab; const b = $('tab-' + k); b.setAttribute('aria-selected', k === tab); b.tabIndex = k === tab ? 0 : -1; }
     if (onStage()) { const scene = tab === 'stats' ? $('sScene') : $('arena').querySelector('.scene'), medal = $('medal'); if (medal.parentElement !== scene) scene.querySelector('.beams').after(medal); }
     if (stage) stage.run(onStage());
-    history.replaceState(null, '', location.pathname + location.search + { calc: '#calculator', stats: '#stats', week: '#tracker', card: '#profile' }[tab]);
-    render();
+    address(); render();
     if (tab === 'stats') stats.open();
   }
+  // Whose profile is open is nobody's business but the visitor's. Cloudflare's counter reads the address when the visit begins, with every change
+  // of it, with every figure of speed and when the page is left, and its requests carry the address as the page they come from. So the short link
+  // waits until the visit is counted, and then that counter and Google's are over for this page.
+  function address() {
+    const id = tab === 'stats' && visited ? stats.shown() : null;
+    if (!id) return history.replaceState(null, '', usual() + { calc: '#calculator', stats: '#stats', week: '#tracker', card: '#profile' }[tab]);
+    if (globalThis.__cfBeacon !== null) globalThis.__cfBeacon = globalThis.__cfBeacon?.token ? null : { load: 'single' };   // without its settings it sends nothing; not started yet, it does not start
+    globalThis.LVL_ANALYTICS?.('over');
+    if (!document.querySelector('meta[name=referrer]')) document.head.append(Object.assign(document.createElement('meta'), { name: 'referrer', content: 'strict-origin' }));
+    history.replaceState({ profile: stats.guest() ? 'guest' : 'own' }, '', '/p/' + id);
+  }
+  if (/^https?:$/.test(location.protocol)) {
+    const counted = () => setTimeout(() => { visited = true; if (tab === 'stats') address(); }, 500);
+    if (document.readyState === 'complete') counted(); else addEventListener('load', counted);
+  }
   // A language or season named in the address follows the player's choice, or a reload would bring the old one back.
-  const follow = (k, v) => { if (query.has(k)) { query.set(k, v); history.replaceState(null, '', location.pathname + '?' + query + location.hash); } };
+  const follow = (k, v) => { if (query.has(k)) { query.set(k, v); if (!atProfile()) history.replaceState(null, '', usual() + location.hash); } };
   function setSeason(y) { prefs.season = y; follow('season', y); render(); }
 
   /* ---------- feedback ---------- */
@@ -1154,7 +1171,7 @@
     if (p.lead === 'goal') q.set('end', iso(planEnd())); else q.set('daily', p.minutes);
     q.set('mode', p.mode); if (own.value !== undefined) q.set('avg', own.value); if (own.minutes !== undefined) q.set('len', own.minutes);
     q.set('q', +p.quad); q.set('mis', +p.mission);
-    return location.href.split(/[?#]/)[0] + '?' + q + '#calculator';
+    return (location.protocol === 'file:' ? location.href.split(/[?#]/)[0] : location.origin + path) + '?' + q + '#calculator';
   }
   // Starting the plan opens the tracker on the plan's mode. Sample matches give way to the player's own.
   $('startPlan').onclick = () => {
@@ -1221,7 +1238,7 @@
 
   /* the player's own account (stats.js) */
   const stats = globalThis.LvlStats.create({ C, store, $, ui: {
-    T: () => T, year: () => prefs.season, now, week, season, iso, n, t, esc, fig, icon, paint, digits, count, date, rate, roll, halt, stairs, medalName, medalPic, toast, render, show,
+    T: () => T, year: () => prefs.season, now, week, season, iso, n, t, esc, fig, icon, paint, digits, count, date, rate, roll, halt, stairs, medalName, medalPic, toast, render, show, address: () => { if (tab === 'stats') address(); },
     mode: key => MODES.find(m => m.key === key), modeName: key => modeName(modeOf(key)), copy: text => copyText(text),
     current: () => P().current, follow: followAccount, setLevel, weekXP: ownXP, logged: () => new Map((log || []).filter(e => e.m).map(e => [e.m, e])),
     setTier(tier) { P().current = Math.min(5, tier); if (P().target <= P().current) P().target = P().current + 1; },
@@ -1273,7 +1290,7 @@
   function pickLang(k) {
     prefs.lang = k; openLang(false);
     // The address follows, or a reload would bring the old language back. The single-file copy has no pages to go to.
-    if (location.protocol !== 'file:') { query.delete('lang'); history.replaceState(null, '', LVL_PAGE(k, 'calculator/') + (query.toString() ? '?' + query : '') + location.hash); }
+    if (location.protocol !== 'file:') { query.delete('lang'); path = LVL_PAGE(k, 'calculator/'); history.replaceState(null, '', usual() + (atProfile() ? '#stats' : location.hash)); }
     applyLanguage(); refreshStairs(); render(); $('langBtn').focus();
   }
   $('langBtn').onclick = () => openLang($('langList').hidden);

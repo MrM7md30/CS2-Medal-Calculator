@@ -8,7 +8,7 @@
   const live = location.origin === 'https://lvlcs2.com' && /^G-[A-Z0-9]{6,20}$/.test(id || '');
   const key = 'lvl.panorama.consent';
   const disable = 'ga-disable-' + id;
-  let started = false;
+  let started = false, over = false;                  // over: the address names a player now (address() in app.js), so nothing more is counted on this page
 
   // Campaign attribution is kept without forwarding other parameters, the plan in a shared link, or the hash.
   const query = new URLSearchParams(location.search);
@@ -29,17 +29,21 @@
   function gtag() { window.dataLayer.push(arguments); }
 
   function start() {
+    if (over) return;                                 // allowed while a profile is open: the next page is the first one counted
     window[disable] = false;
     if (started) return gtag('consent', 'update', { analytics_storage: 'granted' });
     started = true;
     window.dataLayer = window.dataLayer || [];
-    gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
-    gtag('js', new Date());
-    gtag('config', id, {
+    // Google starts with these, or not at all: what stands only in 'config' is passed over, and it would send the whole address.
+    const settings = {
       allow_google_signals: false, allow_ad_personalization_signals: false,
       cookie_domain: 'none', cookie_flags: 'SameSite=Lax;Secure',
       page_location: landing.href, page_referrer: referrer
-    });
+    };
+    gtag('set', settings);
+    gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted' });
+    gtag('js', new Date());
+    gtag('config', id, settings);
     const script = document.createElement('script');
     script.async = true;
     script.referrerPolicy = 'no-referrer';
@@ -51,13 +55,15 @@
     window[disable] = true;
     if (started) gtag('consent', 'update', { analytics_storage: 'denied' });
     try {
-      for (const name of ['_ga', '_ga_' + id.slice(2)]) document.cookie = name + '=; Max-Age=0; Path=/; Secure; SameSite=Lax';
+      // Until 3.26.0 they were set for the whole domain, so both kinds go.
+      for (const name of ['_ga', '_ga_' + id.slice(2)]) for (const where of ['', '; Domain=lvlcs2.com']) document.cookie = name + '=; Max-Age=0; Path=/; Secure; SameSite=Lax' + where;
     } catch { /* Cookies may be blocked. */ }
   }
 
   function apply(choice) {
     if (!live) return;
-    if (choice === 'all') start();
+    if (choice === 'over') window[disable] = over = true;
+    else if (choice === 'all') start();
     else if (started || choice === 'min') stop();
   }
 

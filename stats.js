@@ -9,7 +9,7 @@ globalThis.LvlStats = {
     const kept = store.get('player');
     let me = globalThis.LVL_ME.get();
     const opened = new Set();                           // groups of badges shown in full
-    const linked = globalThis.LVL_LINK;                 // opened from the short link of a profile
+    const linked = globalThis.LVL_LINK, guest = globalThis.LVL_GUEST;    // opened from the short link of a profile, and whether it came from someone else
     let who = linked ? 'id/' + linked : /^(?:id\/7656119\d{10}|name\/[\w-]{2,32})$/.test(kept) ? kept : me ? 'id/' + me.id : null;
     let saved = (Array.isArray(store.get('saved')) ? store.get('saved') : []).map(x => globalThis.LVL_ME.check(x)).filter(Boolean).slice(0, 24);
     let home = null, facing = false;                    // the visitor's own answer, and whether it stands against the player looked at
@@ -27,12 +27,12 @@ globalThis.LvlStats = {
     async function load(next = who) {
       const now = ++turn, stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
       if (next !== who) { player = null; facing = false; }
-      if (!player) { state = 'loading'; ui.render(); }
+      if (!player) { state = 'loading'; ui.address(); ui.render(); }
       try {
         const r = await ask('player/' + next, stop.signal);
         const found = r.ok ? P.clean(await r.json()) : null;
         if (now !== turn) return;
-        if (found) { player = found; who = next; state = 'shown'; readAt = Date.now(); store.set('player', who); if (!me && P.own(store.get('standing'), found.id) || mine()) claim(); if (mine()) take(found); if (isSaved(found.id)) keep(); }
+        if (found) { player = found; who = next; state = 'shown'; readAt = Date.now(); store.set('player', who); if (!me && P.own(store.get('standing'), found.id) || mine()) claim(); if (mine()) take(found); if (isSaved(found.id)) keep(); ui.address(); }
         else if (!player) state = r.ok || r.status === 404 ? 'none' : 'busy';
       } catch { if (now !== turn) return; if (!player) state = 'busy'; } finally { clearTimeout(timer); }
       ui.render();
@@ -74,7 +74,7 @@ globalThis.LvlStats = {
       try { const r = await ask('player/id/' + me.id, stop.signal); return r.ok ? P.clean(await r.json()) : null; } catch { return null; } finally { clearTimeout(timer); }
     }
     const mine = () => !!player && me?.id === player.id;
-    const visitor = () => !me && !!linked && linked === player?.id;        // a friend's profile, opened by someone without one of their own
+    const visitor = () => !me && guest && linked === player?.id;        // a friend's profile, opened by someone without one of their own
     function claimLook(p) { me = { id: p.id, name: p.name, avatar: p.avatar }; store.set('me', me); globalThis.LVL_ME.draw(); }
     // Another account's level and matches do not go over to this one.
     function claim() { if (me?.id !== player.id) { own = me ? null : P.own(store.get('standing'), player.id); if (me) ui.leave(); home = null; store.set('standing', own); } claimLook(player); }
@@ -293,7 +293,7 @@ globalThis.LvlStats = {
       if (b.dataset.stats === 'change' || b.dataset.stats === 'forget') {
         const say = b.dataset.stats === 'forget' && regret(ui.T().stGone);
         if (say) { me = home = null; setOwn(null); store.set('me', null); globalThis.LVL_ME.draw(); }
-        turn++; player = who = null; fixing = facing = false; state = 'ask'; opened.clear(); store.set('player', null); ui.render(); $('sWho').value = ''; $('sWho').focus({ preventScroll: true }); scrollTo({ top: 0 }); if (say) say();
+        turn++; player = who = null; fixing = facing = false; state = 'ask'; opened.clear(); store.set('player', null); ui.address(); ui.render(); $('sWho').value = ''; $('sWho').focus({ preventScroll: true }); scrollTo({ top: 0 }); if (say) say();
       }
       if (b.dataset.stats === 'claim') { const say = me && regret(ui.T().stYours + ': ' + player.name); claim(); take(player); ui.render(); if (say) say(); }
       if (b.dataset.stats.startsWith('duel-')) duelOut(b.dataset.stats.slice(5));
@@ -316,6 +316,6 @@ globalThis.LvlStats = {
     // The picture in the header leads to the visitor's own profile, whoever was looked at last.
     $('mine').addEventListener('click', () => { if (!me) return; ui.show('stats'); scrollTo({ top: 0 }); if (!mine()) { opened.clear(); load('id/' + me.id); } });
     // Opened: what is kept is shown at once, and read again when it is older than a few minutes.
-    return { render, sync, tell, own: () => own, linked: () => !!me && !(home && !home.p.matches?.length), newest: () => newest(home?.p), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
+    return { render, sync, tell, own: () => own, shown: () => state === 'shown' && player ? player.id : null, guest: visitor, linked: () => !!me && !(home && !home.p.matches?.length), newest: () => newest(home?.p), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
   }
 };

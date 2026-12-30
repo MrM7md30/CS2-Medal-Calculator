@@ -1,5 +1,12 @@
 # LVL CS2 release notes
 
+## 3.26.0 · 2026-12-31
+
+- **The address of an open profile is its link.** While My Stats shows a player, the browser’s address bar holds `lvlcs2.com/p/<SteamID64>`: copy it, send it, and the same profile opens. Reloading keeps the profile. The other sections keep their usual addresses.
+- Neither Cloudflare’s counter nor Google Analytics is told whose profile is open. The privacy policy says so.
+- Fixed: turning Google Analytics off again now deletes its cookies, also those set by earlier versions, and Google gets the short address of the page as intended, without the season or anything else in it.
+- The sources of a profile stand under “Data provided by”.
+
 ## 3.25.4 · 2026-12-31
 
 - Leetify’s badge is back under the matches, where it says what comes from there, and smaller than before.
