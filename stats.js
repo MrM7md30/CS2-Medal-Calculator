@@ -119,6 +119,8 @@ globalThis.LvlStats = {
 
     // What is missing from the visitor's own profile, where it is missing, with the one thing that brings it in. It goes when the answer has it.
     const todo = (head, says, href, sign, go, T) => '<div class="todo"><h3>' + esc(head) + '</h3><p>' + esc(says) + '</p><a class="btn" href="' + href + '" target="_blank" rel="noopener noreferrer">' + (sign ? icon(sign) : '') + '<span>' + esc(go) + '</span></a><p>' + esc(T.stSoon) + '</p></div>';
+    // Leetify asks every site with its data for this badge, unaltered and with this link: one for dark pages, one for light ones.
+    const badge = '<a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">' + [['white', 115], ['black', 112]].map(([ink, h]) => '<img src="' + ('/assets/leetify-' + ink) + '.png" alt="Data provided by Leetify" width="270" height="' + h + '" loading="lazy">').join('') + '</a>';
     // Where the figures come from: the player's page on each site. csxp.gg gives its data for free and asks for nothing but this.
     const sources = (T, id) => '<div class="feeds"><p id="sBy">' + esc(T.stBy) + '</p><ul dir="ltr" aria-labelledby="sBy">' + [['i-csxp', 'csxp.gg', 'csxp.gg/players/'], ['i-leetify', 'Leetify', 'leetify.com/app/profile/'], ['i-steam', 'Steam', 'steamcommunity.com/profiles/']]
       .map(([sign, name, path]) => '<li><a href="https://' + path + id + '" target="_blank" rel="noopener noreferrer">' + icon(sign) + '<span>' + name + '</span></a></li>').join('') + '</ul></div>';
@@ -233,7 +235,7 @@ globalThis.LvlStats = {
         '<div class="form" dir="ltr" aria-hidden="true">' + last.map(m => '<i' + (m.won > m.lost ? ' class="w"' : '') + ' style="--v:' + (m.won / top).toFixed(3) + '"><b>' + m.won + '</b></i>').join('') + '</div>' +
         '<p class="bar-keys" aria-hidden="true"><span class="w">' + esc(T.stWon) + '</span><span>' + esc(T.stLost) + '</span></p>' +
         '<p class="told newest">' + digits(esc(newest(player))) + '</p>' + '<ol class="games">' + player.matches.slice(0, 6).map(m => { const g = gains.get(m.at); return '<li' + (m.won > m.lost ? ' class="w"' : '') + '>' + icon('m-' + m.mode) + '<span class="what"><b><bdi>' + esc(m.map || ui.modeName(m.mode)) + '</bdi></b><small>' + esc(ui.modeName(m.mode)) + '</small></span><span class="end num" dir="ltr">' + m.won + '–' + m.lost + '</span><span class="got num" dir="ltr">' + (g ? '+' + n(g.gain) + '<em>' + rate(g.rate) + '</em>' : '<small>' + esc(date(Math.floor(m.at / 864e5), 'short')) + '</small>') + '</span></li>'; }).join('') + '</ol>' +
-        '<p class="told">' + esc(mine() ? T.stAuto + ' ' + T.stLate : T.stNote) + '</p><p class="from" dir="ltr">Data Provided by <a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">Leetify</a> · <a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
+        '<p class="told">' + esc(mine() ? T.stAuto + ' ' + T.stLate : T.stNote) + '</p><p class="from" dir="ltr">' + badge + '<a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
     }
 
     function render() {
