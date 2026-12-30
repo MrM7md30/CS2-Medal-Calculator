@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.25.2 · 2026-12-31
+
+- Leetify is named once on a profile: by its own badge under the matches, with the link to the player there. The second mark, among the buttons at the top, is gone.
+
 ## 3.25.1 · 2026-12-30
 
 - A game ban from another game is no longer shown in red. When a player has played on Valve’s servers or earned service medals since the last ban, it cannot be from CS, and the profile says so in grey with the number and the year. Without that proof the red line stays.
