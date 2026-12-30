@@ -142,7 +142,38 @@
       return { ...e, t, m: m.at };
     });
   }
-  function follow({ log, matches, since, seen, from, now }) {
+  // csxp.gg reads level and XP in the game far sooner than a match gets into the list, so the week is measured by its readings. What is kept of them:
+  // { w: the week of the last one, level, xp, read, since: from when on they cover the week, gain: the XP between then and the last one }.
+  // Only what is sure to be of this week is in it: when nobody read around the reset, it begins with the first reading after it.
+  const height = x => (x.level - 1) * C.LEVEL + (x.level === 40 ? 0 : x.xp);
+  // Up from one reading to the next. Lower than before means a service medal was taken in between, at the top.
+  const climb = (a, b) => { const up = height(b) - height(a); return up >= 0 ? up : C.MEDAL + up <= C.MAX_WEEK_XP ? C.MEDAL + up : 0; };
+  // Returns what is known after this answer, or undefined when the readings since the reset are needed for it (`rows`, from /api/week/…).
+  function measure(last, player, at, rows) {
+    if (!player.level || last && player.read <= last.read) return last || null;
+    const week = C.matchWeek(player.read), from = week.next - WEEK, now = { w: week.id, level: player.level, xp: player.xp, read: player.read };
+    if (last?.w === now.w) return { ...now, since: last.since, gain: last.gain + climb(last, now) };
+    if (last && height(last) === height(now)) return { ...now, since: from, gain: 0 };
+    if (at >= week.next) return { ...now, since: now.read, gain: 0 };                    // read in a week that is over: only its height is of use
+    if (!rows) return undefined;
+    const list = rows.filter(x => x.from < now.read), before = list.filter(x => x.from < from).at(-1), after = [...list.filter(x => x.from >= from), { ...now, from: now.read }];
+    const sure = before && (before.until >= from || height(before) === height(after[0])); let had = sure ? before : after[0], gain = 0;
+    for (const x of after) { gain += climb(had, x); had = x; }
+    return { ...now, since: sure ? from : after[0].from, gain };
+  }
+  const rows = raw => !Array.isArray(raw?.rows) ? null : raw.rows.filter(x => Array.isArray(x) && whole(x[0], 1, 1e14) && whole(x[1], x[0], 1e14) && whole(x[2], 1, 40) && whole(x[3], 0, C.LEVEL - 1))
+    .map(([from, until, level, xp]) => ({ from, until, level, xp })).sort((a, b) => a.from - b.from);
+  // The XP of the week that was read but is in no match of the log yet. `paid` is what the mission gave: it does not count towards XP Overload.
+  // An entry marked `read` was logged by hand when the reading already had it.
+  function unlisted(week, id, log, paid = 0) {
+    if (week?.w !== id) return 0;
+    const from = C.matchWeek(week.read).next - WEEK, listed = log.reduce((s, e) => { const at = e.m || e.t; return s + (!e.demo && e.t >= from && e.t < from + WEEK && (e.read || at >= week.since && at <= week.read) ? e.xp : 0); }, 0);
+    return Math.max(0, week.gain - paid - listed);
+  }
+  const cleanWeek = x => x && typeof x === 'object' && dayOf(x.w) > 0 && whole(x.level, 1, 40) && whole(x.xp, 0, C.LEVEL - 1) && whole(x.read, 1, 1e14) && whole(x.since, 1, x.read) && whole(x.gain, 0, 1e6)
+    ? { w: x.w, level: x.level, xp: x.xp, read: x.read, since: x.since, gain: x.gain } : null;
+
+  function follow({ log, matches, since, seen, from, now, week, paid }) {
     const out = settle(log.filter(e => !e.demo), matches, from), done = new Set([...seen, ...out.map(e => e.m).filter(Boolean)]), added = [];
     const start = t => from + Math.floor((t - from) / WEEK) * WEEK;
     for (const m of [...matches].sort((a, b) => a.at - b.at)) {
@@ -151,7 +182,7 @@
       if (m.at <= since && m.at < from) continue;
       const twins = out.filter(e => !e.m && e.key === m.mode && (e.value === null || e.value === m.won) && e.t > m.at - 6e5 && e.t < m.at + 12 * 36e5).sort((a, b) => a.t - b.t);
       if (twins.length) { out[out.indexOf(twins[0])] = { ...twins[0], m: m.at }; continue; }
-      const week = start(m.at), had = C.weekBalance(out.filter(e => e.t >= week && e.t < m.at).reduce((s, e) => s + e.xp, 0));
+      const monday = start(m.at), more = week && m.at > week.read && monday === from ? unlisted(week, C.matchWeek(now).id, out, paid) : 0, had = C.weekBalance(out.filter(e => e.t >= monday && e.t < m.at).reduce((s, e) => s + e.xp, more));
       const xp = C.nextXP({ ...C.MODES.find(x => x.key === m.mode), value: m.won }, had); if (xp < 1) continue;
       let t = m.at; while (out.some(e => e.t === t)) t++;
       const e = { t, key: m.mode, value: m.won, xp, rate: C.weeklyProgress(had).rate, m: m.at };
@@ -189,12 +220,13 @@
 
   // What the player wrote down: { id, level, xp, at, year, tier }. With `seen`, the matches already counted, the level is kept up to date by
   // follow(). `rounds` is the average the plan last took from the account, `quests` the mission goals counted in the last weeks, `medal` the day
-  // of the newest service medal the level already stands after, `read` the reading of csxp.gg it was last taken from.
+  // of the newest service medal the level already stands after, `read` the reading of csxp.gg it was last taken from, `week` what the readings say of the week.
   function own(raw, id) {
     const more = raw && Array.isArray(raw.seen) ? { seen: raw.seen.filter(x => whole(x, 1, 1e14)).slice(-400) } : {};
     if (raw && typeof raw.rounds === 'number' && raw.rounds >= 1 && raw.rounds <= 16) more.rounds = raw.rounds;
     if (raw && whole(raw.medal, 0, 1e14)) more.medal = raw.medal;
     if (raw && whole(raw.read, 1, 1e14)) more.read = raw.read;
+    const week = raw && cleanWeek(raw.week); if (week) more.week = week;
     if (raw && raw.quests && typeof raw.quests === 'object') more.quests = Object.fromEntries(Object.entries(raw.quests).filter(([w, n]) => /^20\d\d-\d\d-\d\d$/.test(w) && whole(n, 0, 6)).sort().slice(-9));
     return raw && typeof raw === 'object' && raw.id === id && whole(raw.level, 1, 40) && whole(raw.xp, 0, C.LEVEL - 1) && whole(raw.at, 1, 1e14) && whole(raw.year, 2000, 2100) && whole(raw.tier, 0, 6)
       ? { id, level: raw.level, xp: raw.level === 40 ? 0 : raw.xp, at: raw.at, year: raw.year, tier: raw.tier, ...more } : null;
@@ -241,6 +273,6 @@
   // Matches of an average until the weekly threshold.
   const toCap = (xp, base) => xp >= C.WEEK_CAP || !(base > 0) ? 0 : Math.ceil((C.toBase(C.WEEK_CAP) - C.toBase(xp)) / base - 1e-9);
 
-  const api = { who, name, found, clean, elsewhere, kinds, tally, art, versus, sum, gained, follow, goals, missed, own, reading, place, newest, restart, tier, toCap, cleanTrail, mark, weeks };
+  const api = { who, name, found, clean, elsewhere, measure, rows, unlisted, kinds, tally, art, versus, sum, gained, follow, goals, missed, own, reading, place, newest, restart, tier, toCap, cleanTrail, mark, weeks };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.MedalPlayer = api;
 })(globalThis);

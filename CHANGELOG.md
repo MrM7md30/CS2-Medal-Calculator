@@ -1,5 +1,11 @@
 # LVL CS2 release notes
 
+## 3.27.0 · 2026-12-31
+
+- **The week follows csxp.gg.** The XP of the week, and with it the multiplier, now grows as soon as csxp.gg has read a player’s level, without waiting for the match to reach Leetify. All modes are in it. When the match arrives, it takes the place of its XP and nothing is counted twice.
+- The mission does not count towards XP Overload, so a goal marked in the tracker is taken off the week. If its XP is in the level already, marking it does not add it again, and neither does a match logged by hand.
+- Only XP that is sure to be of this week is counted: when nobody read the level around the reset, the week begins with the first reading after it.
+
 ## 3.26.0 · 2026-12-31
 
 - **The address of an open profile is its link.** While My Stats shows a player, the browser’s address bar holds `lvlcs2.com/p/<SteamID64>`: copy it, send it, and the same profile opens. Reloading keeps the profile. The other sections keep their usual addresses.

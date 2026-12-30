@@ -50,10 +50,17 @@ globalThis.LvlStats = {
       ui.render(); if (people) $('sFound').querySelector('button').focus();
     }
 
+    // The week by the readings of csxp.gg. The server is asked for them once a week at most: after that each new one is put on the last.
+    async function measure(p) {
+      const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
+      try { const r = await ask('week/' + p.id, stop.signal); if (r.ok) p.rows = P.rows(await r.json()); } catch { /* the matches tell the week until the next answer */ } finally { clearTimeout(timer); }
+      if (p.rows && home?.p === p && me?.id === p.id) { take(p); ui.render(); }
+    }
     // The own account's answer goes into every section at once. New matches are said in a line.
     function take(p) {
       home = { p, at: Date.now() };
-      const got = ui.follow(p, own); setOwn(got.own && { ...got.own, id: me.id });
+      const read = P.measure(own?.week, p, ui.now(), p.rows); if (read === undefined && !p.rows) measure(p);
+      const week = read || own?.week, got = ui.follow(p, week && own ? { ...own, week } : own); setOwn(got.own && { ...got.own, ...(week ? { week } : {}), id: me.id });
       if (got.again) ui.toast(ui.T().stAgain, undefined, undefined, 10000);
       else if (got.read) ui.toast(ui.t('stNow', { l: own.level, x: n(own.xp) }), undefined, undefined, 6000);
       else if (got.xp > 0 && got.matches) ui.toast(ui.t('stNew', { m: ui.count('matches', got.matches), x: n(got.xp) }), undefined, undefined, 6000);
@@ -316,6 +323,6 @@ globalThis.LvlStats = {
     // The picture in the header leads to the visitor's own profile, whoever was looked at last.
     $('mine').addEventListener('click', () => { if (!me) return; ui.show('stats'); scrollTo({ top: 0 }); if (!mine()) { opened.clear(); load('id/' + me.id); } });
     // Opened: what is kept is shown at once, and read again when it is older than a few minutes.
-    return { render, sync, tell, own: () => own, shown: () => state === 'shown' && player ? player.id : null, guest: visitor, linked: () => !!me && !(home && !home.p.matches?.length), newest: () => newest(home?.p), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
+    return { render, sync, tell, own: () => own, matches: () => home?.p.matches || [], shown: () => state === 'shown' && player ? player.id : null, guest: visitor, linked: () => !!me && !(home && !home.p.matches?.length), newest: () => newest(home?.p), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
   }
 };

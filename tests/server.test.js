@@ -24,7 +24,7 @@ async function ask(path, { answers = {}, headers = {}, method = 'GET', pass = tr
   globalThis.caches = { default: { match: async k => kept.get(k.url)?.clone(), put: async (k, v) => { kept.set(k.url, v); } } };
   globalThis.fetch = async (url, options) => {
     asked.push({ url, options });
-    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : /^https:\/\/csxp\.gg\/api\/v1\/players\/\d+\/collectibles$/.test(url) ? 'coins' : url.startsWith('https://csxp.gg/api/v1/') ? 'level' : url.startsWith('https://csxp.gg/api/') ? 'streak' : url === 'https://lvlcs2.com/calculator/' ? 'site' : 'image';
+    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : /^https:\/\/csxp\.gg\/api\/v1\/players\/\d+\/collectibles$/.test(url) ? 'coins' : url.endsWith('/xp-history') ? 'week' : url.startsWith('https://csxp.gg/api/v1/') ? 'level' : url.startsWith('https://csxp.gg/api/') ? 'streak' : url === 'https://lvlcs2.com/calculator/' ? 'site' : 'image';
     const a = answers[kind] ?? { search: rows(2), page: xml, items: inventory, games: JSON.stringify(played), image: 'png', site: site(), streak: '{"steamid64":76561190000000001,"xp_overload":3}' }[kind];
     if (a instanceof Response) return a.clone();
     return typeof a === 'number' ? new Response('', { status: a }) : new Response(a, { headers: { 'content-type': kind === 'image' ? answers.type || 'image/png' : 'text/plain' } });
@@ -65,6 +65,21 @@ test('level and XP come from csxp.gg with the time they were read, within what t
   assert.equal(await rests(told()), false); assert.equal(await rests(told({}, {}, 4000)), true, 'more than half an even share is gone'); for (const status of [401, 403, 429]) assert.equal(await rests(status), true); assert.equal(await rests(500), false);
   const { thrifty } = await import('../server/worker.mjs'), now = 1e12; assert.equal(thrifty(10000, 4000, now / 1000 + month / 2, now), false); assert.equal(thrifty(10000, 2000, now / 1000 + month / 2, now), true); assert.equal(thrifty(NaN, NaN, NaN, now), false);
   assert.ok((await ask(id)).asked.every(a => !a.url.includes('/v1/')), 'nothing is asked without a key');
+});
+
+test('the readings around the weekly reset are handed on for one checked account', async () => {
+  const path = '/api/week/' + ID, env = { CSXP_KEY: XP_KEY }, now = Math.floor(Date.now() / 1000), day = 86400;
+  const line = (from, until, level, level_xp, more) => ({ observed_from: now - from, observed_until: now - until, level, level_xp, exact_xp: true, total_xp: 1, commends: {}, ...more });
+  const data = [line(90 * day, 80 * day, 8, 10), line(40 * day, 30 * day, 9, 20), line(5 * day, 2 * day, 11, 3942), line(day, 0, 12, 262), line(day, 0, 41, 0), line(day, 0, 12, '<b>'), line(day, 0, 12, 1, { exact_xp: false }), line(0, day, 12, 1), null];
+  const { r, body, asked } = await ask(path, { env, answers: { week: JSON.stringify({ data }) } });
+  assert.equal(r.status, 200); assert.equal(asked.length, 1); assert.equal(asked[0].url, 'https://csxp.gg/api/v1/players/' + ID + '/xp-history'); assert.equal(asked[0].options.headers.authorization, 'Bearer ' + XP_KEY);
+  assert.deepEqual(body.rows.map(x => x.slice(2)), [[9, 20], [11, 3942], [12, 262]], 'one before the last two weeks is kept'); assert.equal(body.rows[2][1], now * 1000);
+  assert.ok(!(JSON.stringify(body) + JSON.stringify([...r.headers])).includes(XP_KEY));
+  assert.equal(require('../engine/player').rows(body).length, 3);
+  assert.deepEqual((await ask(path, { env, answers: { week: 404 } })).body, { rows: [] });
+  for (const bad of [500, 429, 'no json', '{"data":5}']) assert.equal((await ask(path, { env, answers: { week: bad } })).r.status, 503);
+  const none = await ask(path); assert.equal(none.r.status, 503); assert.equal(none.asked.length, 0, 'nothing is asked without a key');
+  for (const [p, o, status] of [['/api/week/5', {}, 404], [path + '/x', {}, 404], [path, { pass: false }, 429], [path, { headers: { 'sec-fetch-site': 'cross-site' } }, 403], [path, { method: 'POST' }, 405]]) { const x = await ask(p, { env, ...o }); assert.equal(x.r.status, status); assert.equal(x.asked.length, 0); }
 });
 
 test('medals and badges come from csxp.gg, and Steam stands in where it knows no player', async () => {

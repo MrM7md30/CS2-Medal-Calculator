@@ -1,6 +1,7 @@
 /* The small server behind My Stats, a Cloudflare Worker on lvlcs2.com/api/* and lvlcs2.com/p/*. It only reads, and only these:
    /p/<SteamID64>                                                  the short link to a profile: the calculator page, which opens it (boot.js)
    /api/player/id/<SteamID64> and /api/player/name/<custom name>   a public Steam profile, its matches on Leetify, and its level, XP, medals and XP Overload streak on csxp.gg
+   /api/week/<SteamID64>                                           when csxp.gg read which level and XP lately, asked for once a week for the visitor's own account
    /api/find/<text>                                                players whose Steam name is like the text
    /api/picture/avatar/<hash>.jpg, /coin/<name>.png and /item/<icon>.png  the pictures of that answer, so no visitor is sent elsewhere for them
    Every address it asks is built here from a checked value. It keeps no list of who was looked up. The keys are the secrets LEETIFY_KEY and CSXP_KEY. */
@@ -146,6 +147,17 @@ async function level(id, env, keep) {
   if (got.status === 200 || got.status === 404) keep(caches.default.put(at('level/' + id), json(out, 200, got.soon ? 120 : LEVEL)));
   return out;
 }
+// The readings of the last two weeks and the one before them, oldest first: [first seen, last seen, level, XP]. They tell where the week began.
+export function readings(raw, now) {
+  const rows = raw?.data, whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi; if (!Array.isArray(rows)) return null;
+  const good = rows.filter(x => x?.exact_xp === true && whole(x.level, 1, 40) && whole(x.level_xp, 0, 4999) && whole(x.observed_from, 1, now / 1000 + 600) && whole(x.observed_until, x.observed_from, now / 1000 + 600))
+    .map(x => [x.observed_from * 1000, x.observed_until * 1000, x.level, x.level_xp]).sort((a, b) => a[0] - b[0]), first = good.findIndex(x => x[1] >= now - 14 * 864e5);
+  return first < 0 ? good.slice(-1) : good.slice(Math.max(0, first - 1)).slice(-300);
+}
+async function week(id, env, keep) {
+  const got = await csxp(id + '/xp-history', env, keep, 2e6), rows = got.status === 404 ? [] : readings(got.raw, Date.now());
+  return rows ? json({ rows }, 200, FRESH) : sorry(503);
+}
 // Medals, coins, pins and trophies as csxp.gg lists them, under the names the game gives: the tier of a service medal and the rating of a
 // Premier medal are told by its picture.
 export function coins(raw) {
@@ -233,14 +245,14 @@ export default {
     if (from && from !== 'same-origin' && from !== 'none') return sorry(403);    // other sites cannot use it for their visitors
     const { origin, pathname } = new URL(request.url);
     const asked = pathname.match(/^\/api\/player\/(?:(id)\/(7656119\d{10})|(name)\/([\w-]{2,32}))$/), shown = pathname.match(/^\/api\/picture\/(?:(avatar)\/([0-9a-f]{40})\.jpg|(item)\/([\w-]{60,400})\.png|(coin)\/([a-z0-9_]{3,60})\.png)$/);
-    const sought = asked || shown ? null : wanted(pathname);
-    if (!asked && !shown && !sought) return sorry(404);
+    const weekly = pathname.match(/^\/api\/week\/(7656119\d{10})$/), sought = asked || shown || weekly ? null : wanted(pathname);
+    if (!asked && !shown && !weekly && !sought) return sorry(404);
     // What was read a moment ago is handed out again. The question mark and all behind it are left out, so they cannot force a new reading.
     const key = new Request(origin + (asked || sought ? pathname.toLowerCase() : pathname)), cache = caches.default, had = await cache.match(key);
     if (had) return had;
-    const gate = asked || sought ? env.PLAYERS : env.PICTURES;
+    const gate = asked || sought || weekly ? env.PLAYERS : env.PICTURES;
     if (!gate || !(await gate.limit({ key: request.headers.get('cf-connecting-ip') || 'none' })).success) return sorry(429);
-    const answer = sought ? await find(sought) : asked ? await player(asked[1] || asked[3], asked[2] || asked[4], env, p => ctx.waitUntil(p)) : await picture(shown[1] || shown[3] || shown[5], shown[2] || shown[4] || shown[6]);
+    const answer = sought ? await find(sought) : weekly ? await week(weekly[1], env, p => ctx.waitUntil(p)) : asked ? await player(asked[1] || asked[3], asked[2] || asked[4], env, p => ctx.waitUntil(p)) : await picture(shown[1] || shown[3] || shown[5], shown[2] || shown[4] || shown[6]);
     if (/max-age/.test(answer.headers.get('cache-control'))) ctx.waitUntil(cache.put(key, answer.clone()));
     return answer;
   }
