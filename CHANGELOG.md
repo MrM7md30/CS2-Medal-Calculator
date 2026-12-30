@@ -4,7 +4,8 @@
 
 - Medals, coins, pins and trophies of a player come from csxp.gg, like the level and the XP. They now show for players whose Steam inventory is hidden, too. The Steam inventory stands in for players csxp.gg does not know.
 - Each has its own picture from the game: every tier of a service medal, every rating of a Premier medal, every colour of a coin.
-- The privacy policy says so.
+- The profile says whether Steam has a game ban on record, beside the VAC ban.
+- The privacy policy names both.
 
 ## 3.24.2 · 2026-12-30
 

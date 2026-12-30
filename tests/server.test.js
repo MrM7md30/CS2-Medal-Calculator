@@ -69,7 +69,7 @@ test('level and XP come from csxp.gg with the time they were read, within what t
 
 test('medals and badges come from csxp.gg, and Steam stands in where it knows no player', async () => {
   const id = '/api/player/id/' + ID, env = { CSXP_KEY: XP_KEY }, at = Math.floor(Date.now() / 1000) - 3600, P = require('../engine/player'), fs = require('node:fs');
-  const level = (count, tier = 2, more = {}) => JSON.stringify({ data: { cs: { exact_xp: true, level: 11, level_xp: 3942, updated_at: at, collectible_count: count, ...more }, service_medal: { year: 2026, tier } } });
+  const level = (count, tier = 2, more = {}, bans = 0) => JSON.stringify({ data: { cs: { exact_xp: true, level: 11, level_xp: 3942, updated_at: at, collectible_count: count, ...more }, service_medal: { year: 2026, tier }, steam: { bans: { game_bans: bans } } } });
   const coin = (name, art) => ({ name, image_url: 'https://csxp.gg/images/' + art + '_small_png.png' });
   const coins = JSON.stringify({ data: { collectibles: [coin('Singapore 2026 Gold Coin', 'singapore2026_coin_gold'), coin('2026 Service Medal Tier 2', 'service_medal_2026_lvl2'), coin('2015 Service Medal Tier 2', 'service_medal_2015_2'), coin('2017 Service Medal Tier 7', 'service_medal_2017_lvl7'), coin('Premier Season Three Medal · 15,000–19,999 · 75–99 wins', 'premier_season_3_coin_43'),
     { name: 'Away', image_url: 'https://evil.example/x.png' }, { name: 'Up', image_url: 'https://csxp.gg/images/../x_png.png' }, { name: 5, image_url: 'https://csxp.gg/images/coin_csgo_small_png.png' }, null] } });
@@ -80,6 +80,8 @@ test('medals and badges come from csxp.gg, and Steam stands in where it knows no
   assert.equal(P.tally(p.shelf, 2026).by.premier.have, 1); assert.equal(p.shelf[0].image, '/api/picture/coin/singapore2026_coin_gold.png');
   for (const x of p.shelf) assert.ok(fs.existsSync('assets/coins/' + x.image.split('/').pop().replace('.png', '.webp')), x.image);
   assert.ok(!(JSON.stringify([...one.r.headers]) + JSON.stringify(one.body)).includes(XP_KEY));
+  assert.equal(p.gameBans, 0); assert.equal(P.clean((await ask(id, { env, answers: { level: level(5, 2, {}, 2), coins } })).body).gameBans, 2);
+  for (const bad of [null, -1, '<b>']) assert.equal(P.clean((await ask(id, { env, answers: { level: level(5, 2, {}, bad), coins } })).body).gameBans, null, 'nothing is said when nobody knows');
   // The same number and the same service medal: nothing new to ask for. Otherwise once more.
   const again = async (answer, coinsNow = coins) => { const kept = new Map([...one.kept].filter(([k]) => k.includes('/kept/coins/'))); return ask(id, { env, kept, answers: { level: answer, coins: coinsNow } }); };
   const same = await again(level(5)); assert.equal(wants(same, '/collectibles'), 0); assert.deepEqual(same.body.shelf, one.body.shelf);
