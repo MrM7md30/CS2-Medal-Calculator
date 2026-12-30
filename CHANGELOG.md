@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.25.1 · 2026-12-30
+
+- A game ban from another game is no longer shown in red. When a player has played on Valve’s servers or earned service medals since the last ban, it cannot be from CS, and the profile says so in grey with the number and the year. Without that proof the red line stays.
+
 ## 3.25.0 · 2026-12-30
 
 - Medals, coins, pins and trophies of a player come from csxp.gg, like the level and the XP. They now show for players whose Steam inventory is hidden, too. The Steam inventory stands in for players csxp.gg does not know.
