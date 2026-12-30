@@ -106,6 +106,7 @@ For security concerns, follow the [private reporting instructions](SECURITY.md).
 - Base XP a match: Premier and Competitive 30 a round won; Wingman and Rush 15; Casual 4 a point (up to 350); Retakes 2 a point; Deathmatch 1 for every 5 points (up to 75); Arms Race 4 a level (up to 50). The weekly multipliers in the table above apply on top.
 - The weekly mission adds about **876 XP** every Wednesday: the average of 49 missions in 2026. Turn it off under Advanced settings.
 - Match lengths are estimates, because Valve publishes none, and waiting for a match is not counted. The note next to **Mode comparison** lists the values used.
+- Players’ levels, XP and XP Overload streaks: **data by [csxp.gg](https://csxp.gg)**, with many thanks for the free access to its API. Matches come from [Leetify](https://leetify.com), profiles and badges from Steam.
 - Sources: the weekly limit from [Valve](https://store.steampowered.com/news/posts/?appids=730&enddate=1707445453&feed=steam_community_announcements), multipliers and mode XP from [csxp.gg](https://csxp.gg/guides/cs2-xp) and [CS2 Central](https://cs2central.gg/blog/cs2-xp-system-guide/). More in [docs/CALCULATIONS.md](docs/CALCULATIONS.md) (Arabic).
 
 Results are estimates and may change after game updates.

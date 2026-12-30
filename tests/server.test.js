@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const ID = '76561190000000001', KEY = 'test-key', real = globalThis.fetch;
+const ID = '76561190000000001', KEY = 'test-key', XP_KEY = 'csxp-test-key', real = globalThis.fetch;
 // The bytes a service medal's icon has at the place that names its year and tier, as in Steam's own pictures.
 const icon = (year, tier) => Buffer.concat([Buffer.alloc(60, 7), Buffer.from('e04463fd84f1d554e2451cfda1c4b0', 'hex'), Buffer.from([year[2].charCodeAt(0) ^ 0x9d, year[3].charCodeAt(0) ^ 0x42]), Buffer.from('64e3e4a2', 'hex'), Buffer.from([String(tier).charCodeAt(0) ^ 8]), Buffer.alloc(40, 9)]).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 const item = (name, pic, day) => ({ appid: 730, classid: '1', instanceid: '0', icon_url: pic, descriptions: [{ type: 'html', value: 'About "it"', name: 'description' }, ...(day ? [{ type: 'html', value: 'Date of Issue: ' + day + ' GMT', name: 'attr: issue date' }] : [])], tradable: 0, name, name_color: 'D2D2D2', type: 'Extraordinary Collectible', market_name: name });
@@ -24,8 +24,9 @@ async function ask(path, { answers = {}, headers = {}, method = 'GET', pass = tr
   globalThis.caches = { default: { match: async k => kept.get(k.url)?.clone(), put: async (k, v) => { kept.set(k.url, v); } } };
   globalThis.fetch = async (url, options) => {
     asked.push({ url, options });
-    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : url.startsWith('https://csxp.gg/api/') ? 'streak' : url === 'https://lvlcs2.com/calculator/' ? 'site' : 'image';
+    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : url.startsWith('https://csxp.gg/api/v1/') ? 'level' : url.startsWith('https://csxp.gg/api/') ? 'streak' : url === 'https://lvlcs2.com/calculator/' ? 'site' : 'image';
     const a = answers[kind] ?? { search: rows(2), page: xml, items: inventory, games: JSON.stringify(played), image: 'png', site: site(), streak: '{"steamid64":76561190000000001,"xp_overload":3}' }[kind];
+    if (a instanceof Response) return a.clone();
     return typeof a === 'number' ? new Response('', { status: a }) : new Response(a, { headers: { 'content-type': kind === 'image' ? answers.type || 'image/png' : 'text/plain' } });
   };
   const gate = { limit: async () => ({ success: pass }) };
@@ -48,6 +49,22 @@ test('the server answers with a profile the page accepts', async () => {
   assert.deepEqual([p.rating, ...body.matches.map(m => m.rating)], [15210, 15340, undefined, undefined], 'the CS Rating, and never the group of another mode'); assert.equal((await ask('/api/player/id/' + ID, { answers: { games: '{"ranks":{"premier":"<b>"},"recent_matches":[]}' } })).body.rating, null);
   assert.ok(!JSON.stringify([...r.headers]).includes(KEY) && !JSON.stringify(body).includes(KEY));
   for (const a of asked) { assert.equal(a.options.redirect, 'manual'); assert.equal(a.options.headers._leetify_key, a.url.startsWith('https://api-public.cs-prod.leetify.com/') ? KEY : undefined); }
+});
+
+test('level and XP come from csxp.gg with the time they were read, within what the key allows', async () => {
+  const id = '/api/player/id/' + ID, env = { CSXP_KEY: XP_KEY }, at = Math.floor(Date.now() / 1000) - 3600, month = 2629800;
+  const told = (cs, more = {}, left = 9000) => new Response(JSON.stringify({ data: { cs: { exact_xp: true, level: 11, level_xp: 3942, updated_at: at, ...cs }, service_medal: { year: 2026, tier: 2 }, name: '<b>', ...more } }), { headers: { 'x-quota-limit': '10000', 'x-quota-remaining': String(left), 'x-quota-reset': String(at + 3600 + month) } });
+  const one = await ask(id, { env, answers: { level: told() } }), { level, xp, read, service } = one.body, asked = one.asked.find(a => a.url.includes('/v1/'));
+  assert.deepEqual({ level, xp, read, service }, { level: 11, xp: 3942, read: at * 1000, service: { year: 2026, tier: 2 } });
+  assert.equal(asked.url, 'https://csxp.gg/api/v1/players/' + ID); assert.equal(asked.options.headers.authorization, 'Bearer ' + XP_KEY); assert.equal(asked.options.redirect, 'manual');
+  assert.ok(one.asked.every(a => a === asked || !JSON.stringify(a.options).includes(XP_KEY)) && !(JSON.stringify([...one.r.headers]) + JSON.stringify(one.body)).includes(XP_KEY));
+  const p = require('../engine/player').clean(one.body); assert.deepEqual([p.level, p.xp, p.read], [11, 3942, at * 1000]);
+  one.kept.delete('https://lvlcs2.com' + id); const two = await ask(id, { env, kept: one.kept }); assert.equal(two.body.level, 11); assert.ok(two.asked.every(a => !a.url.includes('/v1/')), 'kept for an hour');
+  for (const bad of [told({ exact_xp: false }), told({ level: 41 }), told({ level_xp: 5000 }), told({ level: '<b>' }), told({ updated_at: at + 1e6 }), told({}, { cs: null }), 'no json', 500, 404]) { const { r, body } = await ask(id, { env, answers: { level: bad } }); assert.equal(r.status, 200); assert.equal(body.level, undefined); }
+  const rests = async answer => { const x = await ask(id, { env, answers: { level: answer } }), other = await ask(id.replace(/1$/, '2'), { env, kept: x.kept, answers: { page: xml } }); return other.asked.every(a => !a.url.includes('/v1/')); };
+  assert.equal(await rests(told()), false); assert.equal(await rests(told({}, {}, 4000)), true, 'more than half an even share is gone'); for (const status of [401, 403, 429]) assert.equal(await rests(status), true); assert.equal(await rests(500), false);
+  const { thrifty } = await import('../server/worker.mjs'), now = 1e12; assert.equal(thrifty(10000, 4000, now / 1000 + month / 2, now), false); assert.equal(thrifty(10000, 2000, now / 1000 + month / 2, now), true); assert.equal(thrifty(NaN, NaN, NaN, now), false);
+  assert.ok((await ask(id)).asked.every(a => !a.url.includes('/v1/')), 'nothing is asked without a key');
 });
 
 test('a custom name is looked up first, and a second question is answered from the cache', async () => {

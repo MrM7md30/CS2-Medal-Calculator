@@ -55,6 +55,7 @@ globalThis.LvlStats = {
       home = { p, at: Date.now() };
       const got = ui.follow(p, own); setOwn(got.own && { ...got.own, id: me.id });
       if (got.again) ui.toast(ui.T().stAgain, undefined, undefined, 10000);
+      else if (got.read) ui.toast(ui.t('stNow', { l: own.level, x: n(own.xp) }), undefined, undefined, 6000);
       else if (got.xp > 0 && got.matches) ui.toast(ui.t('stNew', { m: ui.count('matches', got.matches), x: n(got.xp) }), undefined, undefined, 6000);
     }
     function setOwn(next) { if (next || own) { own = next; store.set('standing', own); } }
@@ -121,7 +122,7 @@ globalThis.LvlStats = {
     function drawPlayer(T) {
       const p = player;
       paint($('sMe'), '<div class="whose">' + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" width="96" height="96">' : '<span class="face" aria-hidden="true">' + esc([...p.name][0]) + '</span>') +
-        '<div><h1><bdi>' + esc(p.name) + '</bdi></h1>' + (p.since ? '<p>' + digits(esc(t('stSince', { y: p.since }))) + '</p>' : '') + (p.updated ? '<p>' + digits(esc(t('stUpdated', { t: ago(p.updated) }))) + '</p>' : '') + '</div></div>' +
+        '<div><h1><bdi>' + esc(p.name) + '</bdi></h1>' + (p.since ? '<p>' + digits(esc(t('stSince', { y: p.since }))) + '</p>' : '') + (p.updated ? '<p>' + digits(esc(t('stUpdated', { t: ago(p.updated) }))) + '</p>' : '') + '<p>' + esc(T.stBy) + ' <a href="https://csxp.gg/players/' + p.id + '" target="_blank" rel="noopener noreferrer" dir="ltr">csxp.gg</a></p></div></div>' +
         '<button type="button" class="steam-id" data-stats="copy" dir="ltr" aria-label="' + esc(T.stCopy) + ': ' + p.id + '"><span class="num">' + p.id + '</span>' + icon('i-copy') + '</button>' +
         '<div class="pair"><a class="btn" href="https://steamcommunity.com/profiles/' + p.id + '" target="_blank" rel="noopener noreferrer">' + icon('i-steam') + '<span>' + esc(T.stSteam) + '</span></a>' + button('change', '', T.stChange) + '</div>' + (mine() ? button('share', 'i-share', T.stShare, ' gold') : (me ? button('face', '', T.stFace, ' gold') : visitor() ? button('change', '', T.stShow, ' gold') : button('claim', '', T.stMine, ' gold')) + '<div class="links"><button type="button" class="quiet-link" data-stats="keep" aria-pressed="' + isSaved(p.id) + '">' + esc(isSaved(p.id) ? T.stDrop : T.stKeep) + '</button>' + '<button type="button" class="quiet-link" data-stats="share">' + esc(T.stShare) + '</button>' + (me || visitor() ? '<button type="button" class="quiet-link" data-stats="claim">' + esc(T.stMine) + '</button>' : '') + '</div>') +
         '<ul class="state">' + (p.vac === null ? '' : '<li class="' + (p.vac ? 'bad' : 'ok') + '">' + icon('i-shield') + '<span>' + esc(p.vac ? T.stVac : T.stClean) + '</span></li>') +
@@ -199,15 +200,15 @@ globalThis.LvlStats = {
       paint($('sFacts'), (!at && !player.medals ? '' : row(T.current, now ? ui.medalPic(now) + esc(T.medals[now]) : esc(T.medals[0]))) + (done || !at ? '' : row(T.stWay, fig(Math.floor(owned / C.MEDAL * 100) + '%'))) +
         (over ? '' : row(soon ? T.stStarts : T.seasonEnd, digits(esc(date(soon ? first : last, 'parts'))))) + (week ? row(T.stPace, digits(esc(t('perWeek', { n: count('matches', week) })))) : ''));
       const asks = !at || fixing;
-      const other = !at && !mine() && !!(me || visitor());                                                 // only the player knows their level, so nobody is asked for another's
+      const other = !at && !mine() && !!(me || visitor());                                                 // nobody is asked for another's level
       $('sLevel').hidden = asks; $('sOwn').hidden = !asks || other; $('sBack').hidden = !at; $('sOwnTierBox').hidden = !!player.medals;
-      $('sUse').hidden = !at; $('view-stats').classList.toggle('other', other && !done);
+      $('sUse').hidden = !at || !mine(); $('view-stats').classList.toggle('other', other && !done);
       if (asks && $('sOwnTier').lang !== T.locale) { const had = $('sOwnTier').value; $('sOwnTier').lang = T.locale; $('sOwnTier').innerHTML = T.medals.map((m, i) => '<option value="' + i + '">' + esc(m) + '</option>').join(''); $('sOwnTier').value = had || tier(); }
       if (!at) return;
-      const day = at.since && date(Math.floor(at.since / 864e5), 'short');
+      const how = at.by === 'read' ? t('stRead', { t: ago(at.since) }) : t('stTold', { d: date(Math.floor(at.since / 864e5), 'short') });
       paint($('sLevel'), '<div class="strip-head"><h2>' + esc(T.level) + ' ' + fig(at.level) + ' ' + digits(esc(t('of', { n: 40 }))) + '</h2><p>' + fig(n(at.xp) + ' / ' + n(C.LEVEL)) + ' XP</p></div><div class="levels" aria-hidden="true">' +
         Array.from({ length: 40 }, (_, i) => '<i style="--f:' + (full || i < at.level - 1 ? 100 : i === at.level - 1 ? Math.round(at.xp / C.LEVEL * 100) : 0) + '%"></i>').join('') + '</div>' +
-        (day ? '<p class="how">' + digits(esc(t('stTold', { d: day }))) + ' <button type="button" data-stats="fix">' + esc(T.stFix) + '</button></p>' : ''));
+        '<p class="how">' + digits(esc(how)) + (mine() ? ' <button type="button" data-stats="fix">' + esc(T.stFix) + '</button>' : '') + '</p>');
     }
 
     function drawWeek(T, s) {

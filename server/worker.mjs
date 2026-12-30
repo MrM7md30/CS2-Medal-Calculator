@@ -1,11 +1,11 @@
 /* The small server behind My Stats, a Cloudflare Worker on lvlcs2.com/api/* and lvlcs2.com/p/*. It only reads, and only these:
    /p/<SteamID64>                                                  the short link to a profile: the calculator page, which opens it (boot.js)
-   /api/player/id/<SteamID64> and /api/player/name/<custom name>   a public Steam profile, its medals, its matches on Leetify and its XP Overload streak on csxp.gg
+   /api/player/id/<SteamID64> and /api/player/name/<custom name>   a public Steam profile, its medals, its matches on Leetify, and its level, XP and XP Overload streak on csxp.gg
    /api/find/<text>                                                players whose Steam name is like the text
    /api/picture/avatar/<hash>.jpg and /api/picture/item/<icon>.png  the pictures of that answer, so no visitor is sent to Steam for them
-   Every address it asks is built here from a checked value. It keeps no list of who was looked up. The key is the secret LEETIFY_KEY. */
+   Every address it asks is built here from a checked value. It keeps no list of who was looked up. The keys are the secrets LEETIFY_KEY and CSXP_KEY. */
 const STEAM = 'https://steamcommunity.com', LEETIFY = 'https://api-public.cs-prod.leetify.com', CSXP = 'https://csxp.gg/api/', SITE = 'https://lvlcs2.com';
-const FRESH = 600, SHELF = 3600, WAIT = 7000, MOST = 8e6, PICTURE = 1e6;
+const FRESH = 600, SHELF = 3600, LEVEL = 3600, WAIT = 7000, MOST = 8e6, PICTURE = 1e6;
 const SAFE = { 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'cross-origin-resource-policy': 'same-origin', 'x-robots-tag': 'noindex' };
 const json = (body, status = 200, seconds = 0) => new Response(JSON.stringify(body), { status, headers: { ...SAFE, 'content-type': 'application/json; charset=utf-8', 'cache-control': seconds ? 'public, max-age=' + seconds : 'no-store' } });
 const sorry = status => json({ error: status }, status);
@@ -13,11 +13,12 @@ const sorry = status => json({ error: status }, status);
 // One address, no redirects, a time limit and a size limit.
 async function get(url, headers = {}, most = MOST, wait = WAIT) {
   const r = await fetch(url, { headers, redirect: 'manual', signal: AbortSignal.timeout(wait) });
-  if (r.status !== 200) { await r.body?.cancel(); return { status: r.status }; }
+  const { status, headers: said } = r;
+  if (status !== 200) { await r.body?.cancel(); return { status, said }; }
   if (+r.headers.get('content-length') > most) { await r.body?.cancel(); return { status: 413 }; }
   const bytes = new Uint8Array(await r.arrayBuffer());                            // in one go: piece by piece costs more time than a free Worker has
   if (bytes.length > most) return { status: 413 };
-  return { status: 200, type: (r.headers.get('content-type') || '').split(';')[0], bytes };
+  return { status, said, type: (r.headers.get('content-type') || '').split(';')[0], bytes };
 }
 const words = got => new TextDecoder().decode(got.bytes);
 const quiet = promise => promise.catch(() => ({ status: 0 }));
@@ -115,20 +116,41 @@ async function overload(id) {
   const got = await quiet(get(CSXP + id, {}, 1e5, 2500)); if (got.status !== 200) return null;
   try { const weeks = JSON.parse(words(got)).xp_overload; return Number.isInteger(weeks) && weeks >= 0 && weeks < 1000 ? weeks : null; } catch { return null; }
 }
+// Level and XP as csxp.gg last read them in the game, with the time of that reading. The key has a number of requests a month, so an answer is kept
+// for an hour, and while more than half of an even share is gone already nobody is asked for: the page then counts on from what it has.
+export function reading(raw) {
+  const d = raw?.data, at = d?.cs?.updated_at * 1000, whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, out = {};
+  if (d?.cs?.exact_xp === true && whole(d.cs.level, 1, 40) && whole(d.cs.level_xp, 0, 4999) && whole(at, 1, Date.now() + 6e5)) Object.assign(out, { level: d.cs.level, xp: d.cs.level_xp, read: at });
+  if (whole(d?.service_medal?.year, 2015, 2100) && whole(d.service_medal.tier, 0, 6)) out.service = { year: d.service_medal.year, tier: d.service_medal.tier };
+  return out;
+}
+export const thrifty = (limit, left, reset, now) => limit > 0 && left < limit * Math.min(1, Math.max(0, reset - now / 1000) / 2629800) / 2;
+async function level(id, env, keep) {
+  if (!env.CSXP_KEY) return {};
+  const at = name => new Request('https://lvlcs2.com/api/kept/' + name), had = await caches.default.match(at('level/' + id));
+  if (had) return had.json();
+  if (await caches.default.match(at('pause'))) return {};
+  const got = await quiet(get(CSXP + 'v1/players/' + id, { authorization: 'Bearer ' + env.CSXP_KEY }, 1e5, 2500)), told = name => Number(got.said?.get(name) ?? NaN);
+  const rest = got.status === 429 ? Math.min(LEVEL, Math.max(60, told('retry-after') || 60)) : got.status === 401 || got.status === 403 || thrifty(told('x-quota-limit'), told('x-quota-remaining'), told('x-quota-reset'), Date.now()) ? FRESH : 0;
+  if (rest) keep(caches.default.put(at('pause'), json({}, 200, rest)));
+  let out = {}; if (got.status === 200) try { out = reading(JSON.parse(words(got))); } catch { /* no level then */ }
+  if (got.status === 200 || got.status === 404) keep(caches.default.put(at('level/' + id), json(out, 200, got.status === 404 && told('retry-after') ? 120 : LEVEL)));      // 404 with a time: looked up for the first time now
+  return out;
+}
 async function player(kind, value, env, keep) {
   const played = id => env.LEETIFY_KEY ? quiet(get(LEETIFY + '/v3/profile?steam64_id=' + id, { _leetify_key: env.LEETIFY_KEY })) : { status: 0 };
   const page = quiet(get(STEAM + (kind === 'id' ? '/profiles/' : '/id/') + value + '/?xml=1'));
-  const early = kind === 'id' ? [inventory(value, keep), played(value), overload(value)] : null;
+  const early = kind === 'id' ? [inventory(value, keep), played(value), overload(value), level(value, env, keep)] : null;
   const got = await page;
   if (got.status !== 200) return sorry(502);
   const who = profile(words(got));
   if (!who) return json({ error: 404 }, 404, 300);
-  const [{ open, hidden }, games, streak] = await Promise.all(early || [inventory(who.id, keep), played(who.id), overload(who.id)]);
+  const [{ open, hidden }, games, streak, stands] = await Promise.all(early || [inventory(who.id, keep), played(who.id), overload(who.id), level(who.id, env, keep)]);
   let history = null, rating = null;
   if (games.status === 200) try { const told = JSON.parse(words(games)); history = matches(told); if (rated(told?.ranks?.premier)) rating = told.ranks.premier; } catch { /* said below: the matches cannot be read now */ }
   if (games.status === 404) history = [];
   const whole = (open || hidden) && history;                                     // an answer with a part missing is asked for again soon
-  return json({ ...who, updated: Date.now(), ...(open || { medals: null, shelf: [], closed: !!hidden }), matches: history, rating, streak }, 200, whole ? FRESH : 60);
+  return json({ ...who, updated: Date.now(), ...(open || { medals: null, shelf: [], closed: !!hidden }), ...stands, matches: history, rating, streak }, 200, whole ? FRESH : 60);
 }
 
 // A name as Steam allows it: 2 to 32 signs with a letter or digit among them.
