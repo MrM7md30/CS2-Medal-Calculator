@@ -119,16 +119,16 @@ globalThis.LvlStats = {
 
     // What is missing from the visitor's own profile, where it is missing, with the one thing that brings it in. It goes when the answer has it.
     const todo = (head, says, href, sign, go, T) => '<div class="todo"><h3>' + esc(head) + '</h3><p>' + esc(says) + '</p><a class="btn" href="' + href + '" target="_blank" rel="noopener noreferrer">' + (sign ? icon(sign) : '') + '<span>' + esc(go) + '</span></a><p>' + esc(T.stSoon) + '</p></div>';
-    // Leetify asks every site with its data for this badge, unaltered and with this link: one for dark pages, one for light ones. It may stand anywhere on the page.
+    // Leetify asks every site with its data for this badge, unaltered and with this link: one for dark pages, one for light ones.
     const badge = '<a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">' + [['white', 115], ['black', 112]].map(([ink, h]) => '<img src="' + ('/assets/leetify-' + ink) + '.png" alt="Data provided by Leetify" width="270" height="' + h + '" loading="lazy">').join('') + '</a>';
-    // Where the figures come from: the player's page on each site. csxp.gg gives its data for free and asks for nothing but this. Leetify is named by its badge, for a player whose matches it has.
-    const sources = (T, { id, matches }) => '<div class="feeds"><p id="sBy">' + esc(T.stBy) + '</p><ul dir="ltr" aria-labelledby="sBy">' + [['i-csxp', 'csxp.gg', 'csxp.gg/players/'], ['i-steam', 'Steam', 'steamcommunity.com/profiles/']]
-      .map(([sign, name, path]) => '<li><a href="https://' + path + id + '" target="_blank" rel="noopener noreferrer">' + icon(sign) + '<span>' + name + '</span></a></li>').join('') + '</ul>' + (matches?.length ? '<p class="from" dir="ltr">' + badge + '<a href="https://leetify.com/app/profile/' + id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>' : '') + '</div>';
+    // Where the figures come from: the player's page on each site. csxp.gg gives its data for free and asks for nothing but this. Leetify is named once, by its badge under the matches.
+    const sources = (T, id) => '<div class="feeds"><p id="sBy">' + esc(T.stBy) + '</p><ul dir="ltr" aria-labelledby="sBy">' + [['i-csxp', 'csxp.gg', 'csxp.gg/players/'], ['i-steam', 'Steam', 'steamcommunity.com/profiles/']]
+      .map(([sign, name, path]) => '<li><a href="https://' + path + id + '" target="_blank" rel="noopener noreferrer">' + icon(sign) + '<span>' + name + '</span></a></li>').join('') + '</ul></div>';
     function drawPlayer(T) {
       const p = player;
       paint($('sMe'), '<div class="whose">' + (p.avatar ? '<img src="' + esc(p.avatar) + '" alt="" width="96" height="96">' : '<span class="face" aria-hidden="true">' + esc([...p.name][0]) + '</span>') +
         '<div><h1><bdi>' + esc(p.name) + '</bdi></h1>' + (p.since ? '<p>' + digits(esc(t('stSince', { y: p.since }))) + '</p>' : '') + (p.updated ? '<p>' + digits(esc(t('stUpdated', { t: ago(p.updated) }))) + '</p>' : '') + '</div></div>' +
-        '<button type="button" class="steam-id" data-stats="copy" dir="ltr" aria-label="' + esc(T.stCopy) + ': ' + p.id + '"><span class="num">' + p.id + '</span>' + icon('i-copy') + '</button>' + sources(T, p) +
+        '<button type="button" class="steam-id" data-stats="copy" dir="ltr" aria-label="' + esc(T.stCopy) + ': ' + p.id + '"><span class="num">' + p.id + '</span>' + icon('i-copy') + '</button>' + sources(T, p.id) +
         button('change', '', T.stChange) + (mine() ? button('share', 'i-share', T.stShare, ' gold') : (me ? button('face', '', T.stFace, ' gold') : visitor() ? button('change', '', T.stShow, ' gold') : button('claim', '', T.stMine, ' gold')) + '<div class="links"><button type="button" class="quiet-link" data-stats="keep" aria-pressed="' + isSaved(p.id) + '">' + esc(isSaved(p.id) ? T.stDrop : T.stKeep) + '</button>' + '<button type="button" class="quiet-link" data-stats="share">' + esc(T.stShare) + '</button>' + (me || visitor() ? '<button type="button" class="quiet-link" data-stats="claim">' + esc(T.stMine) + '</button>' : '') + '</div>') +
         '<ul class="state">' + (p.vac === null ? '' : '<li class="' + (p.vac ? 'bad' : 'ok') + '">' + icon('i-shield') + '<span>' + esc(p.vac ? T.stVac : T.stClean) + '</span></li>') +
         (p.gameBans === null ? '' : P.elsewhere(p) ? '<li class="past">' + icon('i-shield') + '<span>' + digits(esc(t('stElse', { n: n(p.gameBans), y: new Date(p.banned).getUTCFullYear() }))) + '</span></li>' : '<li class="' + (p.gameBans ? 'bad' : 'ok') + '">' + icon('i-shield') + '<span>' + esc(p.gameBans ? T.stGame : T.stNoGame) + '</span></li>') +
@@ -236,7 +236,7 @@ globalThis.LvlStats = {
         '<div class="form" dir="ltr" aria-hidden="true">' + last.map(m => '<i' + (m.won > m.lost ? ' class="w"' : '') + ' style="--v:' + (m.won / top).toFixed(3) + '"><b>' + m.won + '</b></i>').join('') + '</div>' +
         '<p class="bar-keys" aria-hidden="true"><span class="w">' + esc(T.stWon) + '</span><span>' + esc(T.stLost) + '</span></p>' +
         '<p class="told newest">' + digits(esc(newest(player))) + '</p>' + '<ol class="games">' + player.matches.slice(0, 6).map(m => { const g = gains.get(m.at); return '<li' + (m.won > m.lost ? ' class="w"' : '') + '>' + icon('m-' + m.mode) + '<span class="what"><b><bdi>' + esc(m.map || ui.modeName(m.mode)) + '</bdi></b><small>' + esc(ui.modeName(m.mode)) + '</small></span><span class="end num" dir="ltr">' + m.won + '–' + m.lost + '</span><span class="got num" dir="ltr">' + (g ? '+' + n(g.gain) + '<em>' + rate(g.rate) + '</em>' : '<small>' + esc(date(Math.floor(m.at / 864e5), 'short')) + '</small>') + '</span></li>'; }).join('') + '</ol>' +
-        '<p class="told">' + esc(mine() ? T.stAuto + ' ' + T.stLate : T.stNote) + '</p>');
+        '<p class="told">' + esc(mine() ? T.stAuto + ' ' + T.stLate : T.stNote) + '</p><p class="from" dir="ltr">' + badge + '<a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
     }
 
     function render() {
