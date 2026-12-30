@@ -1,5 +1,12 @@
 # LVL CS2 release notes
 
+## 3.25.0 · 2026-12-30
+
+- Medals, coins, pins and trophies of a player come from csxp.gg, like the level and the XP. They now show for players whose Steam inventory is hidden, too. The Steam inventory stands in for players csxp.gg does not know.
+- Each has its own picture from the game: every tier of a service medal, every rating of a Premier medal, every colour of a coin.
+- The profile says whether Steam has a game ban on record, beside the VAC ban.
+- The privacy policy names both.
+
 ## 3.24.2 · 2026-12-30
 
 - Leetify’s own badge, “Data provided by Leetify”, stands under the latest matches in place of the line of text, in its dark and its light form.

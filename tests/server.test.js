@@ -24,7 +24,7 @@ async function ask(path, { answers = {}, headers = {}, method = 'GET', pass = tr
   globalThis.caches = { default: { match: async k => kept.get(k.url)?.clone(), put: async (k, v) => { kept.set(k.url, v); } } };
   globalThis.fetch = async (url, options) => {
     asked.push({ url, options });
-    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : url.startsWith('https://csxp.gg/api/v1/') ? 'level' : url.startsWith('https://csxp.gg/api/') ? 'streak' : url === 'https://lvlcs2.com/calculator/' ? 'site' : 'image';
+    const kind = url.includes('/search/') ? 'search' : url.includes('/inventory/') ? 'items' : url.includes('leetify') ? 'games' : url.includes('?xml=1') ? 'page' : /^https:\/\/csxp\.gg\/api\/v1\/players\/\d+\/collectibles$/.test(url) ? 'coins' : url.startsWith('https://csxp.gg/api/v1/') ? 'level' : url.startsWith('https://csxp.gg/api/') ? 'streak' : url === 'https://lvlcs2.com/calculator/' ? 'site' : 'image';
     const a = answers[kind] ?? { search: rows(2), page: xml, items: inventory, games: JSON.stringify(played), image: 'png', site: site(), streak: '{"steamid64":76561190000000001,"xp_overload":3}' }[kind];
     if (a instanceof Response) return a.clone();
     return typeof a === 'number' ? new Response('', { status: a }) : new Response(a, { headers: { 'content-type': kind === 'image' ? answers.type || 'image/png' : 'text/plain' } });
@@ -65,6 +65,39 @@ test('level and XP come from csxp.gg with the time they were read, within what t
   assert.equal(await rests(told()), false); assert.equal(await rests(told({}, {}, 4000)), true, 'more than half an even share is gone'); for (const status of [401, 403, 429]) assert.equal(await rests(status), true); assert.equal(await rests(500), false);
   const { thrifty } = await import('../server/worker.mjs'), now = 1e12; assert.equal(thrifty(10000, 4000, now / 1000 + month / 2, now), false); assert.equal(thrifty(10000, 2000, now / 1000 + month / 2, now), true); assert.equal(thrifty(NaN, NaN, NaN, now), false);
   assert.ok((await ask(id)).asked.every(a => !a.url.includes('/v1/')), 'nothing is asked without a key');
+});
+
+test('medals and badges come from csxp.gg, and Steam stands in where it knows no player', async () => {
+  const id = '/api/player/id/' + ID, env = { CSXP_KEY: XP_KEY }, at = Math.floor(Date.now() / 1000) - 3600, P = require('../engine/player'), fs = require('node:fs');
+  const level = (count, tier = 2, more = {}, bans = 0) => JSON.stringify({ data: { cs: { exact_xp: true, level: 11, level_xp: 3942, updated_at: at, collectible_count: count, ...more }, service_medal: { year: 2026, tier }, steam: { bans: { game_bans: bans } } } });
+  const coin = (name, art) => ({ name, image_url: 'https://csxp.gg/images/' + art + '_small_png.png' });
+  const coins = JSON.stringify({ data: { collectibles: [coin('Singapore 2026 Gold Coin', 'singapore2026_coin_gold'), coin('2026 Service Medal Tier 2', 'service_medal_2026_lvl2'), coin('2015 Service Medal Tier 2', 'service_medal_2015_2'), coin('2017 Service Medal Tier 7', 'service_medal_2017_lvl7'), coin('Premier Season Three Medal · 15,000–19,999 · 75–99 wins', 'premier_season_3_coin_43'),
+    { name: 'Away', image_url: 'https://evil.example/x.png' }, { name: 'Up', image_url: 'https://csxp.gg/images/../x_png.png' }, { name: 5, image_url: 'https://csxp.gg/images/coin_csgo_small_png.png' }, null] } });
+  const wants = (x, kind) => x.asked.filter(a => a.url.includes(kind)).length, one = await ask(id, { env, answers: { level: level(5), coins } }), p = P.clean(one.body);
+  assert.equal(wants(one, '/inventory/'), 0); assert.equal(wants(one, '/collectibles'), 1); assert.equal(one.body.count, undefined); assert.equal(p.closed, false);
+  assert.deepEqual(p.medals, { 2015: { tier: 2, at: null }, 2026: { tier: 2, at: null } });
+  assert.deepEqual(p.shelf.map(x => x.name), ['Singapore 2026 Gold Coin', '2026 Service Medal', '2015 Service Medal', '2017 Service Medal', 'Premier Season Three Medal']);
+  assert.equal(P.tally(p.shelf, 2026).by.premier.have, 1); assert.equal(p.shelf[0].image, '/api/picture/coin/singapore2026_coin_gold.png');
+  for (const x of p.shelf) assert.ok(fs.existsSync('assets/coins/' + x.image.split('/').pop().replace('.png', '.webp')), x.image);
+  assert.ok(!(JSON.stringify([...one.r.headers]) + JSON.stringify(one.body)).includes(XP_KEY));
+  assert.equal(p.gameBans, 0); assert.equal(P.clean((await ask(id, { env, answers: { level: level(5, 2, {}, 2), coins } })).body).gameBans, 2);
+  for (const bad of [null, -1, '<b>']) assert.equal(P.clean((await ask(id, { env, answers: { level: level(5, 2, {}, bad), coins } })).body).gameBans, null, 'nothing is said when nobody knows');
+  // The same number and the same service medal: nothing new to ask for. Otherwise once more.
+  const again = async (answer, coinsNow = coins) => { const kept = new Map([...one.kept].filter(([k]) => k.includes('/kept/coins/'))); return ask(id, { env, kept, answers: { level: answer, coins: coinsNow } }); };
+  const same = await again(level(5)); assert.equal(wants(same, '/collectibles'), 0); assert.deepEqual(same.body.shelf, one.body.shelf);
+  assert.equal(wants(await again(level(6)), '/collectibles'), 1); assert.equal(wants(await again(level(5, 3)), '/collectibles'), 1);
+  const down = await again(level(6), 500); assert.equal(wants(down, '/inventory/'), 1, 'Steam stands in');
+  const both = await ask(id, { env, kept: new Map([...one.kept].filter(([k]) => k.includes('/kept/coins/'))), answers: { level: level(6), coins: 500, items: 403 } }); assert.deepEqual(both.body.shelf, one.body.shelf, 'better the last known ones than none');
+  const none = await ask(id, { env, answers: { level: 404 } }); assert.equal(wants(none, '/collectibles'), 0); assert.equal(none.body.medals[2027].tier, 3);
+  const vague = level(5, 2, { exact_xp: false }), open = await ask(id, { env, answers: { level: vague, coins } }); assert.equal(wants(open, '/collectibles'), 0, 'without a level the days on Steam are needed');
+  const shut = await ask(id, { env, answers: { level: vague, coins, items: 403 } }); assert.equal(shut.body.shelf.length, 5); assert.equal(shut.body.closed, undefined);
+});
+
+test('a coin has its picture from this site, and a new one from csxp.gg', async () => {
+  const at = '/api/picture/coin/singapore2026_coin_gold.png', own = await ask(at, { answers: { type: 'image/webp' } });
+  assert.equal(own.r.status, 200); assert.deepEqual(own.asked.map(a => a.url), ['https://lvlcs2.com/assets/coins/singapore2026_coin_gold.webp']); assert.match(own.r.headers.get('cache-control'), /max-age=604800/);
+  const none = await ask(at, { answers: { image: 404 } }); assert.equal(none.r.status, 404); assert.equal(none.asked[1].url, 'https://csxp.gg/images/singapore2026_coin_gold_small_png.png');
+  for (const bad of ['../x', 'A', 'a.b', 'x'.repeat(61)]) assert.equal((await ask('/api/picture/coin/' + bad + '.png')).asked.length, 0);
 });
 
 test('a custom name is looked up first, and a second question is answered from the cache', async () => {

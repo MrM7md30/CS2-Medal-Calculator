@@ -36,7 +36,7 @@
       id: raw.id, name: text(raw.name, 32) || raw.id, avatar: picture(raw.avatar), since: whole(raw.since, 2003, 2100) ? raw.since : null,
       updated: whole(raw.updated, 1, 1e14) ? raw.updated : null, level, xp: level === null ? null : level === 40 ? 0 : raw.xp, read: level === null ? null : raw.read, medals, matches,
       service: whole(service?.year, 2015, 2100) && whole(service.tier, 0, 6) ? { year: service.year, tier: service.tier } : null,
-      vac: typeof raw.vac === 'boolean' ? raw.vac : null, streak: whole(raw.streak, 1, 999) ? raw.streak : 0, rating: rated(raw.rating) ? raw.rating : null, closed: raw.closed === true,
+      vac: typeof raw.vac === 'boolean' ? raw.vac : null, gameBans: whole(raw.gameBans, 0, 999) ? raw.gameBans : null, streak: whole(raw.streak, 1, 999) ? raw.streak : 0, rating: rated(raw.rating) ? raw.rating : null, closed: raw.closed === true,
       shelf: list(raw.shelf).map(x => ({ name: text(x.name, 80), image: picture(x.image) })).filter(x => x.name && x.image).slice(0, 600)
     };
   }
