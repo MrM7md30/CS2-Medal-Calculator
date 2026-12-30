@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.24.2 · 2026-12-30
+
+- Leetify’s own badge, “Data provided by Leetify”, stands under the latest matches in place of the line of text, in its dark and its light form.
+
 ## 3.24.1 · 2026-12-30
 
 - **The sources of a profile stand under it with their own marks:** csxp.gg, Leetify and Steam, each a button that opens the player there. The separate Steam button is gone.
