@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.25.3 · 2026-12-31
+
+- All sources of a profile stand in one place: Leetify’s badge and the link to the player there have moved up to csxp.gg and Steam.
+
 ## 3.25.2 · 2026-12-31
 
 - Leetify is named once on a profile: by its own badge under the matches, with the link to the player there. The second mark, among the buttons at the top, is gone.
