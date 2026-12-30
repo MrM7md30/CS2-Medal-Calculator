@@ -84,6 +84,7 @@ globalThis.LvlStats = {
     }
     const mine = () => !!player && me?.id === player.id;
     const visitor = () => !me && guest && linked === player?.id;        // a friend's profile, opened by someone without one of their own
+    const others = () => !mine() && !!(me || visitor());                // surely somebody else's: nothing on it speaks to the visitor
     function claimLook(p) { me = { id: p.id, name: p.name, avatar: p.avatar }; store.set('me', me); globalThis.LVL_ME.draw(); }
     // Another account's level and matches do not go over to this one.
     function claim() { if (me?.id !== player.id) { own = me ? null : P.own(store.get('standing'), player.id); if (me) ui.leave(); home = null; store.set('standing', own); } claimLook(player); }
@@ -215,10 +216,10 @@ globalThis.LvlStats = {
       else if (done || full) { ui.halt(big); big.textContent = done ? T.stAll : T.ready; paint($('sAsk'), ''); }
       else { const left = C.MEDAL - owned; paint($('sAsk'), esc(T.stLeft)); ui.roll(big, left, [[n(left), 'XP', 'xp']]); }
       const week = !at || done || full ? null : pace(s, at);
-      paint($('sFacts'), (!at && !player.medals ? '' : row(T.current, now ? ui.medalPic(now) + esc(T.medals[now]) : esc(T.medals[0]))) + (done || !at ? '' : row(T.stWay, fig(Math.floor(owned / C.MEDAL * 100) + '%'))) +
-        (over ? '' : row(soon ? T.stStarts : T.seasonEnd, digits(esc(date(soon ? first : last, 'parts'))))) + (week ? row(T.stPace, digits(esc(t('perWeek', { n: count('matches', week) })))) : ''));
+      paint($('sFacts'), (!at && !player.medals ? '' : row(others() ? T.stNow : T.current, now ? ui.medalPic(now) + esc(T.medals[now]) : esc(T.medals[0]))) + (done || !at ? '' : row(T.stWay, fig(Math.floor(owned / C.MEDAL * 100) + '%'))) +
+        (over ? '' : row(soon ? T.stStarts : T.seasonEnd, digits(esc(date(soon ? first : last, 'parts'))))) + (week ? row(others() ? T.stPaceOf : T.stPace, digits(esc(t('perWeek', { n: count('matches', week) })))) : ''));
       const asks = !at || fixing;
-      const other = !at && !mine() && !!(me || visitor());                                                 // nobody is asked for another's level
+      const other = !at && others();                                                                       // nobody is asked for another's level
       $('sLevel').hidden = asks; $('sOwn').hidden = !asks || other; $('sBack').hidden = !at; $('sOwnTierBox').hidden = !!player.medals;
       $('sUse').hidden = !at || !mine(); $('view-stats').classList.toggle('other', other && !done);
       if (asks && $('sOwnTier').lang !== T.locale) { const had = $('sOwnTier').value; $('sOwnTier').lang = T.locale; $('sOwnTier').innerHTML = T.medals.map((m, i) => '<option value="' + i + '">' + esc(m) + '</option>').join(''); $('sOwnTier').value = had || tier(); }
@@ -245,14 +246,14 @@ globalThis.LvlStats = {
 
     function drawPlay(T, s) {
       const none = !player.matches ? T.stBusy : !player.matches.length ? T.stJoin : T.stNoPlay;
-      if (!s.count) return paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2></header>' + (none === T.stJoin && mine() ? todo(T.stBring, own?.read ? T.stBringList : T.stBringSays, 'https://leetify.com/', '', T.stBringGo, T) : '<p class="empty">' + esc(none) + '</p>') + (none === T.stJoin && !mine() ? '<p class="from" dir="ltr"><a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">leetify.com</a></p>' : ''));
+      if (!s.count) return paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2></header>' + (none === T.stJoin && mine() ? todo(T.stBring, own?.read ? T.stBringList : T.stBringSays, 'https://leetify.com/', '', T.stBringGo, T) : '<p class="empty">' + esc(none === T.stJoin && others() ? T.stJoinOf : none) + '</p>') + (none === T.stJoin && !mine() ? '<p class="from" dir="ltr"><a href="https://leetify.com/" target="_blank" rel="noopener noreferrer">leetify.com</a></p>' : ''));
       const last = player.matches.filter(m => m.mode !== 'wingman').slice(0, 10).reverse(), top = Math.max(13, ...last.map(m => m.won)), gains = new Map(s.week.map(m => [m.at, m])), two = v => new Intl.NumberFormat(T.locale, { maximumFractionDigits: 2 }).format(v);
       paint($('sPlay'), '<header class="dock-head"><h2>' + esc(T.stPlay) + '</h2><p>' + digits(esc(t('stFrom', { m: count('matches', s.count) }))) + '</p></header>' +
         '<div class="scores"><p><span>' + esc(T.stAvg) + '</span><b dir="ltr">' + two(s.average) + '</b></p><p><span>' + esc(T.stWin) + '</span><b dir="ltr">' + Math.round(s.share * 100) + '%</b></p></div>' +
         '<div class="form" dir="ltr" aria-hidden="true">' + last.map(m => '<i' + (m.won > m.lost ? ' class="w"' : '') + ' style="--v:' + (m.won / top).toFixed(3) + '"><b>' + m.won + '</b></i>').join('') + '</div>' +
         '<p class="bar-keys" aria-hidden="true"><span class="w">' + esc(T.stWon) + '</span><span>' + esc(T.stLost) + '</span></p>' +
         '<p class="told newest">' + digits(esc(newest(player))) + '</p>' + '<ol class="games">' + player.matches.slice(0, 6).map(m => { const g = gains.get(m.at); return '<li' + (m.won > m.lost ? ' class="w"' : '') + '>' + icon('m-' + m.mode) + '<span class="what"><b><bdi>' + esc(m.map || ui.modeName(m.mode)) + '</bdi></b><small>' + esc(ui.modeName(m.mode)) + '</small></span><span class="end num" dir="ltr">' + m.won + '–' + m.lost + '</span><span class="got num" dir="ltr">' + (g ? '+' + n(g.gain) + '<em>' + rate(g.rate) + '</em>' : '<small>' + esc(date(Math.floor(m.at / 864e5), 'short')) + '</small>') + '</span></li>'; }).join('') + '</ol>' +
-        '<p class="told">' + esc(!mine() ? T.stNote : own?.read ? T.stAutoXP : T.stAuto + ' ' + T.stLate) + '</p><p class="from" dir="ltr">' + badge + '<a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
+        (mine() || gains.size ? '<p class="told">' + esc(!mine() ? T.stNote : own?.read ? T.stAutoXP : T.stAuto + ' ' + T.stLate) + '</p>' : '') + '<p class="from" dir="ltr">' + badge + '<a href="https://leetify.com/app/profile/' + player.id + '" target="_blank" rel="noopener noreferrer">View on Leetify</a></p>');
     }
 
     function render() {
@@ -273,6 +274,7 @@ globalThis.LvlStats = {
       if (!on) paint($('sKeep'), '');
       if (!on) { $('sCase').hidden = $('sVs').hidden = true; return; }        // the badges and the duel belong to a player
       const s = summary();
+      $('sTrialSays').textContent = others() ? T.stTrialOf : T.stTrialSays;
       drawPlayer(T); drawAnswer(T, s, place()); drawWeek(T, s); drawPlay(T, s);
     }
 
