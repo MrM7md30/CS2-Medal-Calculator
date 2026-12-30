@@ -142,6 +142,32 @@ test('matches of the account join the week that is logged by hand, each once', (
   assert.equal(late.log.find(e => e.m === b.at).rate, 2, 'other modes logged by hand are in the week too');
 });
 
+test('the week is measured by the readings of csxp.gg, and only by what is sure to be of it', () => {
+  const C = require('../engine/calculator'), h = 36e5, reset = C.matchWeek(Date.parse('2026-12-31T12:00:00Z')).next - 7 * 864e5, id = '2026-12-30';
+  const p = (hours, level, xp) => ({ level, xp, read: reset + hours * h }), row = (a, b, level, xp) => ({ from: reset + a * h, until: reset + b * h, level, xp }), at = reset + 40 * h;
+  assert.equal(P.measure(null, p(20, 12, 262), at), undefined, 'the start of the week is asked for');
+  const one = P.measure(null, p(20, 12, 262), at, [row(-50, 16, 11, 3942)]); assert.deepEqual(one, { w: id, level: 12, xp: 262, read: reset + 20 * h, since: reset, gain: 1320 });
+  // Nobody read around the reset: what came between the two readings may be of last week.
+  const late = P.measure(null, p(20, 12, 262), at, [row(-50, -3, 11, 0), row(5, 9, 11, 3942)]); assert.deepEqual([late.since, late.gain], [reset + 5 * h, 1320]);
+  assert.equal(P.measure(null, p(20, 12, 262), at, [row(-50, -3, 12, 262), row(5, 9, 12, 262)]).since, reset, 'the same XP on both sides leaves no doubt');
+  assert.equal(P.measure(null, p(20, 12, 262), at, []).gain, 0);
+  assert.equal(P.measure(null, p(20, 1, 300), at, [row(-50, 1, 39, 4000), row(4, 5, 40, 0)]).gain, 1300, 'through a service medal');
+  // After that no more is asked this week, and none when the XP stood still over the reset.
+  const two = P.measure(one, p(30, 12, 1262), at); assert.deepEqual([two.gain, two.since, two.read], [2320, reset, reset + 30 * h]); assert.equal(P.measure(two, p(25, 12, 900), at), two);
+  assert.deepEqual(P.measure({ ...one, w: '2026-12-23', read: reset - h }, p(3, 12, 262), at), { w: id, level: 12, xp: 262, read: reset + 3 * h, since: reset, gain: 0 });
+  assert.equal(P.measure(null, p(-9, 12, 262), at).gain, 0); assert.equal(P.measure(null, { level: null }, at), null);
+  // A match that comes in takes the place of its XP. A mission is no part of the week.
+  const e = (hours, xp, more) => ({ t: reset + hours * h, key: 'premier', value: 11, xp, rate: 4, ...more });
+  assert.equal(P.unlisted(one, id, []), 1320); assert.equal(P.unlisted(one, id, [], 550), 770); assert.equal(P.unlisted(one, '2027-01-06', []), 0); assert.equal(P.unlisted(null, id, []), 0);
+  assert.equal(P.unlisted(one, id, [e(19, 1320)]), 0); assert.equal(P.unlisted(one, id, [e(19, 1400)]), 0); assert.equal(P.unlisted(one, id, [e(-5, 900), e(25, 600), e(10, 500, { demo: true })]), 1320); assert.equal(P.unlisted(one, id, [e(25, 1320, { read: true })]), 0);
+  const got = P.follow({ log: [], matches: [{ at: reset + 19 * h, mode: 'premier', map: 'Mirage', won: 11, lost: 13 }], since: reset + 20 * h, seen: [], from: reset, now: at, week: one, paid: 0 });
+  assert.deepEqual([got.added[0].entry.xp, got.added[0].counts, P.unlisted(one, id, got.log)], [1320, false, 0]);
+  const next = P.follow({ log: [], matches: [{ at: reset + 25 * h, mode: 'premier', map: 'Mirage', won: 13, lost: 3 }], since: reset + 20 * h, seen: [], from: reset, now: at, week: { ...one, gain: 4500 }, paid: 0 });
+  assert.equal(next.added[0].entry.rate, 2, 'the multiplier knows what was read before the match');
+  assert.deepEqual(P.own({ id: '76561190000000001', level: 12, xp: 262, at: 5, year: 2026, tier: 1, week: one }, '76561190000000001').week, one);
+  for (const bad of [{ ...one, gain: -1 }, { ...one, w: 'x' }, { ...one, level: '<b>' }, { ...one, since: one.read + 1 }, 5]) assert.equal(P.own({ id: '76561190000000001', level: 12, xp: 262, at: 5, year: 2026, tier: 1, week: bad }, '76561190000000001').week, undefined);
+});
+
 test('a match written down after the reset stays in the week it was played in', () => {
   const now = W0 + 6 * DAY, H = 36e5, a = game(W0 - 2 * H, 13), b = game(W0 + 3 * DAY, 13), c = game(W0 + 3 * DAY + H, 6), seen = [a.at, b.at, c.at];
   const hand = (t, value = 13, key = a.mode) => ({ t, key, value, xp: 1560, rate: 4 }), auto = m => ({ ...hand(m.at, m.won), m: m.at });
