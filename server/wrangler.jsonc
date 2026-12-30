@@ -1,4 +1,4 @@
-// How the Worker is set up on Cloudflare. The key is not here: it is the secret LEETIFY_KEY, typed in by the owner on Cloudflare.
+// How the Worker is set up on Cloudflare. The keys are not here: they are the secrets LEETIFY_KEY and CSXP_KEY, typed in by the owner on Cloudflare.
 {
   "name": "lvlcs2-api",
   "main": "worker.mjs",

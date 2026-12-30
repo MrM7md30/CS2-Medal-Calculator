@@ -1,5 +1,11 @@
 # LVL CS2 release notes
 
+## 3.24.0 · 2026-12-30
+
+- **Level and XP come in by themselves.** For every player csxp.gg has read in the game, My Stats shows the level and XP it saw and when, with missions, Deathmatch and all other modes in them. With your account linked, the calculator, the tracker and the profile card take them over, and matches played after that are added on top.
+- A level written down by hand still counts until a newer reading comes in, and is asked for only when there is none.
+- My Stats shows the level of other players too, and every profile names csxp.gg as its source.
+
 ## 3.23.2 · 2026-12-30
 
 - The mission of the week from 6 January 2027 is in place: win rounds in Competitive on Anubis. The page changes over by itself at the reset.

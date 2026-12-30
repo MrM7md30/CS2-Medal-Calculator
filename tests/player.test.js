@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const C = require('../engine/calculator'), P = require('../engine/player');
-const ID = '76561190000000001', raw = { id: ID, name: 'Player', level: 9, xp: 3219 };
+const ID = '76561190000000001', raw = { id: ID, name: 'Player', level: 9, xp: 3219, read: 1e12 };
 
 test('an account is read from an ID or a link, and anything else is a name to look for', () => {
   for (const s of [ID, ' ' + ID + ' ', 'https://steamcommunity.com/profiles/' + ID + '/', 'steamcommunity.com/profiles/' + ID + '?l=german']) assert.equal(P.who(s), 'id/' + ID, s);
@@ -14,7 +14,7 @@ test('an account is read from an ID or a link, and anything else is a name to lo
 
 test('an answer is checked value by value', () => {
   for (const bad of [null, 'x', {}, { ...raw, id: '1' }]) assert.equal(P.clean(bad), null);
-  for (const odd of [{ ...raw, level: 41 }, { ...raw, xp: 5000 }, { ...raw, level: '9' }, { id: ID }]) assert.equal(P.clean(odd).level, null);
+  for (const odd of [{ ...raw, level: 41 }, { ...raw, xp: 5000 }, { ...raw, level: '9' }, { ...raw, read: undefined }, { ...raw, read: '1' }, { id: ID }]) assert.equal(P.clean(odd).level, null);
   const p = P.clean({ ...raw, name: 'a\u202eb\n', avatar: 'https://example.com/a.jpg', since: 1, medals: { 2025: { tier: 1, at: 'x' }, 2026: { tier: 2, at: 5 }, 2027: { tier: 9 }, x: { tier: 1 }, 2024: null }, shelf: [{ name: 'Coin', image: '/api/picture/a1.png' }, { name: 'Bad', image: '//example.com/a' }, { name: 'Up', image: '/api/../a' }],
     matches: [{ at: 1, mode: 'premier', map: 'Nuke', won: 13, lost: 4 }, { at: 3, mode: 'competitive', map: 'Mirage', won: 5, lost: 13 }, { at: 2, mode: 'casual', won: 1, lost: 1 }, { at: 2, mode: 'premier', won: -1, lost: 1 }] });
   assert.equal(p.name, 'ab'); assert.equal(p.avatar, null); assert.equal(p.since, null); assert.deepEqual(p.medals, { 2025: { tier: 1, at: null }, 2026: { tier: 2, at: 5 } });
@@ -57,7 +57,15 @@ test('the level is counted on from what the player wrote down, never guessed', (
   assert.equal(P.place(p, { ...told, at: issued - DAY, level: 39 }, W0, now), null, 'a newer medal starts again at level 1');
   assert.equal(P.place(p, { ...told, at: issued + 1, level: 40, xp: 0 }, W0, now), null);
   assert.deepEqual(P.place(p, { ...told, level: 39, xp: 4999 }, W0, now), { level: 40, xp: 0, by: 'told', since: told.at });
-  assert.equal(P.place({ ...p, level: 5, xp: 6 }, told, W0, now).by, 'server');
+  // What csxp.gg read in the game stands from that moment on, until something newer is known.
+  const seen = { ...p, level: 5, xp: 6, read: told.at + 1 }, later = Math.round(P.gained(p.matches, seen.read, W0, now));
+  assert.deepEqual(P.place(seen, told, W0, now), { level: 5 + Math.floor((6 + later) / 5000), xp: (6 + later) % 5000, by: 'read', since: seen.read });
+  assert.deepEqual(P.place(seen, null, W0, now), P.place(seen, told, W0, now), 'for a player nobody wrote a level down for');
+  assert.equal(P.place({ ...seen, read: told.at }, told, W0, now).by, 'told'); assert.equal(P.reading(seen, { ...told, read: seen.read }), null, 'each reading is taken once');
+  assert.equal(P.place({ ...seen, level: 39, read: issued - 1 }, null, W0, now), null, 'read before the newest medal'); assert.equal(P.reading(p, told), null);
+  assert.equal(P.own({ ...told, read: seen.read }, ID).read, seen.read); assert.equal(P.own({ ...told, read: 'x' }, ID).read, undefined);
+  assert.equal(P.tier({ medals: null, service: { year: 2027, tier: 2 } }, null, 2027), 2); assert.equal(P.tier({ medals: {}, service: { year: 2027, tier: 2 } }, null, 2027), 0, 'an open inventory knows better');
+  assert.deepEqual(P.clean({ ...raw, service: { year: 2026, tier: 2 } }).service, { year: 2026, tier: 2 }); assert.equal(P.clean({ ...raw, service: { year: 2026, tier: 7 } }).service, null);
   // A medal taken after the level was written down starts it again, once.
   const calm = { ...p, matches: null }, high = { ...told, level: 39, xp: 4600, at: issued - DAY, seen: [] }, fresh = { level: 1, xp: 0, medal: issued };
   assert.deepEqual(P.restart(calm, high, W0, now), fresh); assert.deepEqual(P.restart(calm, { ...high, medal: 0 }, W0, now), fresh);

@@ -206,6 +206,16 @@
     if (visiting()) return { own, matches: 0, xp: 0 };
     const p = P(), w = week(), from = w.next - 7 * DAY, all = q => (q.level - 1) * C.LEVEL + (q.level === 40 ? 0 : q.xp), first = !own?.seen;
     const typed = (known || store.get('welcome') === 1) && (p.level !== DEFAULTS[prefs.season].level || p.xp !== DEFAULTS[prefs.season].xp);           // the example is nobody's level
+    // What csxp.gg read in the game is the truth of that moment, missions and all modes in it. What was logged or reached after it is put on top.
+    const read = !first || Player.place(account, null, from, now()) ? Player.reading(account, own) : null, stood = all(p);
+    if (read) {
+      const { payouts } = missionOf(w.id) || {}, late = e => !e.demo && (e.m || e.t) > read.at;
+      const goals = first ? [] : Player.goals(missionOf(w.id), account.matches || [], from, now()).slice(0, p.quest?.week === w.id ? p.quest.auto || 0 : 0);
+      setLevel(read.level, read.xp);
+      for (const e of log || []) if (late(e)) addXP(e.xp);
+      goals.forEach((at, i) => { if (at > read.at) addXP(payouts[i]); });
+      own = { ...(own || { year: prefs.season, tier: p.current }), ...read };
+    }
     // A new service medal starts again at level 1, here as in the game.
     const again = first ? null : Player.restart(account, own, from, now());
     if (again) { setLevel(again.level, again.xp); own = { ...own, ...again, at: now() }; }
@@ -236,7 +246,7 @@
     quests = { ...quests, [w.id]: Math.max(quest.done, quest.auto || 0, times.length) };
     const s = Player.sum(account.matches || [], from, now()), rounds = s.count ? Math.min(16, Math.max(1, Math.round(s.average * 2) / 2)) : null;
     for (const y of Seasons.years) {
-      const q = plans[y], tier = account.medals ? Math.min(5, account.medals[y]?.tier || 0) : null;
+      const q = plans[y], tier = account.medals ? Math.min(5, account.medals[y]?.tier || 0) : account.service?.year === y ? Math.min(5, account.service.tier) : null;
       if (rounds && (sure && !own?.rounds || q.rounds === (own?.rounds ?? ROUNDS))) q.rounds = rounds;                                       // an average typed in by hand stays
       if (tier !== null && (first || tier > q.current)) q.current = tier;
       if (q.target <= q.current) q.target = Math.min(6, q.current + 1);
@@ -245,7 +255,7 @@
     counted = false;
     if (sure) { store.set('welcome', 1); setLevel(p.level, p.xp); }                                                      // the account has answered the first questions
     return { own: sure ? { ...(own || { at: now() }), year: prefs.season, tier: p.current, level: p.level, xp: p.level === 40 ? 0 : p.xp, seen: got.seen, quests, ...(account.medals ? { medal: Math.max(own?.medal || 0, Player.newest(account)) } : {}), ...(rounds ? { rounds } : {}) } : own && { ...own, seen: got.seen },
-      matches: got.added.filter(x => x.counts).length, xp: gain, again: !!again };
+      matches: got.added.filter(x => x.counts).length, xp: gain, again: !!again, read: !!read && !first && Math.abs(all(p) - stood) >= 1 };
   }
 
   /* ---------- season window ---------- */
@@ -1163,10 +1173,11 @@
     log = [...log, entry]; render(); $('feed').scrollTop = 0;
     toast(t('logged', { x: n(xp) }), T.undo, () => remove(entry));
   }
-  // If the profile still stands where this match left it, it returns to the exact spot before it. Otherwise only the XP is taken back.
+  // If the profile still stands where this match left it, it returns to the exact spot before it. Otherwise only the XP is taken back,
+  // and nothing at all when the level has been read in the game since.
   function remove(entry) {
     counted = true;
-    const b = entry.before, plan = b && plans[b.season], was = plan && { level: plan.level, xp: plan.xp };
+    const b = entry.before, plan = b && !(stats.own()?.read >= (entry.m || entry.t)) && plans[b.season], was = plan && { level: plan.level, xp: plan.xp };
     log = log.filter(e => e !== entry);
     if (plan) {
       const left = C.recordMatch({ level: b.level, xp: b.xp, weekXP: 0 }, entry.xp);
