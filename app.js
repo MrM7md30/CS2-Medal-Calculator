@@ -18,9 +18,12 @@
   // changes over at the reset by itself. Under `past` stand the ones before, for players who come back after a week or more.
   // The copy here shows at once; mission.json, next to the page, replaces it.
   let MISSION = {
-    week: '2026-12-23', mode: 'Competitive', map: 'Office', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400],
-    next: { week: '2026-12-30', mode: 'Deathmatch', objective: 'dmPoints', goals: [20, 30, 40], payouts: [250, 150, 150] },
-    past: [{ week: '2026-12-16', mode: 'Competitive', map: 'Cache', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400] }]
+    week: '2026-12-30', mode: 'Deathmatch', objective: 'dmPoints', goals: [20, 30, 40], payouts: [250, 150, 150],
+    next: { week: '2027-01-06', mode: 'Competitive', map: 'Anubis', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400] },
+    past: [
+      { week: '2026-12-23', mode: 'Competitive', map: 'Office', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400] },
+      { week: '2026-12-16', mode: 'Competitive', map: 'Cache', objective: 'roundWins', goals: [5, 11, 18], payouts: [300, 350, 400] }
+    ]
   };
   // Where the figures come from; each page was read again on 20 December 2026.
   const SOURCES = {
