@@ -1,4 +1,4 @@
-// Renders both pages in headless Chrome in all eight languages, the calculator in both seasons, from phone to desktop widths.
+// Renders both pages in headless Chrome in all eight languages, the calculator also from a link of the season that is over, from phone to desktop widths.
 // CI serves the site at http://127.0.0.1:8080/ first. Locally: python3 -m http.server 8080, then node tools/check-ui.cjs
 // (CHROME=/path/to/chrome when google-chrome is not on the PATH). No game or player accounts are used.
 'use strict';
@@ -29,10 +29,10 @@ try {
     assert.ok(html.includes('<html lang') && /<html[^>]* dir="ltr"/.test(html), lang + ' direction');
     assert.doesNotMatch(html, /\bwait\b/, lang + ' page still held back');
     assert.ok(dom.match(/<title>([^<]*)<\/title>/)[1].includes(TITLES[lang]), lang + ' title');
-    assert.ok(dom.includes('data-season="' + year + '" aria-checked="true"') || new RegExp('data-season="' + year + '"[^>]*aria-checked="true"').test(dom), lang + ' season ' + year);
+    assert.doesNotMatch(dom, /data-season=|assets\/medal-2026-/, lang + ' season ' + year);
     assert.equal((dom.match(/<tr[^>]*data-mode="/g) || []).length, 8, lang + ' eight modes');
     assert.equal((dom.match(/data-pick="/g) || []).length, 8, lang + ' eight mode picks');
-    assert.ok(dom.includes('assets/medal-' + year + '-'), lang + ' medal art');
+    assert.ok(dom.includes('assets/medal-2027-'), lang + ' medal art');
     // The page's own scripts and styles are files, so the body holds only what the player reads.
     assert.doesNotMatch(dom.slice(dom.indexOf('<body')), /\{(?:x|n|w|mode|map|text|d|h|m)\}/, lang + ' unfilled text');
     assert.ok(dom.includes(I18N[lang === 'pt-BR' ? 'pt' : lang].tabMedal + '</span></a>'), lang + ' link to the Service Medal page');

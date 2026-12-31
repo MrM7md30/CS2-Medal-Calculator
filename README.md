@@ -4,7 +4,7 @@
 
 [![Calculator checks](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MrM7md30/CS2-Medal-Calculator/actions/workflows/ci.yml) · [v3.2.0 · Release notes](CHANGELOG.md)
 
-**How much do you need to play each day to reach your next CS2 Service Medal, and when will it arrive?** LVL CS2 answers that for the 2027 and 2026 seasons, compares all eight game modes and keeps track of your weekly XP.
+**How much do you need to play each day to reach your next CS2 Service Medal, and when will it arrive?** LVL CS2 answers that for the 2027 season, compares all eight game modes and keeps track of your weekly XP.
 
 **[Open LVL CS2 →](https://lvlcs2.com/)** &nbsp;·&nbsp; [Service Medal](#what-the-service-medal-is) &nbsp;·&nbsp; [Calculator](#plan-a-medal) &nbsp;·&nbsp; [Mode comparison](#find-the-fastest-mode) &nbsp;·&nbsp; [Weekly tracker](#track-the-week) &nbsp;·&nbsp; [Profile card](#share-a-profile-card) &nbsp;·&nbsp; [Your data](#your-data)
 

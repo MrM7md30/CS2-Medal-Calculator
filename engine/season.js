@@ -1,7 +1,8 @@
 /* One list for the selector, calendars, artwork and isolated saves. */
 (function(root) {
   'use strict';
-  const years = Object.freeze([2026, 2027]);
+  const years = Object.freeze([2026, 2027]);      // all that saved plans, logs, codes and missions may speak of
+  const open = Object.freeze([2027]);             // those the calculator plans. One that is over leaves this list, never the one above
   const defaultYear = 2027;
   function select(requested, currentYear) {
     const year = years.find(y => String(y) === requested) ??
@@ -21,7 +22,7 @@
     const {first,last}=select(String(year),year);
     return today<first ? first : today>last ? last : today;
   }
-  const api={years,select,validDate,clamp};
+  const api={years,open,select,validDate,clamp};
   if (typeof module==='object' && module.exports) module.exports=api;
   else {
     const active=select(new URLSearchParams(location.search).get('season'),Math.max(defaultYear,new Date().getFullYear()));

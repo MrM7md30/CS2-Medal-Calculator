@@ -23,14 +23,14 @@ const SAYS = {
     pl: 'Czym jest medal za służbę w CS2, co daje twojemu kontu, ile gry kosztuje każdy z sześciu kolorów i która droga zajmuje najmniej godzin. Z medalem 2027 w 3D i darmowym kalkulatorem XP.'
   },
   'calculator/': {
-    en: 'Free CS2 XP Calculator for the 2026 and 2027 Service Medals. Plan XP, matches and daily playtime to level 40, compare eight game modes, track your weekly XP and make a profile card.',
-    ar: 'حاسبة XP مجانية لكاونتر سترايك 2 وميداليات الخدمة 2026 و2027. احسب الخبرة والمباريات ووقت اللعب اليومي حتى المستوى 40، وقارن ثمانية أطوار، وتابع خبرتك الأسبوعية.',
-    es: 'Calculadora de XP gratis para las medallas de servicio 2026 y 2027 de CS2. Calcula XP, partidas y tiempo diario hasta el nivel 40, compara ocho modos y sigue tu XP semanal.',
-    pt: 'Calculadora de XP grátis para as medalhas de serviço 2026 e 2027 do CS2. Planeje XP, partidas e tempo diário até o nível 40, compare oito modos e acompanhe seu XP semanal.',
-    ru: 'Бесплатный калькулятор XP для медалей за службу CS2 2026 и 2027 годов. Рассчитайте опыт, матчи и время игры в день до 40 уровня, сравните восемь режимов и следите за опытом за неделю.',
-    tr: '2026 ve 2027 CS2 Hizmet Madalyaları için ücretsiz XP hesaplayıcı. 40. seviyeye kadar XP, maç ve günlük süreyi planla, sekiz modu karşılaştır ve haftalık XP’ni takip et.',
-    de: 'Kostenloser XP-Rechner für die CS2-Dienstmedaillen 2026 und 2027. Plane XP, Matches und Spielzeit pro Tag bis Level 40, vergleiche acht Modi und verfolge deine Wochen-XP.',
-    pl: 'Darmowy kalkulator XP do medali za służbę CS2 2026 i 2027. Zaplanuj XP, mecze i dzienny czas gry do poziomu 40, porównaj osiem trybów i śledź tygodniowe XP.'
+    en: 'Free CS2 XP Calculator for the 2027 Service Medal. Plan XP, matches and daily playtime to level 40, compare eight game modes, track your weekly XP and make a profile card.',
+    ar: 'حاسبة XP مجانية لكاونتر سترايك 2 وميدالية الخدمة 2027. احسب الخبرة والمباريات ووقت اللعب اليومي حتى المستوى 40، وقارن ثمانية أطوار، وتابع خبرتك الأسبوعية.',
+    es: 'Calculadora de XP gratis para la medalla de servicio 2027 de CS2. Calcula XP, partidas y tiempo diario hasta el nivel 40, compara ocho modos y sigue tu XP semanal.',
+    pt: 'Calculadora de XP grátis para a medalha de serviço 2027 do CS2. Planeje XP, partidas e tempo diário até o nível 40, compare oito modos e acompanhe seu XP semanal.',
+    ru: 'Бесплатный калькулятор XP для медали за службу CS2 2027 года. Рассчитайте опыт, матчи и время игры в день до 40 уровня, сравните восемь режимов и следите за опытом за неделю.',
+    tr: '2027 CS2 Hizmet Madalyası için ücretsiz XP hesaplayıcı. 40. seviyeye kadar XP, maç ve günlük süreyi planla, sekiz modu karşılaştır ve haftalık XP’ni takip et.',
+    de: 'Kostenloser XP-Rechner für die CS2-Dienstmedaille 2027. Plane XP, Matches und Spielzeit pro Tag bis Level 40, vergleiche acht Modi und verfolge deine Wochen-XP.',
+    pl: 'Darmowy kalkulator XP do medalu za służbę CS2 2027. Zaplanuj XP, mecze i dzienny czas gry do poziomu 40, porównaj osiem trybów i śledź tygodniowe XP.'
   }
 };
 

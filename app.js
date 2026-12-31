@@ -108,7 +108,7 @@
   const langOf = v => v === 'pt-BR' || v === 'pt-br' ? 'pt' : v;
   function cleanPrefs(raw) {
     const r = isObject(raw) ? raw : {};
-    return { lang: LANGS.find(k => k === r.lang) || globalThis.LVL_LANG, season: Seasons.years.find(y => y === r.season) || 2027, nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false), sound: flag(r.sound, true) };
+    return { lang: LANGS.find(k => k === r.lang) || globalThis.LVL_LANG, season: Seasons.open.find(y => y === r.season) || Seasons.open[0], nick: typeof r.nick === 'string' ? r.nick.trim().slice(0, 16) : '', format: ['badge', 'square', 'story'].includes(r.format) ? 'badge' : 'banner', more: flag(r.more, false), sound: flag(r.sound, true) };
   }
   const cleanState = raw => ({ prefs: cleanPrefs(raw.prefs), plans: Object.fromEntries(Seasons.years.map(y => [y, cleanPlan(isObject(raw.plans) ? raw.plans[y] : null, y)])), log: cleanLog(raw.log), trail: Object.fromEntries(Seasons.years.map(y => [y, globalThis.MedalPlayer.cleanTrail(isObject(raw.trail) ? raw.trail[y] : null)])), premier: Premier.clean(raw.premier) });
   // Before version 3 the page kept separate keys. They are read once and left as they are: the older pages still use them.
@@ -125,23 +125,25 @@
   }
   const saved = store.get('state'), before = isObject(saved) && saved.schemaVersion ? saved : legacy();
   let { prefs, plans, log, trail, premier } = cleanState({ ...before, premier: isObject(saved) ? saved.premier : null });       // premier: the season medal, kept from the first figure on
-  while (today() > prefs.season + '-12-31' && Seasons.years.includes(prefs.season + 1)) prefs.season++;      // a season that is over is not opened again by itself, only through its button or a link
+  while (today() > prefs.season + '-12-31' && Seasons.open.includes(prefs.season + 1)) prefs.season++;      // a season that is over is not opened again by itself
   const known = Object.keys(before.plans || {}).length > 0 || Array.isArray(before.log), lastSeason = prefs.season;         // known: the visitor has a plan here already
   // The address may only pick from the known languages and seasons, so what is kept is always one of ours.
-  const askedLang = LANGS.find(k => k === langOf(document.documentElement.dataset.lang || query.get('lang'))), askedYear = Seasons.years.find(y => y === +query.get('season'));
+  const askedLang = LANGS.find(k => k === langOf(document.documentElement.dataset.lang || query.get('lang'))), askedYear = Seasons.open.find(y => y === +query.get('season'));
   if (askedLang) prefs.lang = askedLang;
   if (askedYear) prefs.season = askedYear;
+  const gone = askedYear ? null : Seasons.years.find(y => y === +query.get('season'));       // a link from a season that is over: its plan is left out, and the page says why
   // A shared link carries one plan in its address. It is read once, then taken out of the address.
   // For someone who has a plan here it is a visit: their own plan stays saved, and is back with a reload, another tab or one press,
   // until they change something in the shared one. The Service Medal page leaves a note when the plan it sends along is the visitor's own.
   // Links made before version 3.2 may still carry btw, the minutes between matches. It is taken out unread.
   const LINK = ['lead', 'have', 'want', 'lvl', 'xp', 'end', 'daily', 'mode', 'avg', 'len', 'q', 'mis', 'btw', 'from', 'rounds'];
-  const shared = query.has('want');
+  const shared = query.has('want') && !gone;
   let guest = null;
   const inputs = p => JSON.stringify([p.lead, p.quad, p.mode, p.mission, p.rounds, p.tune, p.start, p.end, p.current, p.target, p.level, p.xp, p.minutes]);
   const visiting = () => !!guest && inputs(plans[guest.year]) === guest.inputs;
   function goHome() { plans[guest.year] = guest.mine; prefs.season = lastSeason; guest = null; }
   (function fromLink() {
+    if (gone) { for (const k of ['season', ...LINK]) query.delete(k); return history.replaceState(null, '', location.pathname + (query.toString() ? '?' + query : '') + location.hash); }
     if (!query.has('want')) return;
     const p = plans[prefs.season], mine = known && store.get('own') !== location.search && clone(p), given = (k, lo, hi) => { const v = Number(query.get(k)); return query.get(k) !== null && Number.isInteger(v) && v >= lo && v <= hi ? v : undefined; };
     const set = (k, v) => { if (v !== undefined) p[k] = v; }, on = k => query.has(k) ? query.get(k) === '1' : undefined;
@@ -623,7 +625,7 @@
 
   function rescue(x) {
     const p = P(), { start, last, over } = season(), out = [];
-    if (over) return prefs.season < Seasons.years.at(-1) ? [[t('goNext', { y: prefs.season + 1 }), () => setSeason(prefs.season + 1)]] : [];
+    if (over) return prefs.season < Seasons.open.at(-1) ? [[t('goNext', { y: prefs.season + 1 }), () => setSeason(prefs.season + 1)]] : [];
     if (quad()) {
       for (let k = p.target - 1; k > p.current; k--) if (byBonus(x.mode, k).ok) { out.push([t('pick', { m: medalName(k) }), () => { p.target = k; }]); break; }
       out.push([T.quadOff, () => { p.quad = false; }]);
@@ -641,7 +643,7 @@
       if (y.ok && y.daily <= 480) out.push([t('makeIt', { t: span(Math.ceil(y.daily / 5) * 5) }), () => { p.minutes = Math.ceil(y.daily / 5) * 5; }]);
       for (let k = p.target - 1; k > p.current; k--) if (byTime(x.mode, p.minutes, k).ok) { out.push([t('pick', { m: medalName(k) }), () => { p.target = k; }]); break; }
     }
-    if (!out.length && prefs.season < Seasons.years.at(-1)) out.push([t('goNext', { y: prefs.season + 1 }), () => setSeason(prefs.season + 1)]);
+    if (!out.length && prefs.season < Seasons.open.at(-1)) out.push([t('goNext', { y: prefs.season + 1 }), () => setSeason(prefs.season + 1)]);
     return out;
   }
 
@@ -1012,7 +1014,6 @@
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
     solved = compare();
     document.documentElement.style.setProperty('--tier', TIERS[prefs.season][tab === 'stats' ? stats.tier() : p.target]);   // the whole page takes the medal's light
-    for (const b of $$('[data-season]')) b.setAttribute('aria-checked', +b.dataset.season === prefs.season);
     if (tab === 'calc') {
       $('planCode').textContent = Code.write(p, prefs.season) || '';
       renderSetup(); renderVerdict(); renderLine(); renderModes(); season5.render(); setStage(); renderMini(); chip();
@@ -1126,7 +1127,7 @@
   document.addEventListener('focusout', e => { if (e.target.id in limits) e.target.value = read(e.target.id); });
 
   const actions = {
-    tab: v => { show(v); scrollTo({ top: 0 }); }, season: v => setSeason(+v),
+    tab: v => { show(v); scrollTo({ top: 0 }); },
     lead: v => { P().lead = v; P().quad = false; },
     current: v => { P().current = +v; }, target: v => { P().target = +v; },
     jump: v => { const { start, last } = season(); P().end = iso(v === 'end' ? last : Math.min(last, start + +v - 1)); },
@@ -1160,7 +1161,7 @@
     if (b.dataset.consent) return consent(b.dataset.consent);
     if (b.dataset.step) { if (!e.detail) step(b); return; }
     if (b.dataset.lang) return pickLang(b.dataset.lang);
-    for (const k of Object.keys(actions)) if (b.dataset[k] !== undefined) { actions[k](b.dataset[k]); if (k !== 'tab' && k !== 'season') render(); return; }
+    for (const k of Object.keys(actions)) if (b.dataset[k] !== undefined) { actions[k](b.dataset[k]); if (k !== 'tab') render(); return; }
     const row = e.target.closest('tr[data-mode]');
     if (row) { P().mode = row.dataset.mode; return render(); }
   });
@@ -1242,10 +1243,10 @@
     toast(t('logged', { x: n(xp) }), T.undo, () => remove(entry));
   }
   // If the profile still stands where this match left it, it returns to the exact spot before it. Otherwise only the XP is taken back,
-  // and nothing at all when the level has been read in the game since.
+  // and nothing at all when the level has been read in the game since. There is one level for all seasons, so the season it was logged in does not matter.
   function remove(entry) {
     counted = true;
-    const b = entry.before, plan = b && !(stats.own()?.read >= (entry.m || entry.t)) && plans[b.season], was = plan && { level: plan.level, xp: plan.xp };
+    const b = entry.before, plan = b && !(stats.own()?.read >= (entry.m || entry.t)) && P(), was = plan && { level: plan.level, xp: plan.xp };
     log = log.filter(e => e !== entry);
     if (plan) {
       const left = C.recordMatch({ level: b.level, xp: b.xp, weekXP: 0 }, entry.xp);
@@ -1280,7 +1281,7 @@
     e.preventDefault();
     const { error, year, plan } = Code.read($('codeIn').value);
     if (error) { $('codeIn').focus(); return toast(error === 'new' ? T.codeNew : T.codeBad); }
-    if (!Seasons.years.includes(year) || !MODES.some(m => m.key === plan.mode)) return toast(T.codeNew);
+    if (!Seasons.open.includes(year) || !MODES.some(m => m.key === plan.mode)) return toast(Seasons.years.includes(year) && !Seasons.open.includes(year) ? t('over', { y: year }) : T.codeNew);
     const next = copyOf(record()), had = next.plans[year], tune = { ...had.tune, [plan.mode]: plan.tune[plan.mode] };
     // Only this season's plan changes. Its logged matches, and what the code does not carry, stay.
     next.plans[year] = cleanPlan({ ...had, ...plan, tune }, year); next.prefs.season = year;
@@ -1527,6 +1528,7 @@
     } catch { /* The built-in copy stays: the plan, the timer and saved progress do not need it. */ } finally { clearTimeout(timer); }
   }
   loadMission();
+  if (gone) toast(t('over', { y: gone }));
   document.addEventListener('visibilitychange', loadMission);
   // The own account is read when the page opens, when it comes back into view, and every ten minutes while it is looked at.
   stats.sync(); document.addEventListener('visibilitychange', () => stats.sync()); setInterval(() => stats.sync(), 10 * 6e4);

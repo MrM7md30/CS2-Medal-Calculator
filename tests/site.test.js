@@ -226,6 +226,13 @@ test('search engines see each page in eight languages', () => {
   assert.equal(read('CNAME').trim(), 'lvlcs2.com');
 });
 
+test('a season that is over is planned no more, and what was saved in it stays readable', () => {
+  const Seasons = require('../engine/season');
+  assert.deepEqual([...Seasons.open], [2027]); assert.ok(Seasons.open.every(y => Seasons.years.includes(y)));
+  assert.ok(Seasons.years.includes(2026) && Seasons.validDate('2026-12-30'), 'saved plans, codes and missions of 2026');
+  assert.doesNotMatch(calculator, /data-season=|2026/); for (const l of LANGS) assert.match(I18N[l].title, /2027/) || assert.doesNotMatch(I18N[l].title, /2026/);
+});
+
 // Before version 3.2 the calculator was the home page, and its links are all over Steam, Discord and search results.
 test('an address of the earlier calculator still opens the calculator', () => {
   for (const [search, hash] of [['?season=2027&lang=en&lead=goal&have=0&want=3&lvl=14&xp=1800&btw=1', '#calculator'], ['?season=2026', ''], ['', '#tracker'], ['?lang=ar', '#profile'], ['', '#calculator']]) {
