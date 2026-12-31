@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.28.2 · 2026-12-31
+
+- The English pages name their main address in the file itself, as those of the other languages do, so search engines no longer need the script to see that a link with a plan in it is the same page.
+
 ## 3.28.1 · 2026-12-31
 
 - The profile of another player no longer speaks to the visitor. “Medal you have”, “At your average”, and the hints to correct the level or to sign in at Leetify stand only where they are meant, and the note about the XP beside a match only where there is some.
