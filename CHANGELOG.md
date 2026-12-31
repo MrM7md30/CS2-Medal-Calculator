@@ -1,5 +1,10 @@
 # LVL CS2 release notes
 
+## 3.29.0 · 2027-01-01
+
+- The 2026 season is over, so the calculator now plans the 2027 medal only: the switch between the two years is gone from the header, and the titles name 2027. Plans and matches saved for 2026 stay where they are. A link or a code with a 2026 plan says that the season is over.
+- A match logged by hand in 2026 and removed in 2027 now gives its XP back.
+
 ## 3.28.2 · 2026-12-31
 
 - The English pages name their main address in the file itself, as those of the other languages do, so search engines no longer need the script to see that a link with a plan in it is the same page.

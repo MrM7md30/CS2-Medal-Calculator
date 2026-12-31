@@ -109,10 +109,6 @@ html:not(:lang(ar)) :is(h1, h2, .tabs span, .duel b) { text-transform: uppercase
 .tabs :is(button, a):focus-visible { outline-offset: -5px; }
 .tools { margin-inline-start: auto; display: flex; align-items: center; gap: 14px; }
 
-.seasons { display: flex; padding: 3px; gap: 2px; background: var(--well); border: 1px solid var(--line); border-radius: 2px; }
-.seasons button { height: 32px; padding: 0 13px; border-radius: 2px; font: 400 16px/1 var(--num); color: var(--muted); border: 1px solid transparent; transition: background .2s, color .2s; }
-.seasons button:hover { color: var(--white); }
-.seasons [aria-checked=true] { color: var(--white); background: var(--on); border-color: var(--on-line); }
 
 .lang { position: relative; }
 /* The theme button shows where a press leads. The two signs trade places like the sun and the moon. */
@@ -1197,7 +1193,6 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
   .logo img { width: 106px; height: 20px; }
   .tabs :is(button, a) { font-size: 12px; }
   .tools { gap: 7px; }
-  .seasons button { padding: 0 7px; font-size: 14px; height: 36px; }
   .theme { width: 40px; height: 42px; }
   #langBtn { height: 42px; padding: 0 9px; gap: 6px; }
   .welcome { place-items: start center; }
