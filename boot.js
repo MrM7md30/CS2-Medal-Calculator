@@ -46,8 +46,9 @@
     document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/' + font.split('.')[1], crossOrigin: '', href: new URL('assets/' + font, here).href }));
   }
 
-  // The page of a language names itself as the canonical one. The English page names the one for the language it is read in, without the plan in its address.
-  if (!written) document.head.append(Object.assign(document.createElement('link'), { rel: 'canonical', href: [...document.querySelectorAll('link[hreflang]')].find(l => l.hreflang.split('-')[0] === lang)?.href || document.querySelector('link[hreflang=x-default]')?.href || 'https://lvlcs2.com/' }));
+  // Every page names itself as the canonical one, without the plan in its address. That stands in the file, so search engines need no script for it. The English page read in another language names the page of that language.
+  const main = document.querySelector('link[rel=canonical]'), own = [...document.querySelectorAll('link[hreflang]')].find(l => l.hreflang.split('-')[0] === lang);
+  if (!written && lang !== 'en' && main && own) main.href = own.href;
 
   // The profile a visitor calls their own (My Stats): its picture leads there from the header of every page. Every value is checked before use.
   globalThis.LVL_ME = {

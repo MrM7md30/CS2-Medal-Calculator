@@ -60,7 +60,7 @@ function page(folder, l) {
   if (l === 'en') return html;
   html = html.replace(/(<meta (?:property="og|name="twitter):description" content=")[^"]*/g, (_, a) => a + esc(says));
   once(/<html lang="en" dir="ltr"/, () => '<!-- Written by tools/build-pages.cjs from index.html: change that file, not this one. -->\n<html lang="' + code(l) + '" dir="ltr" data-lang="' + l + '"');
-  once(/<!-- boot\.js adds the canonical link[^]*?-->/, () => '<link rel="canonical" href="' + here + '">');
+  once(/(<link rel="canonical" href=")[^"]*/, (_, a) => a + here);
   once(/(<meta property="og:url" content=")[^"]*/, (_, a) => a + here);
   if (folder) once(/("url": "https:\/\/lvlcs2\.com\/calculator\/)"/, () => '"url": "' + here + '"');
   html = html.replace(/(<a\b[^>]* href="\/)(?=(?:(?:calculator|privacy|terms)\/)?["#])/g, (_, a) => a + l + '/');       // to the other pages in the same language

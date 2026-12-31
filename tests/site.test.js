@@ -135,16 +135,16 @@ test('each letter of the page font belongs to one part of it, and the site needs
   for (const c of new Set(texts)) assert.notDeepEqual(of(c.codePointAt(0)), ['rare'], 'the site writes ' + c);
 });
 
-// Runs boot.js on an address of a page. Returns the canonical link it adds, the address it moves on to, if any, the language it finds
+// Runs boot.js on an address of a page. Returns the canonical link it leaves, the address it moves on to, if any, the language it finds
 // and what a file that does not arrive does to the page.
 function boot(page, search, hash = '', kept = {}, languages = []) {
-  const added = [], links = [...page.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(m => ({ hreflang: m[1], href: m[2] }));
+  const added = [], main = { href: page.match(/<link rel="canonical" href="([^"]+)">/)?.[1] }, links = [...page.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(m => ({ hreflang: m[1], href: m[2] }));
   const held = new Set(), root = { classList: { add: c => held.add(c), remove: c => held.delete(c), contains: c => held.has(c) }, dataset: { page: page.match(/<html[^>]* data-page="(\w+)"/)?.[1] } };
   let to = null, fail = null, shown = null;
-  const box = { URLSearchParams, URL, setTimeout() {}, addEventListener: (type, fn) => { if (type === 'error') fail = fn; }, navigator: { languages }, history: { replaceState: (a, b, v) => { shown = v; } }, location: { search, hash, protocol: 'https:', origin: 'https://lvlcs2.com', replace: v => { to = v; } }, localStorage: { getItem: key => kept[key] ?? null }, document: { currentScript: null, documentElement: root, createElement: () => ({}), querySelectorAll: () => links, querySelector: () => links.find(l => l.hreflang === 'x-default'), head: { append: l => added.push(l) } } };
+  const box = { URLSearchParams, URL, setTimeout() {}, addEventListener: (type, fn) => { if (type === 'error') fail = fn; }, navigator: { languages }, history: { replaceState: (a, b, v) => { shown = v; } }, location: { search, hash, protocol: 'https:', origin: 'https://lvlcs2.com', replace: v => { to = v; } }, localStorage: { getItem: key => kept[key] ?? null }, document: { currentScript: null, documentElement: root, createElement: () => ({}), querySelectorAll: () => links, querySelector: () => main, head: { append: l => added.push(l) } } };
   vm.runInNewContext(read('boot.js'), box);
-  assert.deepEqual(added.map(l => l.rel), ['canonical']);
-  return { canonical: added[0].href, to, shown, lang: box.LVL_LANG, root, waits: () => held.has('wait'), lost: src => fail({ target: { localName: 'script', src } }) };
+  assert.deepEqual(added, [], 'no second canonical link');
+  return { canonical: main.href, to, shown, lang: box.LVL_LANG, root, waits: () => held.has('wait'), lost: src => fail({ target: { localName: 'script', src } }) };
 }
 
 test('the start finds the language, and a lost file never leaves the page empty', () => {
@@ -208,7 +208,7 @@ test('search engines see each page in eight languages', () => {
   const sitemap = read('sitemap.xml');
   for (const [folder, page] of PAGES) {
     const address = 'https://lvlcs2.com/' + folder, at = l => 'https://lvlcs2.com/' + (l === 'en' ? '' : l + '/') + folder;
-    assert.doesNotMatch(page, /rel="canonical"/, 'boot.js adds the one canonical link');
+    assert.deepEqual([...page.matchAll(/<link rel="canonical" href="([^"]+)">/g)].map(m => m[1]), [address], 'the one canonical link stands in the file');
     for (const [search, want] of [['', 'en'], ['?lang=ar', 'ar'], ['?season=2027&lang=pt-BR&want=3', 'pt'], ['?lang=en', 'en'], ['?lang=xx', 'en']]) assert.equal(boot(page, search).canonical, at(want), search);
     assert.ok(sitemap.includes('<loc>' + address + '</loc>'), 'sitemap ' + address);
     for (const [i, lang] of HREFLANG.entries()) {
