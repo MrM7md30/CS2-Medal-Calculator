@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<!-- Written by tools/build-pages.cjs from xp/index.html: change that file, not this one. -->
+<html lang="es" dir="ltr" data-lang="es" data-page="xp">
+<head>
+<meta charset="utf-8">
+<!-- Scripts come from this site, from Cloudflare's visit counter, which Cloudflare adds to every page, and from Google only after the visitor allows analytics (analytics.js). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com/gtag/js https://static.cloudflareinsights.com/beacon.min.js/; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; connect-src 'self' https://www.google.com/g/collect https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com">
+<meta name="google-analytics-id" content="G-W2RLM8063Z">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0E14">
+<meta name="color-scheme" content="dark">
+<title>Cuánta XP da cada modo de CS2: Premier, A muerte… | LVL CS2</title>
+<meta name="application-name" content="LVL CS2">
+<meta name="description" content="Cuánta XP da cada modo de CS2: Premier, Competitivo, Rush, Retomas, Casual, A muerte (Deathmatch), Compañero y Carrera de armamentos, por partida y por minuto, con el bono semanal 4×.">
+<link rel="canonical" href="https://lvlcs2.com/es/xp/">
+<link rel="alternate" hreflang="x-default" href="https://lvlcs2.com/xp/">
+<link rel="alternate" hreflang="en" href="https://lvlcs2.com/xp/">
+<link rel="alternate" hreflang="ar" href="https://lvlcs2.com/ar/xp/">
+<link rel="alternate" hreflang="es" href="https://lvlcs2.com/es/xp/">
+<link rel="alternate" hreflang="pt-BR" href="https://lvlcs2.com/pt/xp/">
+<link rel="alternate" hreflang="ru" href="https://lvlcs2.com/ru/xp/">
+<link rel="alternate" hreflang="tr" href="https://lvlcs2.com/tr/xp/">
+<link rel="alternate" hreflang="de" href="https://lvlcs2.com/de/xp/">
+<link rel="alternate" hreflang="pl" href="https://lvlcs2.com/pl/xp/">
+<meta property="og:url" content="https://lvlcs2.com/es/xp/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="LVL CS2">
+<meta property="og:title" content="Cuánta XP da cada modo de CS2: Premier, A muerte… | LVL CS2">
+<meta property="og:description" content="Cuánta XP da cada modo de CS2: Premier, Competitivo, Rush, Retomas, Casual, A muerte (Deathmatch), Compañero y Carrera de armamentos, por partida y por minuto, con el bono semanal 4×.">
+<meta property="og:image" content="https://lvlcs2.com/xp/share.jpg?v=3.30.0">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/lvl-cs2.svg" type="image/svg+xml">
+<link rel="icon" type="image/png" sizes="512x512" href="/assets/lvl-cs2-512.png">
+<link rel="apple-touch-icon" href="/assets/lvl-cs2-512.png">
+<!-- A browser does not look ahead in a page with a policy of its own, so every file the page needs is named here, at the top, and they all come at once.
+     boot.js sets language and theme, asks for the fonts and holds the page back until its script has filled it in. -->
+<link rel="preload" as="script" href="/boot.js?v=3.30.0">
+<link rel="preload" as="style" href="/style.css?v=3.30.0">
+<link rel="preload" as="style" href="/medals/medals.css?v=3.30.0">
+<link rel="preload" as="style" href="/xp/xp.css?v=3.30.0">
+<script defer fetchpriority="high" src="/engine/season.js?v=3.30.0"></script>
+<script defer fetchpriority="high" src="/engine/calculator.js?v=3.30.0"></script>
+<script defer fetchpriority="high" src="/engine/typical.js?v=3.30.0"></script>
+<script defer fetchpriority="high" src="/i18n.js?v=3.30.0"></script>
+<script defer fetchpriority="high" src="/xp/text.js?v=3.30.0"></script>
+<script defer fetchpriority="high" src="/xp/xp.js?v=3.30.0"></script>
+<script defer src="/analytics.js?v=3.30.0"></script>
+<script src="/boot.js?v=3.30.0"></script>
+<link rel="stylesheet" href="/style.css?v=3.30.0">
+<link rel="stylesheet" href="/medals/medals.css?v=3.30.0">
+<link rel="stylesheet" href="/xp/xp.css?v=3.30.0">
+</head>
+<body class="tale pay">
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="m-premier" viewBox="0 0 24 24"><path d="M2 6l5.500 4.500L12 3l4.500 7.500L22 6l-2 11H4zM5 19h14v2.500H5z"/></symbol>
+  <symbol id="m-rush" viewBox="0 0 24 24"><path d="M14.500 1.500L4 13.500h6.500L8.500 22.500 20 9.500h-7z"/></symbol>
+  <symbol id="m-retakes" viewBox="0 0 24 24"><path d="M3 5h11V1.500L21 7l-7 5.500V9H7v3.500H3zM21 19H10v3.500L3 17l7-5.500V15h7v-3.500h4z"/></symbol>
+  <symbol id="m-casual" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5.500 6h13l4.500 12h-5l-3-3.500H9L6 18H1zM7 8.800v1.700H5.300v2H7v1.700h2v-1.700h1.700v-2H9V8.800zM14.500 11.500h2v2h-2zM17 9h2v2h-2z"/></symbol>
+  <symbol id="m-deathmatch" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M6 2h12l3.500 5v7.500L18 17v5h-3.200v-3h-1.400v3h-2.800v-3H9.200v3H6v-5l-3.500-2.500V7zM6.500 9l1 4.500L11 12V9zM17.500 9l-1 4.500L13 12V9z"/></symbol>
+  <symbol id="m-wingman" viewBox="0 0 24 24"><path d="M1 4l9.500 5v5L1 9zM23 4l-9.500 5v5L23 9zM4.500 13l6 3.200v5l-6-3.200zM19.500 13l-6 3.200v5l6-3.200z"/></symbol>
+  <symbol id="m-arms" viewBox="0 0 24 24"><path d="M12 1.500l9 7.500h-5.500L12 6.200 8.500 9H3zM12 8.500l9 7.500h-5.500L12 13.200 8.500 16H3zM12 15.500l9 7h-5.500L12 20l-3.500 2.500H3z"/></symbol>
+  <symbol id="i-goal" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5 2h3v1.500h13l-3.500 5 3.500 5H8V22H5z"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4 2h16v20H4zM7 5v4h10V5zM7 12v2.500h2.500V12zM14.500 12v2.500H17V12zM7 16.800v2.500h2.500v-2.500zM10.800 12v2.500h2.500V12zM10.800 16.800v2.500H17v-2.500z"/></symbol>
+  <symbol id="i-week" viewBox="0 0 24 24"><path d="M2 13h5v9H2zM9.500 3h5v19h-5zM17 8.500h5V22h-5z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M2 4h20v16H2zM5 7v6h5V7zM5 15v2h7v-2zM13 7v2h6V7zM13 11v2h6v-2z"/></symbol>
+  <symbol id="i-medal" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 1h10v5.500l-2.500 1.700h-5L7 6.500zM12 9l2 4.300 4.800.6-3.500 3.200.9 4.700L12 19.500l-4.200 2.300.9-4.700-3.500-3.200 4.800-.6z"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.500 2h9L22 7.500v9L16.500 22h-9L2 16.500v-9zM10.500 4.700L8.800 8h6.400l-1.700-3.300zM5 8h1l1.500-2.500zM16.500 5.500L18 8h1zM4.500 10.500v3h3v-3zM10 10.500v3h4v-3zM16.500 10.500v3h3v-3zM5 16l2.500 2.500L6 16zM8.800 16l1.700 3.300h3l1.700-3.300zM18 16l-1.500 2.500L19 16z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M3 8h6l3 4 3-4h6l-9 11z"/></symbol>
+  <symbol id="i-cookie" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M8 2h6v5h4v4h4v5l-6 6H8l-6-6V8zM8 7.500v3h3v-3zM6.500 13.500v2.500H9v-2.500zM12.500 14.500V18H16v-3.500z"/></symbol>
+</svg>
+
+<div class="lights" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="logo" href="/es/" data-home aria-label="LVL CS2"><img src="/assets/lvl-cs2.svg" alt="LVL CS2" width="148" height="28"></a>
+  <nav class="tabs" aria-label="LVL CS2">
+    <a href="/es/" data-home><svg aria-hidden="true"><use href="#i-medal"/></svg><span data-t="tabMedal">Medalla de servicio</span></a>
+    <a href="/es/calculator/#calculator" data-calc="calculator"><svg aria-hidden="true"><use href="#i-calc"/></svg><span data-t="tabCalc">Calculadora</span></a>
+    <a href="/es/calculator/#stats" data-calc="stats"><svg aria-hidden="true"><use href="#i-goal"/></svg><i class="mine-tab" aria-hidden="true" data-me><b aria-hidden="true"></b><img alt="" width="40" height="40" hidden></i><span data-t="tabStats">Mis datos</span></a>
+    <a href="/es/calculator/#tracker" data-calc="tracker"><svg aria-hidden="true"><use href="#i-week"/></svg><span data-t="tabWeek">Semana</span></a>
+    <a href="/es/calculator/#profile" data-calc="profile"><svg aria-hidden="true"><use href="#i-card"/></svg><span data-t="tabCard">Tarjeta</span></a>
+  </nav>
+  <div class="tools">
+    <button type="button" class="theme" id="theme">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.200 6h5.600L18 9.200v5.600L14.800 18H9.200L6 14.800V9.200z"/><path class="rays" d="M10.800 0h2.400v4h-2.400zM10.800 20h2.400v4h-2.400zM0 10.800h4v2.400H0zM20 10.800h4v2.400h-4zM3 4.700L4.700 3l2.800 2.800-1.700 1.700zM16.500 18.200l1.700-1.700L21 19.300 19.300 21zM19.300 3L21 4.700l-2.800 2.800-1.700-1.700zM5.800 16.500l1.700 1.700L4.700 21 3 19.300z"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2L7.500 6v7l4.500 4.500h7L22 14v3.500L17 22H8.500L2 15.500V7.500L7 2z"/></svg>
+    </button>
+    <div class="lang" id="lang">
+      <button type="button" id="langBtn" aria-haspopup="listbox" aria-expanded="false" aria-controls="langList" data-l="language"><svg aria-hidden="true"><use href="#i-globe"/></svg><b id="langNow">EN</b><svg class="caret" aria-hidden="true"><use href="#i-down"/></svg></button>
+      <ul id="langList" role="listbox" tabindex="-1" data-l="language" hidden></ul>
+    </div>
+    <a class="mine" href="/es/calculator/#stats" data-calc="stats" data-l="stYours" data-me><b aria-hidden="true"></b><img alt="" width="40" height="40" hidden></a>
+  </div>
+</header>
+
+<!-- Written by tools/build-pages.cjs from xp.js and text.js: change those, not this. -->
+<main data-lang="es">
+  <section class="intro-pay">
+    <h1>Cuánta XP da cada modo de CS2</h1>
+    <p><b>Premier y Competitivo</b> son los que más dan: 30 XP por cada ronda ganada, aunque pierdas la partida. El modo A muerte da 1 XP por cada 5 puntos y se detiene en unos 75.</p>
+  </section>
+  <section class="rate">
+    <div class="rate-ask"><h2 id="rateAsk">¿Cuánta XP llevas esta semana?</h2><p>Cuanto más juegas en una semana, menos da la misma partida. Elige dónde estás y las cifras cambian.</p></div>
+    <div class="four" id="four" role="radiogroup" aria-labelledby="rateAsk">
+      <button type="button" role="radio" aria-checked="true" tabindex="0"><b>4×</b><i></i><small>hasta <span class="num">4.500</span></small></button>
+      <button type="button" role="radio" aria-checked="false" tabindex="-1"><b>2×</b><i></i><small>hasta <span class="num">7.500</span></small></button>
+      <button type="button" role="radio" aria-checked="false" tabindex="-1"><b>1×</b><i></i><small>hasta <span class="num">11.166</span></small></button>
+      <button type="button" role="radio" aria-checked="false" tabindex="-1" class="over-cap"><b>0,175×</b><i></i><small>después</small></button>
+      <p class="own-week" id="here" hidden><span></span></p>
+    </div>
+  </section>
+  <section class="pays">
+    <table>
+      <thead><tr><th scope="col">Modo</th><th scope="col">Lo que da antes del bono</th><th scope="col">Duración</th><th scope="col">Una partida normal</th><th scope="col">XP por minuto</th></tr></thead>
+      <tbody id="modes">
+        <tr data-key="premier" class="top-pay"><th scope="row" class="c-name"><span><svg aria-hidden="true"><use href="#m-premier"/></svg><b>Premier · Competitivo</b><b class="tag">El mejor</b></span></th><td class="c-rule">30 XP por ronda ganada</td><td class="c-min">30 minutos</td><td class="c-one"><b>+960</b></td><td class="c-speed"><span><i style="--part:1.000"></i><b data-unit="por minuto">32,0</b></span></td></tr>
+        <tr data-key="rush"><th scope="row" class="c-name"><span><svg aria-hidden="true"><use href="#m-rush"/></svg><b>Rush</b></span></th><td class="c-rule">15 XP por ronda ganada</td><td class="c-min">8 minutos</td><td class="c-one"><b>+251</b></td><td class="c-speed"><span><i style="--part:0.982"></i><b data-unit="por minuto">31,4</b></span></td></tr>
+        <tr data-key="retakes"><th scope="row" class="c-name"><span><svg aria-hidden="true"><use href="#m-retakes"/></svg><b>Retomas</b></span></th><td class="c-rule">2 XP por punto</td><td class="c-min">9 minutos</td><td class="c-one"><b>+244</b></td><td class="c-speed"><span><i style="--part:0.847"></i><b data-unit="por minuto">27,1</b></span></td></tr>
+        <tr data-key="casual"><th scope="row" class="c-name"><span><svg aria-hidden="true"><use href="#m-casual"/></svg><b>Casual</b></span></th><td class="c-rule">4 XP por punto, hasta unos 350</td><td class="c-min">20 minutos</td><td class="c-one"><b>+488</b></td><td class="c-speed"><span><i style="--part:0.762"></i><b data-unit="por minuto">24,4</b></span></td></tr>
+        <tr data-key="deathmatch"><th scope="row" class="c-name"><span><svg aria-hidden="true"><use href="#m-deathmatch"/></svg><b>A muerte</b></span></th><td class="c-rule">1 XP por cada 5 puntos, hasta unos 75</td><td class="c-min">10 minutos</td><td class="c-one"><b>+229</b></td><td class="c-speed"><span><i style="--part:0.714"></i><b data-unit="por minuto">22,9</b></span></td></tr>
+        <tr data-key="wingman"><th scope="row" class="c-name"><span><svg aria-hidden="true"><use href="#m-wingman"/></svg><b>Compañero</b></span></th><td class="c-rule">15 XP por ronda ganada</td><td class="c-min">18 minutos</td><td class="c-one"><b>+320</b></td><td class="c-speed"><span><i style="--part:0.556"></i><b data-unit="por minuto">17,8</b></span></td></tr>
+        <tr data-key="arms"><th scope="row" class="c-name"><span><svg aria-hidden="true"><use href="#m-arms"/></svg><b>Carrera de armamentos</b></span></th><td class="c-rule">4 XP por nivel de arma, hasta unos 50</td><td class="c-min">8 minutos</td><td class="c-one"><b>+122</b></td><td class="c-speed"><span><i style="--part:0.476"></i><b data-unit="por minuto">15,2</b></span></td></tr>
+      </tbody>
+    </table>
+    <p class="method">Una partida normal: 8 rondas ganadas en Premier y Competitivo, y el mismo nivel de juego en los demás modos. Las duraciones son estimaciones, sin el tiempo de espera. Valve no publica estas cifras: las midieron jugadores, fuente: <a href="https://cs2central.gg/blog/cs2-xp-system-guide/" target="_blank" rel="noopener noreferrer" dir="ltr">CS2 Central</a>. Última revisión: 20 de diciembre de 2026.</p>
+  </section>
+  <section class="asks">
+    <div><h3>¿Recibo XP si pierdo?</h3><p>Sí. En Premier y Competitivo cuenta cada ronda que ganaste. Perder 10-13 da 300 XP antes del bono.</p></div>
+    <div><h3>¿Cuántas partidas pide un nivel?</h3><p>Un nivel son 5.000 XP. En una semana nueva bastan 6 partidas de Competitivo con 8 rondas ganadas.</p></div>
+    <div><h3>¿La misión semanal gasta el bono?</h3><p>No. Su XP se suma aparte de tus partidas y conservas todo tu 4×.</p></div>
+    <div><h3>¿Por qué no sube mi XP?</h3><p>Sin el estado Prime, las partidas no dan XP. Y en el nivel 40 no avanzas más hasta que recojas la medalla.</p></div>
+  </section>
+  <section class="toown">
+    <div>
+      <div><h2>Calcúlalo con tu forma de jugar</h2><p>Escribe cuántas rondas sueles ganar y la calculadora te dice cuánto jugar al día para la medalla de 2027.</p><a class="btn gold" href="/es/calculator/#calculator"><span>Abrir la calculadora</span></a></div>
+      <picture><source type="image/avif" srcset="/assets/medal-2027-3.avif"><img src="/assets/medal-2027-3.webp" alt="" width="512" height="384" loading="lazy"></picture>
+    </div>
+  </section>
+</main>
+
+<footer class="legal">
+  <p data-t="legal">Proyecto independiente de fans. Counter-Strike 2 y las medallas pertenecen a Valve.</p>
+  <p><span data-t="by">Creado por</span> <a href="https://x.com/mrm7md30" target="_blank" rel="noopener noreferrer" dir="ltr">MrM7md30</a></p>
+  <p class="links" dir="ltr"><a href="https://discord.gg/ZDx4PfE" target="_blank" rel="noopener noreferrer">Discord</a> <a href="https://www.youtube.com/@MrM7md30" target="_blank" rel="noopener noreferrer">YouTube</a> <a href="https://www.twitch.tv/mrm7md30" target="_blank" rel="noopener noreferrer">Twitch</a></p>
+  <a href="/es/privacy/" data-legal="privacy/" data-t="privacy">Privacidad</a>
+  <a href="/es/terms/" data-legal="terms/" data-t="terms">Términos</a>
+  <button type="button" id="cookieAgain" data-t="cookieSettings">Ajustes de cookies</button>
+</footer>
+
+<aside class="cookie" id="cookie" aria-labelledby="cookieTitle" hidden>
+  <svg aria-hidden="true"><use href="#i-cookie"/></svg>
+  <div>
+    <h2 id="cookieTitle" data-t="cookieTitle">Cookies</h2>
+    <p data-t="cookieText">Tu plan y tu idioma se guardan en este navegador, y las visitas se cuentan sin cookies. ¿Permites también las cookies de Google Analytics?</p>
+    <div class="row">
+      <button type="button" class="btn sky sm" data-consent="all"><span data-t="cookieAll">Permitir</span></button>
+      <button type="button" class="btn sm" data-consent="min"><span data-t="cookieMin">Solo esenciales</span></button>
+      <a href="/es/privacy/" data-legal="privacy/" data-t="privacy">Privacidad</a>
+    </div>
+  </div>
+</aside>
+
+</body>
+</html>

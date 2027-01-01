@@ -122,7 +122,8 @@ The site is plain HTML, CSS and JavaScript with no build step. GitHub Pages serv
 | --- | --- |
 | `index.html`, `medals/` | Service Medal, the first page: its script, its texts and the 3D medal (`medal.js`) |
 | `calculator/index.html`, `app.js` | The calculator: setup, results, mode comparison, tracker, card, saved data |
-| `style.css` | The look both pages share |
+| `xp/` | How much XP each mode gives: the page, its texts, and the script that writes its table from the engine |
+| `style.css` | The look all pages share |
 | `engine/calculator.js`, `engine/season.js` | The XP model and the seasons. Every figure comes from here |
 | `engine/code.js` | The plan as a code. Version `01` must stay readable for good |
 | `engine/typical.js` | The match both pages start from: 8 rounds won, 30 minutes, and the lengths of the other modes |

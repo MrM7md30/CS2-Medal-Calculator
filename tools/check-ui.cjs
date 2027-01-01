@@ -1,4 +1,4 @@
-// Renders both pages in headless Chrome in all eight languages, the calculator also from a link of the season that is over, from phone to desktop widths.
+// Renders the pages in headless Chrome in all eight languages, the calculator also from a link of the season that is over, from phone to desktop widths.
 // CI serves the site at http://127.0.0.1:8080/ first. Locally: python3 -m http.server 8080, then node tools/check-ui.cjs
 // (CHROME=/path/to/chrome when google-chrome is not on the PATH). No game or player accounts are used.
 'use strict';
@@ -9,8 +9,8 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const chrome = process.env.CHROME || 'google-chrome';
 const profile = mkdtempSync(path.join(os.tmpdir(), 'lvl-ui-'));
-require('../i18n.js'); require('../medals/text.js');
-const { LVL_I18N: I18N, LVL_MEDALS: MEDALS } = globalThis;
+require('../i18n.js'); require('../medals/text.js'); require('../xp/text.js');
+const { LVL_I18N: I18N, LVL_MEDALS: MEDALS, LVL_XP: XP } = globalThis;
 let runs = 0;                                        // a profile for each run: on Windows the one before may still be closing
 const render = (address, width) => execFileSync(chrome, [
   '--headless', '--disable-gpu', '--no-sandbox', '--disable-background-networking', '--no-first-run',
@@ -50,5 +50,15 @@ try {
     assert.equal((body.match(/data-tier="/g) || []).length, 12, lang + ' six colours, twice');
     assert.doesNotMatch(body, /\{\w+\}|undefined|NaN/, lang + ' unfilled text');
     console.log('Rendered the Service Medal page', lang, width);
+  }
+  // The table of the modes, also on the English page read in another language: then the script writes it again.
+  for (const [lang, address, width] of [['ar', 'ar/xp/', 390], ['de', 'xp/?lang=de', 1440]]) {
+    const dom = render(address, width), main = dom.match(/<main[^]*<\/main>/)[0];
+    assert.doesNotMatch(dom.match(/<html[^>]*>/)[0], /\bwait\b/, lang + ' page still held back');
+    assert.equal(dom.match(/<title>([^<]*)<\/title>/)[1], XP[lang].title, lang + ' title');
+    assert.ok(main.includes('>' + XP[lang].h1 + '<') && main.includes('href="/' + lang + '/calculator/#calculator"'), lang + ' text and links');
+    assert.equal((main.match(/<tr data-key="/g) || []).length, 7, lang + ' seven rows');
+    assert.doesNotMatch(main, /\{\w+\}|undefined|NaN/, lang + ' unfilled text');
+    console.log('Rendered the XP of the modes', lang, width);
   }
 } finally { rmSync(profile, { recursive: true, force: true }); }

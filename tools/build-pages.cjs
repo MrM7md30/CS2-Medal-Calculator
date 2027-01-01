@@ -1,13 +1,14 @@
 // Search engines read a page before its scripts run, so every language has pages with its own text written into them:
 //   node tools/build-pages.cjs
 // It also writes the privacy policy and the terms (privacy/, terms/) from legal-text.cjs, a page for each language.
-// index.html and calculator/index.html are the source, and the English pages. From them come ar/, ar/calculator/ and so on,
-// and sitemap.xml. Run it after any change to those two files, to a text or to the version: a test compares the result with the files.
+// index.html, calculator/index.html and xp/index.html are the source, and the English pages. From them come ar/, ar/calculator/, ar/xp/ and so on,
+// and sitemap.xml. What stands in <main> of xp/ comes from xp/xp.js in every language, English too. Run it after any change to those files, to a text
+// or to the version: a test compares the result with the files.
 const fs = require('node:fs'), path = require('node:path');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n');      // a Windows checkout has CRLF lines
-require('../i18n.js'); require('../medals/text.js');
-const { LVL_I18N: I18N, LVL_MEDALS: MEDALS } = globalThis, C = require('../engine/calculator.js'), typical = require('../engine/typical.js'), LEGAL = require('./legal-text.cjs');
-const LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'], FOLDERS = ['', 'calculator/'], SITE = 'https://lvlcs2.com/';
+require('../i18n.js'); require('../medals/text.js'); require('../xp/text.js');
+const { LVL_I18N: I18N, LVL_MEDALS: MEDALS, LVL_XP: XP } = globalThis, C = require('../engine/calculator.js'), typical = require('../engine/typical.js'), XPage = require('../xp/xp.js'), LEGAL = require('./legal-text.cjs');
+const LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'], FOLDERS = ['', 'calculator/', 'xp/'], SITE = 'https://lvlcs2.com/';
 const code = l => l === 'pt' ? 'pt-BR' : l, way = (folder, l) => (l === 'en' ? '' : l + '/') + folder, address = (folder, l) => SITE + way(folder, l);
 
 // What a search result says under the title. Nothing on the page shows these, so they are not in i18n.js, which every visitor loads.
@@ -31,6 +32,16 @@ const SAYS = {
     tr: '2027 CS2 Hizmet Madalyası için ücretsiz XP hesaplayıcı. 40. seviyeye kadar XP, maç ve günlük süreyi planla, sekiz modu karşılaştır ve haftalık XP’ni takip et.',
     de: 'Kostenloser XP-Rechner für die CS2-Dienstmedaille 2027. Plane XP, Matches und Spielzeit pro Tag bis Level 40, vergleiche acht Modi und verfolge deine Wochen-XP.',
     pl: 'Darmowy kalkulator XP do medalu za służbę CS2 2027. Zaplanuj XP, mecze i dzienny czas gry do poziomu 40, porównaj osiem trybów i śledź tygodniowe XP.'
+  },
+  'xp/': {
+    en: 'How much XP each CS2 mode gives: Premier, Competitive, Rush, Retakes, Casual, Deathmatch, Wingman and Arms Race, for a match and a minute, with the weekly 4× bonus.',
+    ar: 'كم XP يعطي كل طور في كاونتر سترايك 2: Premier وCompetitive وRush وRetakes وCasual وDeathmatch وWingman وArms Race، للمباراة وللدقيقة، مع مضاعف 4× الأسبوعي.',
+    es: 'Cuánta XP da cada modo de CS2: Premier, Competitivo, Rush, Retomas, Casual, A muerte (Deathmatch), Compañero y Carrera de armamentos, por partida y por minuto, con el bono semanal 4×.',
+    pt: 'Quanto XP dá cada modo do CS2: Premier, Competitivo, Rush, Retomada, Casual, Mata-mata (Deathmatch), Braço Direito e Corrida Armamentista, por partida e por minuto, com o bônus semanal 4×.',
+    ru: 'Сколько XP даёт каждый режим CS2: Премьер, соревновательный, Rush, перехват, обычный, бой насмерть (Deathmatch), напарники и гонка вооружений. За матч и за минуту, с недельным бонусом 4×.',
+    tr: 'CS2’de hangi mod kaç XP verir: Premier, Competitive, Rush, Retakes, Casual, Deathmatch, Wingman ve Arms Race. Maç ve dakika başına, haftalık 4× bonusuyla.',
+    de: 'So viel XP gibt jeder CS2-Modus: Premier, Competitive, Rush, Retakes, Casual, Deathmatch, Wingman und Arms Race, pro Match und pro Minute, mit dem 4×-Wochenbonus.',
+    pl: 'Ile XP daje każdy tryb CS2: Premier, Competitive, Rush, Retakes, Casual, Deathmatch, Wingman i Arms Race, za mecz i za minutę, z tygodniowym bonusem 4×.'
   }
 };
 
@@ -46,9 +57,10 @@ function figures(T) {
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 function page(folder, l) {
-  const T = folder ? I18N[l] : { ...I18N[l], ...MEDALS.en, ...MEDALS[l] }, vars = folder ? {} : figures(T), here = address(folder, l), title = T.title, says = SAYS[folder][l];
+  const T = { ...I18N[l], ...(folder === 'xp/' ? XP[l] : folder ? {} : { ...MEDALS.en, ...MEDALS[l] }) }, vars = folder ? {} : figures(T), here = address(folder, l), title = T.title, says = SAYS[folder][l];
   let html = read(folder + 'index.html');
   const once = (pattern, to) => { if (!pattern.test(html)) throw new Error(folder + ' has no ' + pattern); html = html.replace(pattern, to); };
+  if (folder === 'xp/') once(/<main data-lang="en">[\s\S]*<\/main>/, () => '<main data-lang="' + l + '">' + XPage.main(T) + '</main>');
   // Only an element that holds nothing but its text is filled. One whose figures are still open stays for the script.
   html = html.replace(/(<([a-z][\w-]*)\b[^>]*? data-([tdn])="(\w+)"[^>]*>)([^<]*)(?=<\/\2>)/g, (all, tag, _, kind, key) => {
     const text = typeof T[key] === 'string' ? T[key].replace(/\{(\w+)\}/g, (x, k) => vars[key]?.[k] ?? x) : '{';
@@ -59,11 +71,11 @@ function page(folder, l) {
   html = html.replace(/(<meta (?:property="og|name="twitter):title" content=")[^"]*/g, (_, a) => a + esc(title));
   if (l === 'en') return html;
   html = html.replace(/(<meta (?:property="og|name="twitter):description" content=")[^"]*/g, (_, a) => a + esc(says));
-  once(/<html lang="en" dir="ltr"/, () => '<!-- Written by tools/build-pages.cjs from index.html: change that file, not this one. -->\n<html lang="' + code(l) + '" dir="ltr" data-lang="' + l + '"');
+  once(/<html lang="en" dir="ltr"/, () => '<!-- Written by tools/build-pages.cjs from ' + folder + 'index.html: change that file, not this one. -->\n<html lang="' + code(l) + '" dir="ltr" data-lang="' + l + '"');
   once(/(<link rel="canonical" href=")[^"]*/, (_, a) => a + here);
   once(/(<meta property="og:url" content=")[^"]*/, (_, a) => a + here);
-  if (folder) once(/("url": "https:\/\/lvlcs2\.com\/calculator\/)"/, () => '"url": "' + here + '"');
-  html = html.replace(/(<a\b[^>]* href="\/)(?=(?:(?:calculator|privacy|terms)\/)?["#])/g, (_, a) => a + l + '/');       // to the other pages in the same language
+  if (folder === 'calculator/') once(/("url": "https:\/\/lvlcs2\.com\/calculator\/)"/, () => '"url": "' + here + '"');
+  html = html.replace(/(<a\b[^>]* href="\/)(?=(?:(?:calculator|xp|privacy|terms)\/)?["#])/g, (_, a) => a + l + '/');       // to the other pages in the same language
   return html;
 }
 function sitemap() {
@@ -153,7 +165,7 @@ const moved = (folder, l) => `<!DOCTYPE html>
 const each = make => Object.fromEntries([...FOLDERS, 'privacy/', 'terms/'].flatMap(folder => LANGS.map(l => make(folder, l)).filter(Boolean)));
 const build = () => ({
   ...each((folder, l) => [way(folder, l) + 'index.html', FOLDERS.includes(folder) ? page(folder, l) : legal(folder.slice(0, -1), l)]),
-  ...each((folder, l) => l !== 'en' && [folder + l + '.html', moved(folder, l)]),
+  ...each((folder, l) => l !== 'en' && folder !== 'xp/' && [folder + l + '.html', moved(folder, l)]),
   'sitemap.xml': sitemap()
 });
 module.exports = { build, address, code, LANGS, FOLDERS };

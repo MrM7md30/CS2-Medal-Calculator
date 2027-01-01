@@ -12,7 +12,7 @@ const medals = ['assets/', 'assets/premier/'].flatMap(dir => fs.readdirSync(at(d
 
 const css = text('style.css').replace(/url\((assets\/[^)]+)\)/g, (_, p) => 'url(' + uri(p) + ')');
 let html = text('calculator/index.html').replace(/\?v=[\d.]+(?=")/g, '')
-  .replace(/href="\/((?:privacy|terms)\/)?"/g, (_, p) => 'href="https://lvlcs2.com/' + (p || '') + '"')          // the other pages are not in the copy
+  .replace(/href="\/((?:xp|privacy|terms)\/)?"/g, (_, p) => 'href="https://lvlcs2.com/' + (p || '') + '"')          // the other pages are not in the copy
   .replace(/(src|href|srcset)="\/(?=\w)/g, '$1="')
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n/, '')
   .replace(/<!-- Scripts come [^>]*-->\n/, '')

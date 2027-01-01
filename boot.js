@@ -1,4 +1,4 @@
-// The first thing both pages run, before anything is drawn: the right address, language, fonts and theme, and a page that shows once, filled in.
+// The first thing all pages run, before anything is drawn: the right address, language, fonts and theme, and a page that shows once, filled in.
 (() => {
   const root = document.documentElement, query = new URLSearchParams(location.search);
   const kept = key => { try { return localStorage.getItem(key); } catch { return null; } };                       // storage may be blocked
@@ -15,7 +15,7 @@
   const moves = root.dataset.page === 'home' && (query.has('want') || query.has('season') || ['#calculator', '#tracker', '#profile'].includes(location.hash));
   if (moves) location.replace((root.dataset.lang ? '/' + root.dataset.lang : '') + '/calculator/' + location.search + location.hash);
 
-  // The language of the page itself (/ar/), of the address, of the visitor's plans, of the earlier site, then of the browser. Both pages take it from here.
+  // The language of the page itself (/ar/), of the address, of the visitor's plans, of the earlier site, then of the browser. All pages take it from here.
   const LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
   const written = root.dataset.lang, asked = [written, query.get('lang'), (keptJSON('lvl.panorama.state')?.prefs || keptJSON('lvl.panorama.prefs'))?.lang, kept('medal.2026.lang'), ...(navigator.languages || [navigator.language])];
   const lang = asked.map(v => String(v || '').toLowerCase().split('-')[0]).find(v => LANGS.includes(v)) || 'en';
@@ -26,7 +26,7 @@
   // A visitor who reads the English page in another language sees the address of that language. Every address in the pages starts at the root, so nothing is loaded again.
   if (!written && !moves && lang !== 'en' && location.protocol !== 'file:') {
     root.dataset.lang = lang; query.delete('lang');
-    history.replaceState(null, '', LVL_PAGE(lang, root.dataset.page === 'home' ? '' : 'calculator/') + (query.toString() ? '?' + query : '') + location.hash);
+    history.replaceState(null, '', LVL_PAGE(lang, { home: '', xp: 'xp/' }[root.dataset.page] ?? 'calculator/') + (query.toString() ? '?' + query : '') + location.hash);
   }
 
   // Nothing is pulled off the page by its picture or link. Marked text and fields keep what the browser does.

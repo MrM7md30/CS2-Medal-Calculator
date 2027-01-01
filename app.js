@@ -59,7 +59,7 @@
   const store = {
     get(k) { try { return JSON.parse(there(k)); } catch { return null; } },
     set(k, v) {
-      const own = OWN.includes(k); if (own && (leaving || document.hidden || !document.hasFocus() && passed())) return;
+      const own = OWN.includes(k); if ((own || k === 'weekly') && (leaving || document.hidden || !document.hasFocus() && passed())) return;
       try { localStorage.setItem('lvl.panorama.' + k, JSON.stringify(v)); } catch { /* private mode: the page still works */ }
       if (own) knew[k] = there(k);
     }
@@ -1019,7 +1019,12 @@
 
   /* ---------- render ---------- */
   // What the player entered is kept even if a part of the page fails to draw.
-  function render() { oneLevel(); keepWeek(); try { drawPage(); } finally { save(); } }
+  function render() { oneLevel(); keepWeek(); try { drawPage(); } finally { save(); keepWeekly(); } }
+  // The page about the XP of the modes (xp/xp.js) shows where the visitor's own week stands. It is told only what the readings or the log know.
+  function keepWeekly() {
+    const known = stats.own()?.week?.w === week().id || weekLog().some(e => !e.demo);
+    if (known || store.get('weekly')) store.set('weekly', known ? { w: week().id, xp: ownXP() } : null);
+  }
   function drawPage() {
     const p = P();
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
