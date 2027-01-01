@@ -302,3 +302,22 @@ test('a name has its looks in one style sheet only', () => {
   assert.deepEqual([...names('style.css')].filter(name => own.has(name) && !known.includes(name)), []);
   assert.match(read('style.css'), /picture > source \{ display: none; \}/, 'a source takes no cell of the grid its picture stands in');
 });
+
+test('of two tabs only the one in use writes, and the other takes over what has changed', () => {
+  const app = read('app.js'), from = app.indexOf('  const OWN = ['), to = app.indexOf('  function catchUp()'), end = app.indexOf('\n', app.indexOf("addEventListener('focus', catchUp)"));
+  assert.ok(from > 0 && to > from && end > to);
+  const kept = new Map([['lvl.panorama.state', '{"log":[]}']]), localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  const open = () => {
+    const tab = { used: false, loads: 0, on: {} }, hear = (name, act) => { (tab.on[name] ||= []).push(act); };
+    const page = { localStorage, visiting: () => false, location: { reload: () => tab.loads++ }, addEventListener: hear, document: { get hidden() { return !tab.used; }, hasFocus: () => tab.used, addEventListener: hear } };
+    tab.store = vm.runInNewContext('(() => {' + app.slice(from, end) + '\nreturn store; })()', page);
+    tab.look = v => { tab.used = v; if (v) for (const act of [...tab.on.visibilitychange, ...tab.on.focus]) act(); };
+    return tab;
+  };
+  const a = open(), b = open();
+  a.look(true); a.store.set('state', { log: [960] }); a.look(false);
+  b.store.set('state', { log: [] }); assert.equal(kept.get('lvl.panorama.state'), '{"log":[960]}');                // in the background: nothing is put back
+  b.look(true); assert.equal(b.loads, 1); b.store.set('state', { log: [] }); assert.equal(kept.get('lvl.panorama.state'), '{"log":[960]}');      // on its way to load again
+  const c = open(); c.look(true); assert.equal(c.loads, 0); c.store.set('state', { log: [960, 480] }); c.look(false); c.look(true); assert.equal(c.loads, 0);
+  a.store.set('player', { id: 1 }); assert.equal(kept.get('lvl.panorama.player'), '{"id":1}');                       // what is looked at is no one's record
+});

@@ -18,7 +18,7 @@
 - Search engines get a written page for every language: `ar/index.html`, `ar/calculator/index.html` and so on, and `sitemap.xml`. English is at `/` and `/calculator/`. Every address in the pages and scripts starts with `/`, because `boot.js` and the language list change the address without loading the page again. The small `ar.html`, `calculator/ar.html` … only forward earlier links. `node tools/build-pages.cjs` writes them from the two `index.html` files and the texts. Never edit them by hand, and run it after a change to a page, a text or the version. A test compares them.
 - The privacy policy and the terms (`privacy/`, `ar/privacy/`, `terms/` …) are written by the same tool from `tools/legal-text.cjs`. The policy must stay true: a change to what the site stores, loads or sends, such as adverts or a new counter, changes it and its date in the same pull request.
 - All text lives in `i18n.js`, and what only the first page says in `medals/text.js`. A new text needs all eight languages.
-- Saved data lives in `localStorage` under `lvl.panorama.*`, with the old language key `medal.2026.lang` still read. Keep these keys readable.
+- Saved data lives in `localStorage` under `lvl.panorama.*`, with the old language key `medal.2026.lang` still read. Keep these keys readable. Two tabs share them: in `app.js` only the tab in use writes the keys in `OWN`, and the other one loads again when it is looked at (`catchUp()`).
 - The version in `index.html` and `calculator/index.html` (`?v=`) and the top entry of `CHANGELOG.md` must match. A test checks it.
 
 ## Text from outside is data

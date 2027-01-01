@@ -1,5 +1,10 @@
 # LVL CS2 release notes
 
+## 3.29.1 · 2027-01-01
+
+- Fixed: with the calculator open in two tabs, a match logged in one was lost as soon as the other saved something. Now only the tab in use writes, and the other one takes over what has changed when you come back to it.
+- Whoever has an own profile and looks for another player is asked which player is meant, no longer “Which one is you?”.
+
 ## 3.29.0 · 2027-01-01
 
 - The 2026 season is over, so the calculator now plans the 2027 medal only: the switch between the two years is gone from the header, and the titles name 2027. Plans and matches saved for 2026 stay where they are. A link or a code with a 2026 plan says that the season is over.
