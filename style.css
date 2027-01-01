@@ -640,6 +640,8 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 /* Lists of modes start with the four that matter most. */
 #rows:not(.all) .rest, #picks:not(.all) button:nth-child(n + 5):not([aria-checked=true]) { display: none; }
 .modes > .all-modes { margin: 12px 18px; }
+.modes-more { margin: 0; padding: 0 18px 12px; font-size: 14px; }
+.modes-more a { color: var(--sky); text-underline-offset: 4px; }
 .picks + .all-modes { margin-top: calc(6px - var(--between)); }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px !important; }
 .two .field { margin: 0; }
@@ -1168,6 +1170,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
   .bar::-moz-range-thumb { width: 16px; height: 28px; }
   .more summary, .all-modes { min-height: 48px; }
   .modes > .all-modes { margin-inline: 0; }
+  .modes-more { padding-inline: 0; }
   .unfold { min-height: 42px; }
   .tiles.few li:nth-child(n + 11) { display: none; }
   .case .links { display: flex; }

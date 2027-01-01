@@ -1,5 +1,11 @@
 # LVL CS2 release notes
 
+## 3.30.0 · 2027-01-01
+
+- **New page: how much XP each mode gives**, at `lvlcs2.com/xp/`. One table with all modes: what each one pays, how long a match is, and the XP of a match and of a minute. Choose the stage of your week, from 4× to 0.175×, and every figure follows. Four short answers stand below it: XP after a loss, matches to a level, the weekly mission and why XP can stand still.
+- With a linked account or logged matches, the page marks where your own week stands.
+- It comes in all eight languages and is linked from the first page and from the mode comparison. Its figures are those of the calculator.
+
 ## 3.29.1 · 2027-01-01
 
 - Fixed: with the calculator open in two tabs, a match logged in one was lost as soon as the other saved something. Now only the tab in use writes, and the other one takes over what has changed when you come back to it.

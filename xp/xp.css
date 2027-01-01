@@ -1,0 +1,105 @@
+/* LVL CS2 · XP by game mode, on top of ../style.css and ../medals/medals.css and by their rules */
+.pay main { padding-bottom: 30px; }
+.pay section { padding-inline: max(var(--side), calc((100% - 1320px) / 2)); }
+.pay .intro-pay { padding-block: 62px 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: end; gap: 16px calc(var(--vw) * 5); }
+.intro-pay h1 { font-size: clamp(31px, min(calc(var(--vw) * 4.1), calc(var(--vh) * 7.6)), 64px); line-height: 1.2; }
+html:lang(ar) .intro-pay h1 { line-height: 1.4; }
+.intro-pay p { margin: 0 0 6px; max-width: 54ch; font-size: clamp(16px, calc(var(--vw) * 1.18), 18.5px); line-height: 1.72; }
+.intro-pay p b { color: var(--white); font-weight: 700; }
+
+/* the week in its four stages, as wide as their XP */
+.pay .rate { padding-block: 40px 0; }
+.rate-ask { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin-bottom: 38px; }
+.tale main .rate-ask h2 { animation: none; font-size: 19px; line-height: 1.4; text-transform: none; letter-spacing: 0; }
+.rate-ask p { color: var(--muted); font-size: 14.5px; }
+.four { position: relative; display: grid; grid-template-columns: 4500fr 3000fr 3666fr 2300fr; gap: 4px; }
+.four button { position: relative; display: grid; align-content: start; gap: 9px; justify-items: start; padding: 12px 0; text-align: left; color: var(--muted); }
+.four button b { font: 400 26px/1 var(--num); direction: ltr; transition: color .2s; }
+.four button i { position: relative; overflow: hidden; width: 100%; height: 16px; border-radius: 1px; background: rgb(var(--lift) / .1); box-shadow: inset 0 0 0 1px var(--line); transition: background .25s; }
+.four small { font: 500 14px/1.2 var(--body); }
+.four small .num { font-size: 15px; }
+.four button:hover i { background: rgb(var(--sky-c) / .3); }
+.four [aria-checked=true] { color: var(--text); }
+.four [aria-checked=true] b { color: var(--sky); }
+.four [aria-checked=true] i { background: var(--sky); box-shadow: none; }
+.four .over-cap i { background: repeating-linear-gradient(-55deg, rgb(var(--bad-c) / .34) 0 4px, transparent 4px 9px); }
+.four .over-cap[aria-checked=true] i { background: var(--bad); }
+.four .over-cap[aria-checked=true] b { color: var(--bad); }
+/* the visitor's own week */
+.four .own-week { position: absolute; z-index: 2; top: -19px; height: 74px; width: 2px; background: var(--gold); pointer-events: none; }
+.four .own-week > span { position: absolute; top: -3px; left: 9px; color: var(--gold); font: 700 14px/1.2 var(--body); white-space: nowrap; }
+.four .own-week.turn > span { left: auto; right: 9px; }
+
+.pay .pays { padding-block: 26px 0; }
+.pays table { width: 100%; border-collapse: collapse; }
+.pays thead th { height: 40px; padding: 0 14px; color: var(--muted); font-size: 13.5px; font-weight: 500; text-align: left; white-space: nowrap; }
+.pays tbody :is(th, td) { height: 64px; padding: 8px 14px; border-top: 1px solid var(--line-2); text-align: left; vertical-align: middle; }
+.pays tr > :first-child { padding-inline-start: 0; }
+.pays tr > :last-child { padding-inline-end: 0; width: 34%; }
+.pays .c-name { color: var(--white); font: 700 17px/1.3 var(--body); }
+.c-name > span { display: flex; align-items: center; gap: 13px; }
+.c-name svg { flex: none; width: 24px; height: 24px; color: var(--muted); }
+.top-pay .c-name svg { color: var(--gold); }
+.pays .c-rule { color: var(--text); font-size: 15.5px; }
+.pays .c-min { color: var(--muted); font-size: 15px; white-space: nowrap; }
+.c-one b { font: 400 27px/1 var(--fig); color: var(--white); direction: ltr; unicode-bidi: isolate; white-space: nowrap; }
+.top-pay .c-one b { color: var(--gold); }
+.c-speed > span { display: grid; grid-template-columns: minmax(0, 1fr) 62px; align-items: center; gap: 14px; }
+.c-speed i { height: 12px; border-radius: 1px; background: rgb(var(--lift) / .07); overflow: hidden; }
+.c-speed i::before { content: ""; display: block; height: 100%; background: var(--sky); transform: scaleX(var(--part)); transform-origin: left; transition: transform .55s var(--out), background .3s; }
+.top-pay .c-speed i::before { background: var(--gold-fill); }
+.spent .pays tr:not(.top-pay) .c-speed i::before { background: var(--bad); }
+.c-speed b { font: 400 18px/1 var(--num); color: var(--white); text-align: right; direction: ltr; }
+.pays .method { margin-top: 16px; max-width: 92ch; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+.pay .asks { padding-block: 84px 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 calc(var(--vw) * 5); }
+.asks div { padding-block: 22px 26px; border-top: 1px solid var(--line-2); }
+.tale .asks h3 { font-size: 20px; }
+.asks p { margin-top: 8px; max-width: 60ch; font-size: 16px; line-height: 1.75; }
+
+/* the ribbon of the medal hangs from the line */
+.pay .toown { margin-top: 62px; padding-block: 0 54px; }
+.toown > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 20px calc(var(--vw) * 5); border-top: 1px solid var(--line-2); }
+.tale main .toown h2 { font-size: clamp(25px, calc(var(--vw) * 2.7), 42px); }
+.toown p { margin-top: 12px; max-width: 50ch; font-size: 16.5px; line-height: 1.72; }
+.toown .btn { margin-top: 24px; }
+.toown img { justify-self: center; width: min(100%, 420px); height: auto; aspect-ratio: 4 / 3; }
+
+@media (min-width: 1200px) { .c-name b { white-space: nowrap; } }
+@media (max-width: 1339px) { .pays tr > :last-child { width: 22%; } }
+@media (max-width: 940px) {
+  .pay .intro-pay { grid-template-columns: minmax(0, 1fr); padding-block: 30px 0; }
+  .pay .rate { padding-block: 26px 0; }
+  .rate-ask { display: block; margin-bottom: 34px; }
+  .rate-ask p { margin-top: 3px; }
+  .pay .asks { grid-template-columns: minmax(0, 1fr); padding-block: 48px 0; }
+  .pay .toown { margin-top: 30px; padding-block: 0 30px; }
+  .toown > div { grid-template-columns: minmax(0, 1fr); }
+  .toown .btn { width: calc(100% - 12px); margin-inline: 6px; }
+  .toown img { order: -1; }
+}
+@media (max-width: 860px) {
+  .four { grid-template-columns: 1.2fr 1fr 1.06fr 1fr; }
+  .four button b { font-size: 23px; }
+  .four small { font-size: 13px; }
+  .four small .num { font-size: 13.5px; }
+}
+/* a table this narrow becomes a list: each mode with its figure, its rule and its bar below one another */
+@media (max-width: 1060px) {
+  .pay .pays { padding-block: 14px 0; }
+  .pays :is(table, tbody) { display: block; }
+  .pays thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pays tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 14px; padding: 15px 0 16px; border-top: 1px solid var(--line-2); }
+  .pays tbody :is(th, td) { display: block; width: auto; height: auto; padding: 0; border: 0; }
+  .pays .c-name { font-size: 16.5px; }
+  .c-name > span { gap: 11px; }
+  .c-name svg { width: 21px; height: 21px; }
+  .pays .c-name .tag { display: none; }
+  .pays .c-one { order: 2; align-self: center; text-align: right; }
+  .pays .c-rule { order: 3; font-size: 14.5px; }
+  .pays .c-min { order: 4; font-size: 13.5px; text-align: right; }
+  .pays tr > .c-speed { order: 5; grid-column: 1 / -1; width: auto; margin-top: 7px; }
+  .c-speed > span { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .c-speed i { height: 9px; }
+  .c-speed b::after { content: attr(data-unit); margin-inline: 5px; font: 500 13px/1 var(--body); color: var(--muted); }
+}
