@@ -51,10 +51,21 @@
   // Everything the page remembers is one record with a version. Each value is checked on the way in, whether it comes from this
   // browser or from a file, and anything missing or wrong falls back to its default.
   const SCHEMA = 3, APP = 'lvl-cs2';
+  // Two tabs of this page share the store, and each holds all of it. Only the one in use writes what the visitor has (`OWN`); the other reads it again
+  // when it is looked at. Otherwise it would put back what it knew before, and a match logged in the meantime would be lost.
+  const OWN = ['state', 'standing', 'me', 'saved', 'welcome', 'theme'], there = k => { try { return localStorage.getItem('lvl.panorama.' + k); } catch { return null; } };
+  const knew = Object.fromEntries(OWN.map(k => [k, there(k)])), passed = () => OWN.some(k => there(k) !== knew[k]);      // as this tab last read or wrote it
+  let leaving = false;
   const store = {
-    get(k) { try { return JSON.parse(localStorage.getItem('lvl.panorama.' + k)); } catch { return null; } },
-    set(k, v) { try { localStorage.setItem('lvl.panorama.' + k, JSON.stringify(v)); } catch { /* private mode: the page still works */ } }
+    get(k) { try { return JSON.parse(there(k)); } catch { return null; } },
+    set(k, v) {
+      const own = OWN.includes(k); if (own && (leaving || document.hidden || !document.hasFocus() && passed())) return;
+      try { localStorage.setItem('lvl.panorama.' + k, JSON.stringify(v)); } catch { /* private mode: the page still works */ }
+      if (own) knew[k] = there(k);
+    }
   };
+  function catchUp() { if (leaving || document.hidden || !passed()) return; leaving = true; if (visiting()) location.replace(planLink()); else location.reload(); }
+  addEventListener('focus', catchUp); document.addEventListener('visibilitychange', catchUp);
   const BASE = { lead: 'goal', quad: false, mode: 'competitive', mission: true, rounds: ROUNDS, tune: {}, start: null, quest: null };
   const DEFAULTS = {
     2026: { ...BASE, current: 2, target: 3, level: 34, xp: 2600, end: '2026-12-31', minutes: 120 },

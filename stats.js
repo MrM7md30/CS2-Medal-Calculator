@@ -268,7 +268,7 @@ globalThis.LvlStats = {
       const said = { bad: T.stBad, none: T.stNone, busy: T.stBusy }[state] || '';
       if ($('sSaid').textContent !== said) $('sSaid').textContent = said;
       $('sFound').hidden = state !== 'pick';
-      if (state === 'pick') paint($('sFound'), '<h3>' + esc(T.stPick) + '</h3><ul>' + people.list.map(x => '<li><button type="button" data-stats="pick" data-id="' + x.id + '">' + (x.avatar ? '<img src="' + esc(x.avatar) + '" alt="" width="40" height="40">' : '<span class="face" aria-hidden="true">' + esc([...x.name][0]) + '</span>') +
+      if (state === 'pick') paint($('sFound'), '<h3>' + esc(guest ? T.stPickOther : T.stPick) + '</h3><ul>' + people.list.map(x => '<li><button type="button" data-stats="pick" data-id="' + x.id + '">' + (x.avatar ? '<img src="' + esc(x.avatar) + '" alt="" width="40" height="40">' : '<span class="face" aria-hidden="true">' + esc([...x.name][0]) + '</span>') +
         '<span><b><bdi>' + esc(x.name) + '</bdi></b><small dir="ltr">' + esc(x.custom || x.id) + '</small></span></button></li>').join('') + '</ul>' + (people.more ? '<p>' + esc(T.stNot) + '</p>' : ''));
       paint($('sAgain'), on ? '' : savedList(T));
       if (!on) paint($('sKeep'), '');
