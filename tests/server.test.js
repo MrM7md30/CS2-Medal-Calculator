@@ -94,6 +94,7 @@ test('medals and badges come from csxp.gg, and Steam stands in where it knows no
   assert.deepEqual(p.shelf.map(x => x.name), ['Singapore 2026 Gold Coin', '2026 Service Medal', '2015 Service Medal', '2017 Service Medal', 'Premier Season Three Medal']);
   assert.equal(P.tally(p.shelf, 2026).by.premier.have, 1); assert.equal(p.shelf[0].image, '/api/picture/coin/singapore2026_coin_gold.png');
   for (const x of p.shelf) assert.ok(fs.existsSync('assets/coins/' + x.image.split('/').pop().replace('.png', '.webp')), x.image);
+  for (const x of ['cs2_champions', 'cs2_finalists', 'majors', 'majors_finalists']) assert.ok(fs.existsSync('assets/coins/trophy_' + x + '.webp'), 'the trophies all Majors share: ' + x);
   assert.ok(!(JSON.stringify([...one.r.headers]) + JSON.stringify(one.body)).includes(XP_KEY));
   assert.equal(p.gameBans, 0); assert.equal(P.clean((await ask(id, { env, answers: { level: level(5, 2, {}, 2), coins } })).body).gameBans, 2);
   for (const bad of [null, -1, '<b>']) assert.equal(P.clean((await ask(id, { env, answers: { level: level(5, 2, {}, bad), coins } })).body).gameBans, null, 'nothing is said when nobody knows');

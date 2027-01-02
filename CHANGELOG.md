@@ -1,5 +1,10 @@
 # LVL CS2 release notes
 
+## 3.30.2 · 2027-01-02
+
+- The trophies of the CS2 Majors have their full picture in My Stats. They came as a small one before.
+- “Quarterfinalist” under a badge is no longer broken in the middle of the word.
+
 ## 3.30.1 · 2027-01-02
 
 - Found in a full review of the site, and fixed: a link with a slash too many (`lvlcs2.com//calculator/`) opened a page that did nothing, damaged saved data stopped the first page, and on the XP page the mark of your own week could stand a little off.
