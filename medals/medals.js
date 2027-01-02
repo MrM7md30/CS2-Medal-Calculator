@@ -405,7 +405,7 @@
   const FIELDS = [['myLevel', 'level', 1, 40, 1], ['myXP', 'xp', 0, C.LEVEL - 1, 1], ['myRounds', 'rounds', 1, 13, 2]];
   let typed = false;
   function thisWeek() {
-    const { id, next } = C.matchWeek(now()), list = (Array.isArray(saved?.log) ? saved.log : []).filter(e => e && !e.demo && Number.isFinite(e.xp) && e.t >= next - 7 * DAY && e.t < next);
+    const { id, from, next } = C.matchWeek(now()), list = (Array.isArray(saved?.log) ? saved.log : []).filter(e => e && !e.demo && Number.isFinite(e.xp) && e.t >= from && e.t < next);
     return { id, xp: C.weekBalance(list.reduce((sum, e) => sum + e.xp, 0)) };
   }
   function yours() {

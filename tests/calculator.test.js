@@ -201,6 +201,13 @@ test('live reset follows Pacific daylight time and leaves older matches in the p
     assert.equal(matchWeek(when-1).next,when);
     assert.notEqual(matchWeek(when-1).id,matchWeek(when).id);
     assert.equal(matchWeek(when).id,stamp.slice(0,10));
+    assert.equal(matchWeek(when).from,when);
+  }
+  // The clocks in the United States change on 14 March and 7 November 2027: these weeks are an hour shorter and longer.
+  for(const [day,hours] of [['2027-03-10',167],['2027-03-17',168],['2027-11-03',169],['2027-11-10',168]]){
+    const week=matchWeek(Date.parse(day+'T12:00:00Z'));
+    assert.equal((week.next-week.from)/3600000,hours,day);
+    assert.equal(matchWeek(week.from-1).next,week.from);
   }
 });
 test('the site caps recorded weekly XP separately from the overload rate',()=>{

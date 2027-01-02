@@ -55,14 +55,19 @@
   const pacificHour = new Intl.DateTimeFormat('en-US',{
     timeZone:'America/Los_Angeles', hour:'2-digit',hourCycle:'h23'
   });
+  const resets = new Map(); // each Wednesday's reset is worked out once
+  function resetOf(day) {
+    if (!resets.has(day)) {
+      const twoUTC = day*DAY + 7200000;
+      resets.set(day, twoUTC - (Number(pacificHour.formatToParts(twoUTC).find(p=>p.type==='hour').value)-18)*3600000);
+    }
+    return resets.get(day);
+  }
+  // A week runs from `from` to `next`. Twice a year, when the clocks in the United States change, it is an hour shorter or longer than seven days.
   function matchWeek(now = Date.now()) {
     let day = Math.floor(now / DAY) - ((new Date(now).getUTCDay()+4)%7);
-    const instant = d => {
-      const twoUTC = d*DAY + 7200000;
-      return twoUTC - (Number(pacificHour.formatToParts(twoUTC).find(p=>p.type==='hour').value)-18)*3600000;
-    };
-    if (now < instant(day)) day -= 7;
-    return { id: toISO(day), next: instant(day+7) };
+    if (now < resetOf(day)) day -= 7;
+    return { id: toISO(day), from: resetOf(day), next: resetOf(day+7) };
   }
   function weekOf(date) {
     if (!seasons.validDate(date)) return null;

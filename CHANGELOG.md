@@ -16,6 +16,15 @@
 - When csxp.gg brings a new level, the message names the level. It said “Current medal” instead.
 - A match you removed stays removed when the list of matches fails to arrive once.
 - A plan link with an average too small for its mode no longer stops the page.
+- With an account linked, “Reset” keeps its level, medal and mission, and a friend’s plan link, an old code or an older file no longer puts another level into it.
+- Undo brings back the moment the level counts from as well, so a match that arrives late is still counted.
+- The first look of a week asks how much XP the week has before it says what a new match gave.
+- A match played before the weekly reset but logged by hand after it is not counted twice.
+- Removing an old match or taking a mission goal back no longer lowers a level that was typed in later.
+- The week, the plan and the days left turn over by themselves when the page stays open past the reset or midnight.
+- What comes in while the tab is in the background, or while a plan from a link is open, is no longer lost.
+- A Premier win that arrives after a later match counts too.
+- In the two weeks a year when the clocks in the United States change, the first and the last hour belong to the right week.
 
 ## 3.30.0 · 2027-01-01
 

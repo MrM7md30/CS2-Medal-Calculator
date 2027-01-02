@@ -193,7 +193,7 @@ test('what is logged by hand and what csxp.gg reads are never counted twice', ()
   // XP nobody can tell the week of: what the log has from before the first reading of the week is part of it.
   const open = P.measure(null, { level: 12, xp: 900, read: reset + 20 * h }, at, [{ from: reset - 60 * h, until: reset - 20 * h, level: 11, xp: 1000 }, { from: reset + 9 * h, until: reset + 9 * h, level: 11, xp: 4500 }]);
   assert.deepEqual([open.gain, open.more, open.since], [1400, 3500, reset + 9 * h]);
-  assert.equal(P.unsure(open, id, []), 3500); assert.equal(P.unsure(open, id, [e(5, 600), e(12, 400), e(3, 100, { demo: true })]), 2900); assert.equal(P.unsure(week, id, []), 0); assert.equal(P.unsure(open, '2027-01-06', []), 0);
+  assert.equal(P.unsure(open, id, []), 3500); assert.equal(P.unsure(open, id, [e(5, 600), e(12, 400), e(3, 100, { demo: true })]), 2900); assert.equal(P.unsure(week, id, []), 0); assert.equal(P.unsure(open, '2027-01-06', []), 0); assert.equal(P.unsure(open, id, [e(5, 600)], 250), 2650, 'and so is what the mission gave by then');
   const later = P.measure(open, { level: 12, xp: 1900, read: reset + 30 * h }, at); assert.deepEqual([later.gain, later.more], [2400, 3500], 'the next reading keeps the doubt');
   assert.deepEqual(P.own({ id: '76561190000000001', level: 12, xp: 900, at: 5, year: 2026, tier: 1, week: open }, '76561190000000001').week, open);
   // Put in by hand while the reading was on its way: in it, as far as it brought more XP than the log explains.
@@ -207,7 +207,8 @@ test('a match written down after the reset stays in the week it was played in', 
   const hand = (t, value = 13, key = a.mode) => ({ t, key, value, xp: 1560, rate: 4 }), auto = m => ({ ...hand(m.at, m.won), m: m.at });
   const run = (log, more) => P.follow({ log, matches: list(a, b, c), since: W0 + 4 * DAY, seen, from: W0, now, ...more }), week = r => r.log.filter(e => e.t >= W0).length;
   const moved = run([hand(W0 + 14 * H), auto(b), auto(c)]);
-  assert.equal(week(moved), 2, 'played before the reset, logged after it'); assert.deepEqual(moved.log[0], { ...hand(a.at), m: a.at }); assert.equal(moved.added.length, 0);
+  assert.equal(week(moved), 2, 'played before the reset, logged after it'); assert.deepEqual(moved.log[0], { ...hand(a.at), m: a.at }); assert.equal(moved.added.length, 0); assert.deepEqual([...moved.moved], [[a.at, W0 + 14 * H]], 'and it is said where it stood');
+  const joined = run([hand(W0 + H)], { matches: list(a), seen: [], since: W0 - DAY }); assert.deepEqual([joined.log.map(e => [e.t, e.m]), joined.added.length, [...joined.moved]], [[[a.at, a.at]], 0, [[a.at, W0 + H]]], 'the same while no later match is known');
   assert.deepEqual(run(moved.log).log, moved.log, 'and stays there');
   assert.equal(week(run([hand(W0 + 14 * H, 12), auto(b), auto(c)])), 3, 'another result is another match');
   assert.equal(week(run([hand(W0 + 14 * H, 13, 'rush'), auto(b), auto(c)])), 3, 'another mode too');
@@ -265,7 +266,16 @@ test('a kept history is checked on the way in', () => {
 
 test('a removed match stays removed when an answer comes without matches', () => {
   const from = Date.parse('2026-12-30T02:00:00Z'), at = from + 36e5, seen = [at - 864e5, at], now = from + 1728e5;
-  const empty = require('../engine/player.js').follow({ log: [], matches: [], since: from, seen, from, now });
+  const empty = P.follow({ log: [], matches: [], since: from, seen, from, now });
   assert.deepEqual([...empty.seen], seen);
-  assert.equal(require('../engine/player.js').follow({ log: [], matches: [{ mode: 'premier', won: 13, lost: 5, at }], since: from, seen: empty.seen, from, now }).added.length, 0);
+  assert.equal(P.follow({ log: [], matches: [{ mode: 'premier', won: 13, lost: 5, at }], since: from, seen: empty.seen, from, now }).added.length, 0);
+});
+
+test('a week in which the clocks change is counted from its own start', () => {
+  const H = 36e5, now = Date.parse('2027-11-03T01:20:00Z'), { from } = C.matchWeek(now), early = game(from + H / 4, 13), last = game(from - H / 4, 13), id = '2027-11-03';
+  assert.equal(from, Date.parse('2027-11-03T01:00:00Z'));
+  const got = P.follow({ log: [], matches: list(last, early), since: from - DAY, seen: [], from, now });
+  assert.deepEqual(got.added.map(x => [x.entry.t, x.entry.rate]), [[last.at, 4], [early.at, 4]]); assert.equal(P.gained(list(last, early), 0, from, now), 3120);
+  const week = P.measure(null, { level: 3, xp: 2000, read: now }, now, [{ from: from - H, until: from + H / 8, level: 3, xp: 440 }]); assert.deepEqual([week.w, week.since, week.gain], [id, from, 1560]);
+  assert.equal(P.gap(week, id, got.log), 0, 'the match of the first hour is in it');
 });

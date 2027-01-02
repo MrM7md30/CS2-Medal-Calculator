@@ -356,6 +356,7 @@ test('of two tabs only the one in use writes, and the other takes over what has 
   b.store.set('state', { log: [] }); assert.equal(kept.get('lvl.panorama.state'), '{"log":[960]}');                // in the background: nothing is put back
   b.look(true); assert.equal(b.loads, 1); b.store.set('state', { log: [] }); assert.equal(kept.get('lvl.panorama.state'), '{"log":[960]}');      // on its way to load again
   const c = open(); c.look(true); assert.equal(c.loads, 0); c.store.set('state', { log: [960, 480] }); c.look(false); c.look(true); assert.equal(c.loads, 0);
+  const d = open(); d.store.set('state', { log: [7] }); assert.equal(kept.get('lvl.panorama.state'), '{"log":[960,480]}'); d.look(true); assert.deepEqual([d.loads, kept.get('lvl.panorama.state')], [0, '{"log":[7]}']);      // an answer that came in the background is kept once the tab is looked at
   a.store.set('weekly', { xp: 1 }); assert.equal(kept.get('lvl.panorama.weekly'), undefined);                       // told by the tab in use only
   a.store.set('player', { id: 1 }); assert.equal(kept.get('lvl.panorama.player'), '{"id":1}');                       // what is looked at is no one's record
 });
@@ -363,7 +364,7 @@ test('of two tabs only the one in use writes, and the other takes over what has 
 // JavaScript keeps only the last of two equal keys without a word, and one message then says what the other was written for.
 test('no text is written down twice in one language', () => {
   for (const file of ['i18n.js', 'medals/text.js', 'xp/text.js']) {
-    const text = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', file), 'utf8').replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '"');
+    const text = read(file).replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '"');
     const parts = text.match(/[\w$]+|\S/g), open = [], twice = [];
     parts.forEach((x, i) => {
       if ('{[('.includes(x)) open.push(x === '{' ? new Set() : null);
@@ -372,4 +373,8 @@ test('no text is written down twice in one language', () => {
     });
     assert.ok(parts.length > 200, file); assert.deepEqual(twice, [], file);
   }
+});
+
+test('the start of a week comes from the engine', () => {
+  for (const file of ['app.js', 'stats.js', 'premier.js', 'medals/medals.js', 'xp/xp.js', 'engine/player.js']) assert.doesNotMatch(read(file), /\bnext - (?:7|WEEK)/, file + ': not every week has seven days');
 });

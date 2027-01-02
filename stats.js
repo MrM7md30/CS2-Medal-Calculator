@@ -55,18 +55,22 @@ globalThis.LvlStats = {
       if (p.asking) return; p.asking = true;
       const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT);
       try { const r = await ask('week/' + p.id, stop.signal); p.rows = r.ok ? P.rows(await r.json()) : null; } catch { p.rows = null; } finally { clearTimeout(timer); p.asking = false; }      // null: the matches tell the week until the next answer
-      if (p.rows && home?.p === p && me?.id === p.id) take(p); else if (player !== p) return;
+      if (home?.p === p && me?.id === p.id) take(p); else if (player !== p) return;
       ui.render();
     }
     // The own account's answer goes into every section at once. New matches are said in a line.
     function take(p) {
       home = { p, at: Date.now() };
-      const read = P.measure(own?.week, p, ui.now(), p.rows); if (read === undefined && !p.rows) measure(p);
-      const week = read || own?.week, got = ui.follow(p, week && own ? { ...own, week } : own); setOwn(got.own && { ...got.own, ...(week ? { week } : {}), id: me.id });
+      const read = P.measure(own?.week, p, ui.now(), p.rows); if (read === undefined && p.rows === undefined) return void measure(p);      // the first look of the week: what a match in it gave depends on the XP there was by then
+      const week = read || own?.week, got = ui.follow(p, week && own ? { ...own, week } : own); home.waits = !got; if (!got) return; setOwn(got.own && { ...got.own, ...(week ? { week } : {}), id: me.id });
       if (got.again) ui.toast(ui.T().stAgain, undefined, undefined, 10000);
       else if (got.read) ui.toast(ui.t('stNow', { l: own.level, x: n(own.xp) }), undefined, undefined, 6000);
       else if (got.xp > 0 && got.matches) ui.toast(ui.t('stNew', { m: ui.count('matches', got.matches), x: n(got.xp) }), undefined, undefined, 6000);
     }
+    // While a plan from a link is open nothing goes into the visitor's own. What came in by then follows once that plan is left.
+    function again() { if (home?.waits && me?.id === home.p.id) take(home.p); }
+    // The level as it is now, to go back to, with the moment it counts from. An answer that came after it is put in again.
+    function mark() { const had = own; return () => { if (!had || me?.id !== had.id) return; setOwn(had); if (home) home.waits = true; }; }
     function setOwn(next) { if (next || own) { own = next; store.set('standing', own); } }
     // A level typed in anywhere is the level from now on. XP added to it keeps the moment it was typed.
     function tell({ level, xp }, typed) { if (me) setOwn({ tier: ui.current(), year: ui.year(), seen: [], ...own, id: me.id, level, xp, at: typed || !own ? ui.now() : own.at }); }
@@ -92,10 +96,10 @@ globalThis.LvlStats = {
     // Saved, or its name and picture brought up to date. The newest stands first, and the list ends at 24.
     function keep() { const x = { id: player.id, name: player.name, avatar: player.avatar }, at = saved.findIndex(y => y.id === x.id); if (at < 0) saved = [x, ...saved].slice(0, 24); else saved[at] = x; store.set('saved', saved); }
     async function face() {
-      const now = turn;
+      const now = turn, { id } = me;
       if (!home || home.p.id !== me.id || Date.now() - home.at > FRESH) {
         const p = await readOwn();
-        if (now !== turn) return;
+        if (now !== turn || me?.id !== id) return;
         if (!p) return ui.toast(ui.T().stBusy);
         take(p);
       }
@@ -110,7 +114,7 @@ globalThis.LvlStats = {
       });
     }
     const tier = () => player ? P.tier(player, mine() ? own : null, ui.year()) : 0;
-    const monday = () => ui.week().next - 7 * 864e5;
+    const monday = () => ui.week().from;
     const place = () => P.place(player, mine() ? own : null, monday(), ui.now());
     // The week of another player is what csxp.gg read, or what the matches give where it has read nothing.
     const theirs = () => { const s = P.theirs(player, ui.now(), player.rows); if (s.by === 'wait') measure(player); return s; };
@@ -340,6 +344,6 @@ globalThis.LvlStats = {
     // The picture in the header leads to the visitor's own profile, whoever was looked at last.
     $('mine').addEventListener('click', () => { if (!me) return; ui.show('stats'); scrollTo({ top: 0 }); if (!mine()) { opened.clear(); load('id/' + me.id); } });
     // Opened: what is kept is shown at once, and read again when it is older than a few minutes.
-    return { render, sync, tell, own: () => own, matches: () => home?.p.matches || [], shown: () => state === 'shown' && player ? player.id : null, guest: visitor, linked: () => !!me && !(home && !home.p.matches?.length), read: () => !!me && !!own?.read, newest: () => newest(home?.p), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
+    return { render, sync, tell, again, mark, own: () => own, matches: () => home?.p.matches || [], shown: () => state === 'shown' && player ? player.id : null, guest: visitor, linked: () => !!me && !(home && !home.p.matches?.length), read: () => !!me && !!own?.read, newest: () => newest(home?.p), open() { if (who && (state === 'loading' || Date.now() - readAt > FRESH)) load(); }, tier: () => state === 'shown' ? Math.min(6, tier() + 1) : 1 };
   }
 };
