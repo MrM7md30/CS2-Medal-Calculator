@@ -4,14 +4,14 @@
   'use strict';
   const C = typeof module === 'object' && module.exports ? require('./calculator') : root.MedalCalc;
   const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
-  const text = (v, most) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, most) : '';
+  const text = (v, most) => typeof v === 'string' ? [...v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim()].slice(0, most).join('') : '';      // counted in letters, so none is cut in half
   const picture = v => typeof v === 'string' && /^\/api\/[\w/-]+(?:\.\w+)?$/.test(v) ? v : null;      // pictures come from this site only
   const PLAYED = ['premier', 'competitive', 'wingman'], rated = v => whole(v, 100, 60000), DAY = 864e5, WEEK = 7 * DAY;
 
-  // A SteamID64 or a profile link. Returns the path the server is asked with, or null.
+  // A SteamID64, or a link that holds one: of any page of the profile on Steam, of this site, of csxp.gg or Leetify. Or a link with the name the player
+  // chose for it on Steam. Returns the path the server is asked with, or null.
   function who(typed) {
-    const s = String(typed || '').trim().replace(/^https?:\/\//i, '').replace(/^(?:www\.)?steamcommunity\.com\//i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
-    const id = s.match(/^(?:profiles\/)?(7656119\d{10})$/), name = s.match(/^id\/([\w-]{2,32})$/);
+    const s = String(typed || '').trim(), id = s.match(/^(?:[^\s?#]*\/)?(7656119\d{10})(?:[/?#]\S*)?$/), name = s.match(/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/id\/([\w-]{2,32})(?:[/?#]\S*)?$/i) || s.match(/^id\/([\w-]{2,32})\/*$/);
     return id ? 'id/' + id[1] : name ? 'name/' + name[1] : null;
   }
 
@@ -118,10 +118,10 @@
     const long = matches.filter(m => m.mode !== 'wingman'), won = long.filter(m => m.won > m.lost).length, rounds = long.reduce((s, m) => s + m.won, 0);
     return { count: long.length, average: long.length ? rounds / long.length : 0, share: long.length ? won / long.length : 0, ...oneWeek(matches.filter(m => m.at >= from && m.at <= now)) };
   }
-  // The XP of all matches after a moment. `from` is the start of any week: the multiplier starts again with each.
+  // The XP of all matches after a moment. `from` is the start of the week that runs: the multiplier starts again with each.
   function gained(matches, since, from, now) {
     const weeks = new Map();
-    for (const m of matches) if (m.at <= now) { const k = Math.floor((m.at - from) / WEEK); weeks.set(k, [...weeks.get(k) || [], m]); }
+    for (const m of matches) if (m.at <= now) { const k = m.at >= from ? from : C.matchWeek(m.at).from; weeks.set(k, [...weeks.get(k) || [], m]); }
     let xp = 0;
     for (const list of weeks.values()) if (list[0].at > since) for (const m of oneWeek(list).week) if (m.at > since) xp += m.gain;
     return xp;
@@ -132,15 +132,19 @@
   // Only what was played after `since` still raises the level: what the player wrote down then had the rest in it. `seen` keeps out what was removed.
   // A match often gets written down hours later, and by then the week may have turned. Once the account shows a later match, its list is complete up to
   // there: an entry of this week with no match of its own is the nearest one before it with the same mode and rounds, and goes to when that was played.
-  function settle(log, matches, from) {
-    const taken = new Set(log.map(e => e.m).filter(Boolean)), last = Math.max(0, ...matches.map(m => m.at)), times = new Set(log.map(e => e.t));
+  function settle(log, matches, from, moved) {
+    const taken = new Set(log.map(e => e.m).filter(Boolean)), last = Math.max(0, ...matches.map(m => m.at));
     return log.map(e => {
       if (e.m || e.t < from || e.t >= last || e.value === null) return e;
       const m = matches.filter(m => m.mode === e.key && m.won === e.value && !taken.has(m.at) && m.at < e.t + 6e5 && m.at > e.t - 48 * 36e5).sort((a, b) => b.at - a.at)[0]; if (!m) return e;
-      taken.add(m.at); if (m.at >= from) return { ...e, m: m.at };
-      let t = m.at; while (times.has(t)) t++; times.add(t);
-      return { ...e, t, m: m.at };
+      taken.add(m.at); return pair(e, m, from, log, moved);
     });
+  }
+  // What was logged by hand keeps its time, unless the match was played in an earlier week: then it goes to when that was. `moved` holds the time it had.
+  function pair(e, m, from, log, moved) {
+    if (e.t < from || m.at >= from) return { ...e, m: m.at };
+    let t = m.at; while (moved.has(t) || log.some(x => x.t === t)) t++;
+    moved.set(t, e.t); return { ...e, t, m: m.at };
   }
   // csxp.gg reads level and XP in the game far sooner than a match gets into the list, so the week is measured by its readings. What is kept of them:
   // { w: the week of the last one, level, xp, read, since: from when on they cover the week, gain: the XP between then and the last one }.
@@ -152,7 +156,7 @@
   // Returns what is known after this answer, or undefined when the readings since the reset are needed for it (`rows`, from /api/week/…).
   function measure(last, player, at, rows) {
     if (!player.level || last && player.read <= last.read) return last || null;
-    const week = C.matchWeek(player.read), from = week.next - WEEK, now = { w: week.id, level: player.level, xp: player.xp, read: player.read };
+    const week = C.matchWeek(player.read), { from } = week, now = { w: week.id, level: player.level, xp: player.xp, read: player.read };
     if (last?.w === now.w) return { ...now, since: last.since, gain: last.gain + climb(last, now), ...(last.more ? { more: last.more } : {}) };
     if (last && height(last) === height(now)) return { ...now, since: from, gain: 0 };
     if (at >= week.next) return { ...now, since: now.read, gain: 0 };                    // read in a week that is over: only its height is of use
@@ -169,7 +173,7 @@
   // mode and the mission are in it, with the matches no reading covers on top; 'play' when only the matches tell it; 'wait' while the readings since the
   // reset are asked for (`rows` is undefined), and 'fail' when they did not come (null). `xp` is null when nobody knows it. Up to `more` XP can be of this week too, and with `from` nothing is known of what lies before it.
   function theirs(player, at, rows) {
-    const week = C.matchWeek(at), start = week.next - WEEK, s = sum(player.matches || [], start, at), w = measure(null, player, at, rows), told = player.matches?.length ? s.xp : null;
+    const week = C.matchWeek(at), start = week.from, s = sum(player.matches || [], start, at), w = measure(null, player, at, rows), told = player.matches?.length ? s.xp : null;
     if (w === undefined) return rows === null ? { ...s, by: 'fail', xp: told } : { ...s, by: 'wait', xp: null };
     if (w?.w !== week.id) return { ...s, by: told === null ? null : 'play', xp: told };
     const of = test => s.week.reduce((xp, m) => xp + (test(m.at) ? m.gain : 0), 0), early = of(t => t < w.since);
@@ -180,34 +184,34 @@
   // Below 0 the log, which holds estimates, has more than was read.
   function gap(week, id, log, paid = 0) {
     if (week?.w !== id) return 0;
-    const from = C.matchWeek(week.read).next - WEEK, listed = log.reduce((s, e) => { const at = e.m || e.t; return s + (!e.demo && e.t >= from && e.t < from + WEEK && (e.read || at >= week.since && at <= week.read) ? e.xp : 0); }, 0);
+    const { from, next } = C.matchWeek(week.read), listed = log.reduce((s, e) => { const at = e.m || e.t; return s + (!e.demo && e.t >= from && e.t < next && (e.read || at >= week.since && at <= week.read) ? e.xp : 0); }, 0);
     return week.gain - paid - listed;
   }
   const unlisted = (...known) => Math.max(0, gap(...known));
-  // The same for what nobody can tell the week of: what the log has from before the first reading of the week is part of it.
-  const unsure = (week, id, log) => week?.w !== id || !week.more ? 0 : Math.max(0, week.more - log.reduce((s, e) => s + (!e.demo && e.t >= C.matchWeek(week.read).next - WEEK && (e.m || e.t) < week.since ? e.xp : 0), 0));
+  // The same for what nobody can tell the week of: what the log has from before the first reading of the week is part of it, and so is what the mission gave by then (`early`).
+  const unsure = (week, id, log, early = 0) => week?.w !== id || !week.more ? 0 : Math.max(0, week.more - early - log.reduce((s, e) => s + (!e.demo && e.t >= C.matchWeek(week.read).from && (e.m || e.t) < week.since ? e.xp : 0), 0));
   // What was put in by hand, as { t, xp }, while a reading was on its way: as far as that reading holds more XP than the log explains, it has it already. One reaches the page within two hours.
   const caught = (spare, read, list) => list.filter(x => x.t > read && x.t <= read + 72e5).sort((a, b) => a.t - b.t).filter(x => spare >= x.xp * .9 && ((spare -= x.xp), true));
   const cleanWeek = x => x && typeof x === 'object' && dayOf(x.w) > 0 && whole(x.level, 1, 40) && whole(x.xp, 0, C.LEVEL - 1) && whole(x.read, 1, 1e14) && whole(x.since, 1, x.read) && whole(x.gain, 0, 1e6)
     ? { w: x.w, level: x.level, xp: x.xp, read: x.read, since: x.since, gain: x.gain, ...(whole(x.more, 1, C.MAX_WEEK_XP) ? { more: x.more } : {}) } : null;
 
   function follow({ log, matches, since, seen, from, now, week, paid }) {
-    const out = settle(log.filter(e => !e.demo), matches, from), done = new Set([...seen, ...out.map(e => e.m).filter(Boolean)]), added = [];
-    const start = t => from + Math.floor((t - from) / WEEK) * WEEK;
+    const moved = new Map(), out = settle(log.filter(e => !e.demo), matches, from, moved), done = new Set([...seen, ...out.map(e => e.m).filter(Boolean)]), added = [];
+    const start = t => t >= from ? from : C.matchWeek(t).from;
     for (const m of [...matches].sort((a, b) => a.at - b.at)) {
       if (done.has(m.at) || m.at > now) continue;
       done.add(m.at);
       if (m.at <= since && m.at < from) continue;
       const twins = out.filter(e => !e.m && e.key === m.mode && (e.value === null || e.value === m.won) && e.t > m.at - 6e5 && e.t < m.at + 12 * 36e5).sort((a, b) => a.t - b.t);
-      if (twins.length) { out[out.indexOf(twins[0])] = { ...twins[0], m: m.at }; continue; }
+      if (twins.length) { out[out.indexOf(twins[0])] = pair(twins[0], m, from, out, moved); continue; }
       const monday = start(m.at), more = week && m.at > week.read && monday === from ? unlisted(week, C.matchWeek(now).id, out, paid) : 0, had = C.weekBalance(out.filter(e => e.t >= monday && e.t < m.at).reduce((s, e) => s + e.xp, more));
       const xp = C.nextXP({ ...C.MODES.find(x => x.key === m.mode), value: m.won }, had); if (xp < 1) continue;
       let t = m.at; while (out.some(e => e.t === t)) t++;
       const e = { t, key: m.mode, value: m.won, xp, rate: C.weeklyProgress(had).rate, m: m.at };
       out.push(e); added.push({ entry: e, counts: m.at > since });
     }
-    const oldest = Math.min(...matches.map(m => m.at));
-    return { log: out.sort((a, b) => a.t - b.t), added, seen: [...done].filter(at => at >= oldest).sort((a, b) => a - b) };
+    const oldest = matches.length ? Math.min(...matches.map(m => m.at)) : 0;                // an answer without matches says nothing about what was removed
+    return { log: out.sort((a, b) => a.t - b.t), added, moved, seen: [...done].filter(at => at >= oldest).sort((a, b) => a - b) };
   }
   // When each goal of a week's mission was reached, as far as the account's matches show it. Deathmatch is not among them.
   const spot = s => s.toLowerCase().replace(/\bii\b/, '2').replace(/[^a-z0-9]/g, '');

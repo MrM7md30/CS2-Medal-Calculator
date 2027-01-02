@@ -10,7 +10,7 @@ let pw;
 try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
 
 const root = path.join(__dirname, '..');
-const NOW = '2026-12-21T20:00';
+const NOW = '2027-01-02T20:00';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
   const file = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html'));
@@ -27,11 +27,11 @@ const SHOTS = [
   ['medals/share.jpg', 'en', '', 1200, 630, 1],
   ['docs/images/overview.jpg', 'en', '', 1440, 900, 2, '', 'calculator/'],
   ['docs/images/arabic.jpg', 'ar', '', 1440, 900, 2, '', 'calculator/'],
-  ['docs/images/modes.jpg', 'en', '', 1440, 900, 2, '.dock.modes', 'calculator/'],
+  ['docs/images/modes.jpg', 'en', '', 1440, 1120, 2, '.dock.modes', 'calculator/'],                                   // high enough for the whole column, or the header lies over it
   ['docs/images/weekly.jpg', 'en', '#tracker', 1440, 900, 2, '', 'calculator/'],
   ['docs/images/card.jpg', 'en', '#profile', 1440, 900, 2, '', 'calculator/'],
   ['docs/images/mobile.jpg', 'en', '', 390, 844, 3, '', 'calculator/'],
-  ['assets/share.jpg', 'en', '', 1200, 630, 1, '', 'calculator/'],
+  ['assets/share.jpg', 'en', '', 1200, 630, 1, '', 'calculator/', '#cupTop, #turn { display: none !important; }'],                    // in a chat nobody can press them, and the edge cuts one of them off
   ['xp/share.jpg', 'en', '', 1200, 630, 1, '', 'xp/', TABLE]
 ];
 

@@ -4,6 +4,11 @@
   const kept = key => { try { return localStorage.getItem(key); } catch { return null; } };                       // storage may be blocked
   const keptJSON = key => { try { return JSON.parse(kept(key)); } catch { return null; } };
 
+  // A link put together with a slash too many, or with the name of the file, opens this same page. The address is set right before anything reads
+  // it: a browser takes what follows two slashes for another site, and refuses to write such an address again.
+  const tidy = location.pathname.replace(/\/{2,}/g, '/').replace(/\/index\.html$/, '/');
+  if (tidy !== location.pathname && location.protocol !== 'file:') history.replaceState(history.state, '', tidy + location.search + location.hash);
+
   // The short link to a profile, /p/<SteamID64>, is this same page (server/worker.mjs). My Stats opens the profile, and the address becomes the usual
   // one before anything can count the visit, so whose profile it was is not written down. Once it is counted, app.js brings the short link back
   // (`address()`) and leaves a mark with it: a visitor who reloads a profile they opened here themselves is not the guest of a friend's link.
@@ -11,13 +16,14 @@
   globalThis.LVL_GUEST = !!globalThis.LVL_LINK && history.state?.profile !== 'own';
   if (globalThis.LVL_LINK) history.replaceState(null, '', '/calculator/' + (query.has('lang') ? '?lang=' + encodeURIComponent(query.get('lang')) : '') + '#stats');
 
+  const LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'], written = LANGS.find(l => l === root.dataset.lang);       // written: the language this page is a page of its own for (/ar/)
+
   // Until version 3.2 the calculator lived at the address of the home page. Old links to a plan, a season or one of its tabs still open it.
   const moves = root.dataset.page === 'home' && (query.has('want') || query.has('season') || ['#calculator', '#tracker', '#profile'].includes(location.hash));
-  if (moves) location.replace((root.dataset.lang ? '/' + root.dataset.lang : '') + '/calculator/' + location.search + location.hash);
+  if (moves) location.replace((written ? '/' + written : '') + '/calculator/' + location.search + location.hash);
 
-  // The language of the page itself (/ar/), of the address, of the visitor's plans, of the earlier site, then of the browser. All pages take it from here.
-  const LANGS = ['en', 'ar', 'es', 'pt', 'ru', 'tr', 'de', 'pl'];
-  const written = root.dataset.lang, asked = [written, query.get('lang'), (keptJSON('lvl.panorama.state')?.prefs || keptJSON('lvl.panorama.prefs'))?.lang, kept('medal.2026.lang'), ...(navigator.languages || [navigator.language])];
+  // The language of the page itself, of the address, of the visitor's plans, of the earlier site, then of the browser. All pages take it from here.
+  const asked = [written, query.get('lang'), (keptJSON('lvl.panorama.state')?.prefs || keptJSON('lvl.panorama.prefs'))?.lang, kept('medal.2026.lang'), ...(navigator.languages || [navigator.language])];
   const lang = asked.map(v => String(v || '').toLowerCase().split('-')[0]).find(v => LANGS.includes(v)) || 'en';
   const speak = l => { root.lang = l === 'pt' ? 'pt-BR' : l; root.dir = 'ltr'; };
   globalThis.LVL_LANG = lang; speak(lang);
@@ -52,7 +58,7 @@
 
   // The profile a visitor calls their own (My Stats): its picture leads there from the header of every page. Every value is checked before use.
   globalThis.LVL_ME = {
-    check(me) { return me && /^7656119\d{10}$/.test(me.id) && typeof me.name === 'string' ? { id: me.id, name: me.name.slice(0, 32), avatar: /^\/api\/picture\/avatar\/[0-9a-f]{40}\.jpg$/.test(me.avatar) ? me.avatar : null } : null; },
+    check(me) { return me && /^7656119\d{10}$/.test(me.id) && typeof me.name === 'string' ? { id: me.id, name: [...me.name].slice(0, 32).join(''), avatar: /^\/api\/picture\/avatar\/[0-9a-f]{40}\.jpg$/.test(me.avatar) ? me.avatar : null } : null; },
     get() { return this.check(keptJSON('lvl.panorama.me')); },
     draw() {
       const me = this.get(); root.classList.toggle('has-me', !!me);

@@ -9,19 +9,21 @@
   const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
   const last = Date.parse(SEASON.end + 'T00:00:00Z');
 
-  // { season, rating, wins, at }: `at` is the moment up to which the wins are counted, 0 while nobody has said or counted any.
+  // { season, rating, wins, at, said }: `at` is the moment up to which the wins are counted, 0 while nobody has said or counted any, and `said` the one the
+  // player wrote them down at.
   function clean(raw) {
     if (!raw || typeof raw !== 'object' || raw.season !== SEASON.number || !whole(raw.wins, 0, MOST.wins) || !whole(raw.at, 0, 1e14)) return null;
-    return { season: SEASON.number, rating: whole(raw.rating, 1, MOST.rating) ? raw.rating : null, wins: raw.wins, at: raw.at };
+    return { season: SEASON.number, rating: whole(raw.rating, 1, MOST.rating) ? raw.rating : null, wins: raw.wins, at: raw.at, ...(whole(raw.said, 0, raw.at) ? { said: raw.said } : {}) };
   }
   const blank = () => ({ season: SEASON.number, rating: null, wins: 0, at: 0 });
   // What the player types is right up to now. A rating alone says nothing about the wins.
-  const tell = (told, what, v, now) => ({ ...(told || blank()), ...(what === 'wins' ? { wins: Math.min(MOST.wins, Math.max(0, v)), at: now } : { rating: v > 0 ? Math.min(MOST.rating, v) : null }) });
-  // The account's matches after that moment are added. The rating is the highest one seen, and it is only read from an account that has played this season.
-  function follow(told, player, now) {
+  const tell = (told, what, v, now) => ({ ...(told || blank()), ...(what === 'wins' ? { wins: Math.min(MOST.wins, Math.max(0, v)), at: now, said: now } : { rating: v > 0 ? Math.min(MOST.rating, v) : null }) });
+  // The account's matches after that moment are added, and one that came in after a later match: `seen` are the matches the page knows already.
+  // The rating is the highest one seen, and it is only read from an account that has played this season.
+  function follow(told, player, now, seen = []) {
     const list = (player?.matches || []).filter(m => m.mode === 'premier' && m.at >= SEASON.from && m.at <= now && m.at < last + 2 * DAY); if (!list.length) return told || null;
-    const had = told || blank(), rating = Math.max(had.rating || 0, player.rating || 0, ...list.map(m => m.rating || 0));
-    return { ...had, rating: rating || null, wins: Math.min(MOST.wins, had.wins + list.filter(m => m.at > had.at && m.won > m.lost).length), at: Math.max(had.at, ...list.map(m => m.at)) };
+    const had = told || blank(), said = had.said ?? had.at, late = m => m.at > Math.max(said, Math.min(...seen)) && !seen.includes(m.at), rating = Math.max(had.rating || 0, player.rating || 0, ...list.map(m => m.rating || 0));
+    return { ...had, rating: rating || null, wins: Math.min(MOST.wins, had.wins + list.filter(m => (m.at > had.at || late(m)) && m.won > m.lost).length), at: Math.max(had.at, ...list.map(m => m.at)), said };
   }
   // `today` is the player's own date, as 2027-01-04.
   function standing(told, today) {

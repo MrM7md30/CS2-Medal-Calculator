@@ -56,15 +56,21 @@
   const OWN = ['state', 'standing', 'me', 'saved', 'welcome', 'theme'], there = k => { try { return localStorage.getItem('lvl.panorama.' + k); } catch { return null; } };
   const knew = Object.fromEntries(OWN.map(k => [k, there(k)])), passed = () => OWN.some(k => there(k) !== knew[k]);      // as this tab last read or wrote it
   let leaving = false;
+  const waiting = new Map();                          // what came in while the tab was out of sight: written once it is looked at again, if no other tab has written by then
   const store = {
     get(k) { try { return JSON.parse(there(k)); } catch { return null; } },
     set(k, v) {
-      const own = OWN.includes(k); if ((own || k === 'weekly') && (leaving || document.hidden || !document.hasFocus() && passed())) return;
+      const own = OWN.includes(k); waiting.delete(k);
+      if ((own || k === 'weekly') && (leaving || document.hidden || !document.hasFocus() && passed())) return void waiting.set(k, v);
       try { localStorage.setItem('lvl.panorama.' + k, JSON.stringify(v)); } catch { /* private mode: the page still works */ }
       if (own) knew[k] = there(k);
     }
   };
-  function catchUp() { if (leaving || document.hidden || !passed()) return; leaving = true; if (visiting()) location.replace(planLink()); else location.reload(); }
+  function catchUp() {
+    if (leaving || document.hidden) return;
+    if (!passed()) { for (const [k, v] of [...waiting]) store.set(k, v); return; }
+    leaving = true; if (visiting()) location.replace(planLink()); else location.reload();
+  }
   addEventListener('focus', catchUp); document.addEventListener('visibilitychange', catchUp);
   const BASE = { lead: 'goal', quad: false, mode: 'competitive', mission: true, rounds: ROUNDS, tune: {}, start: null, quest: null };
   const DEFAULTS = {
@@ -94,7 +100,7 @@
       lead: ['goal', 'time'].includes(r.lead) ? r.lead : d.lead, quad: flag(r.quad, d.quad), mission: flag(r.mission, d.mission),
       mode: MODES.some(m => m.key === r.mode) ? r.mode : d.mode, rounds: halves(r.rounds, 1, 16, d.rounds), tune: cleanTune(r.tune),
       start: day(r.start), end: day(r.end) || d.end, current: whole(r.current, 0, 5, d.current), target: whole(r.target, 1, 6, d.target),
-      level: whole(r.level, 1, 40, d.level), xp: whole(r.xp, 0, C.LEVEL - 1, d.xp), minutes: whole(r.minutes, 10, 1080, d.minutes),
+      level: whole(r.level, 1, 40, d.level), xp: whole(r.xp, 0, C.LEVEL - 1, d.xp), minutes: whole(r.minutes, 10, 1080, d.minutes), told: whole(r.told, 1, 4e12, 0),      // told: when the level was written down
       quest: isObject(r.quest) && Seasons.validDate(r.quest.week) ? { week: r.quest.week, done: whole(r.quest.done, 0, 6, 0), up: r.quest.up === true, auto: whole(r.quest.auto, 0, 6, 0), at: (Array.isArray(r.quest.at) ? r.quest.at : []).slice(0, 6).map(t => whole(t, 1, 4e12, 0)) } : null
     };
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
@@ -166,12 +172,12 @@
     const m = MODES.find(x => x.key === query.get('mode'));
     if (m) {
       const avg = Number(query.get('avg')), len = given('len', 1, 120), own = {};
-      if (query.get('avg') !== null && avg >= 0 && avg <= m.max && Number.isInteger(avg * (m.win ? 2 : 1))) { if (full(m)) p.rounds = halves(avg, 1, 16, p.rounds); else own.value = avg; }
+      if (query.get('avg') !== null && avg >= (m.win ? .5 : Math.ceil(1 / m.factor)) && avg <= m.max && Number.isInteger(avg * (m.win ? 2 : 1))) { if (full(m)) p.rounds = halves(avg, 1, 16, p.rounds); else own.value = avg; }
       if (len) own.minutes = len;
       p.mode = m.key; p.tune = { ...p.tune }; if (Object.keys(own).length) p.tune[m.key] = own; else delete p.tune[m.key];
     }
     if (p.target <= p.current) p.target = Math.min(6, p.current + 1);
-    if (mine && inputs(mine) !== inputs(p)) guest = { year: prefs.season, mine, inputs: inputs(p) };
+    if (mine && inputs(mine) !== inputs(p)) guest = { year: prefs.season, mine, theirs: clone(p), inputs: inputs(p) };
     store.set('own', 0);
     for (const k of LINK) query.delete(k);
     history.replaceState(null, '', location.pathname + (query.toString() ? '?' + query : '') + location.hash);
@@ -197,14 +203,32 @@
   // Once a visitor names their own account, the calculator, the tracker and the profile share one level: whatever changes it in one place
   // changes it in all of them, for both seasons. A level typed in counts from that moment on. XP added to it (`counted`) does not
   // move that moment, so a match that arrives late is still counted.
-  let counted = false;
+  // Without an account the plan itself remembers that moment (`told`). `drew` is the level as it was drawn last, and of which season.
+  let counted = false, drew = null;
   function oneLevel() {
-    const p = P(), own = stats.own(); if (!own?.seen || visiting()) return;               // no `seen`: written before there was one level, followAccount() settles it
-    if (guest && !guest.kept) { guest.kept = true; Object.assign(p, { level: own.level, xp: own.xp }); }           // a plan taken over from a link keeps its goal, not its owner's level
-    if (p.level !== own.level || (p.level === 40 ? 0 : p.xp) !== own.xp) stats.tell({ level: p.level, xp: p.level === 40 ? 0 : p.xp }, !counted);
-    counted = false;
+    takeOver(); if (visiting()) return;
+    const p = P(), own = stats.own(), at = (p.level - 1) * C.LEVEL + (p.level === 40 ? 0 : p.xp), typed = !counted;
+    if (!own?.seen && typed && drew?.season === prefs.season && at !== drew.at) p.told = now();
+    drew = { season: prefs.season, at }; counted = false;
+    if (!own?.seen) return;                                                                // written before there was one level: followAccount() settles it
+    if (p.level !== own.level || (p.level === 40 ? 0 : p.xp) !== own.xp) stats.tell({ level: p.level, xp: p.level === 40 ? 0 : p.xp }, typed);
     for (const y of Seasons.years) if (plans[y] !== p) Object.assign(plans[y], { level: p.level, xp: p.xp, quest: p.quest && { ...p.quest } });
+    stats.again();
   }
+  // What happened by then is in the level already, because the level was read or written down later.
+  const inLevel = at => at <= ((stats.own()?.seen ? stats.own().at : P().told) || 0);
+  // A plan from a link becomes the visitor's own once they change it. It keeps its goal. What it says of its owner gives way to what is known of the
+  // visitor's account, unless that is what was changed.
+  function takeOver() {
+    if (!guest) return;
+    if (visiting()) { guest.kept = false; return; }
+    if (guest.kept) return; guest.kept = true;
+    const own = stats.own(), { mine, theirs } = guest, p = plans[guest.year];
+    if (!own?.seen) { p.told = now(); return; }
+    for (const [k, v] of Object.entries({ level: own.level, xp: own.xp, current: mine.current, rounds: mine.rounds })) if (p[k] === theirs[k]) p[k] = v;
+  }
+  // Everything as it is now, to go back to, with the level of the account and the moment that counts from.
+  function undoAll() { const was = copyOf({ prefs, plans, log, trail, premier }), back = stats.mark(); return () => { back(); drew = null; ({ plans, log, trail, premier } = copyOf(was)); render(); }; }
   // Each week keeps the level it ended with. The example of a first visit and the plan of a link are nobody's level.
   function keepWeek() {
     const own = !!stats.own()?.seen; if (visiting() || !own && store.get('welcome') !== 1) return;
@@ -217,21 +241,21 @@
   }
   function setLevel(level, xp) { for (const y of Seasons.years) Object.assign(plans[y], { level, xp: level === 40 ? 0 : xp }); }
   // The latest answer about the visitor's own account goes into the week, the level, the mission and the plan's average.
-  // Returns what was written down, brought up to date, or null while the level is not known.
+  // Returns what was written down, brought up to date, or null while the plan of a link is open.
   function followAccount(account, own) {
-    premier = Premier.follow(premier, account, now());
-    if (visiting()) return { own, matches: 0, xp: 0 };
-    const p = P(), w = week(), from = w.next - 7 * DAY, matches = account.matches || [], all = q => (q.level - 1) * C.LEVEL + (q.level === 40 ? 0 : q.xp), first = !own?.seen;
+    if (visiting()) return null;
+    premier = Premier.follow(premier, account, now(), own?.seen);
+    const p = P(), w = week(), { from } = w, matches = account.matches || [], all = q => (q.level - 1) * C.LEVEL + (q.level === 40 ? 0 : q.xp), first = !own?.seen;
     const typed = (known || store.get('welcome') === 1) && (p.level !== DEFAULTS[prefs.season].level || p.xp !== DEFAULTS[prefs.season].xp);           // the example is nobody's level
     // What csxp.gg read in the game is the truth of that moment, missions and all modes in it. What was logged or reached after it is put on top.
     const read = !first || Player.place(account, null, from, now()) ? Player.reading(account, own) : null, stood = all(p);
     // The log as it is with this answer in it: a match logged by hand stands there with the time of the account's match that it was.
     const mission = missionOf(w.id), times = Player.goals(mission, matches, from, now()), goals = reached(p.quest, matches);
-    const join = since => Player.follow({ log: log || [], matches, since, seen: own?.seen || [], from, now: now(), week: own?.week, paid: own?.week ? paid(matches, own.week.read) : 0 });
+    const join = since => Player.follow({ log: log || [], matches, since, seen: own?.seen || [], from, now: now(), week: own?.week, paid: own?.week ? paid(matches, own.week) : 0 });
     const ahead = join(Infinity), came = new Set(ahead.added.map(x => x.entry)), held = ahead.log.filter(e => !came.has(e));
     // That time also tells whether the level has it: one that was taken for read can have been played after the reading, and the other way round.
     for (const h of held) {
-      const e = (log || []).find(x => x.t === h.t); if (!h.m || !e || e.m) continue;
+      const e = (log || []).find(x => x.t === (ahead.moved.get(h.t) ?? h.t)); if (!h.m || !e || e.m) continue;
       const on = !e.read && e.t > own?.at, after = h.m > own?.at;
       if (!read && !first && on !== after) addXP(after ? e.xp : -e.xp);
       delete e.read; delete h.read; if (own && !after) delete e.before;
@@ -246,7 +270,7 @@
     // What was put in by hand while a new reading was on its way can be in it already, as far as that brought as much XP. Then it comes off the level again.
     const had = stats.own()?.week;
     if (own?.week && own.week.read !== had?.read) {
-      const spare = Math.min(Player.unlisted(own.week, w.id, ahead.log, paid(matches, own.week.read)), own.week.gain - (had?.w === w.id ? had.gain : 0));
+      const spare = Math.min(Player.unlisted(own.week, w.id, ahead.log, paid(matches, own.week)), own.week.gain - (had?.w === w.id ? had.gain : 0));
       const hand = [...held.filter(e => !e.m && !e.read).map(e => ({ t: e.t, xp: e.xp, e })), ...goals.map((t, i) => ({ t, xp: mission.payouts[i], i })).slice(times.length)];
       for (const x of Player.caught(spare, own.week.read, hand)) {
         if (x.t > own.at) addXP(-x.xp);
@@ -356,24 +380,25 @@
 
   /* ---------- this week ---------- */
   const week = () => C.matchWeek(now());
-  const weekLog = () => { const w = week(), from = w.next - 7 * DAY; return (log || []).filter(e => e.t >= from && e.t < w.next); };
+  const weekLog = () => { const { from, next } = week(); return (log || []).filter(e => e.t >= from && e.t < next); };
   // When each goal of this week's mission was reached: by the matches of the account, or when it was marked by hand. 0: csxp.gg had read its XP by then.
   function reached(q, matches = stats.matches()) {
-    const w = week(), m = missionOf(w.id), times = globalThis.MedalPlayer.goals(m, matches, w.next - 7 * DAY, now());
+    const w = week(), m = missionOf(w.id), times = globalThis.MedalPlayer.goals(m, matches, w.from, now());
     return m && q?.week === w.id ? m.payouts.slice(0, q.done).map((_, i) => times[i] ?? q.at?.[i] ?? 0) : [];
   }
   const goalXP = q => reached(q).reduce((s, _, i) => s + missionOf(week().id).payouts[i], 0);
-  // What csxp.gg read this week beyond the matches in the log. The mission is taken off, as far as its goals were reached before the reading.
-  function paid(matches = stats.matches(), read = stats.own()?.week?.read) {
+  // What csxp.gg read this week beyond the matches in the log. The mission is taken off, as far as its goals were reached between the first reading of the
+  // week (`w`) and the last. What it gave before the first one (`early`) is part of the XP nobody can tell the week of.
+  function paid(matches = stats.matches(), w = stats.own()?.week, early = false) {
     const { payouts } = missionOf(week().id) || {};
-    return read ? reached((visiting() ? guest.mine : P()).quest, matches).reduce((s, at, i) => s + (at > read ? 0 : payouts[i]), 0) : 0;
+    return w ? reached((visiting() ? guest.mine : P()).quest, matches).reduce((s, at, i) => s + (at <= w.read && (at > 0 && at < w.since) === early ? payouts[i] : 0), 0) : 0;
   }
   const gap = () => globalThis.MedalPlayer.gap(stats.own()?.week, week().id, log || [], paid()), rest = () => Math.max(0, gap());
-  const unsure = () => globalThis.MedalPlayer.unsure(stats.own()?.week, week().id, log || []);
+  const unsure = () => globalThis.MedalPlayer.unsure(stats.own()?.week, week().id, log || [], paid(undefined, undefined, true));
   const weekXP = (list = weekLog()) => C.weekBalance(Math.max(0, list.reduce((s, e) => s + e.xp, gap())));      // as far as the readings go they rule, whatever the matches in the log were estimated at
   const ownXP = () => weekXP(weekLog().filter(e => !e.demo));                         // a plan never counts the sample matches
   function sampleLog() {
-    const from = week().next - 7 * DAY, list = [];
+    const { from } = week(), list = [];
     let sum = 0;
     for (const [hours, key, value] of [[14, 'premier', 11], [15, 'deathmatch', 420], [39, 'competitive', 13], [40, 'wingman', 9], [63, 'competitive', 8], [86, 'rush', 8], [87, 'premier', 10]]) {
       const at = from + hours * 36e5;
@@ -634,6 +659,7 @@
     });
   }
 
+  const fives = min => Math.ceil(min / 5) * 5;              // play a day is set in steps of five minutes
   function rescue(x) {
     const p = P(), { start, last, over } = season(), out = [];
     if (over) return prefs.season < Seasons.open.at(-1) ? [[t('goNext', { y: prefs.season + 1 }), () => setSeason(prefs.season + 1)]] : [];
@@ -651,7 +677,7 @@
       for (let k = p.target - 1; k > p.current; k--) { const y = byDate(x.mode, planEnd(), k); if (y.ok && y.daily <= HEAVY) { out.push([t('pick', { m: medalName(k) }), () => { p.target = k; }]); break; } }
     } else {
       const y = byDate(x.mode, last);
-      if (y.ok && y.daily <= 480) out.push([t('makeIt', { t: span(Math.ceil(y.daily / 5) * 5) }), () => { p.minutes = Math.ceil(y.daily / 5) * 5; }]);
+      if (y.ok && y.daily <= 480) out.push([t('makeIt', { t: span(fives(y.daily)) }), () => { p.minutes = fives(y.daily); }]);
       for (let k = p.target - 1; k > p.current; k--) if (byTime(x.mode, p.minutes, k).ok) { out.push([t('pick', { m: medalName(k) }), () => { p.target = k; }]); break; }
     }
     if (!out.length && prefs.season < Seasons.open.at(-1)) out.push([t('goNext', { y: prefs.season + 1 }), () => setSeason(prefs.season + 1)]);
@@ -694,7 +720,7 @@
     } else {
       halt(big); big.classList.add('word'); paint($('ask'), ''); big.textContent = T.noSeason;
       const most = byDate(x.mode, season().last).daily;
-      note = t('endsAt', { m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '') + ' ' + (tooMuch(most) ? t('noDay', { d: date(season().last, 'short') }) : t('needs', { t: span(most, true) }));
+      note = t('endsAt', { m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '') + ' ' + (tooMuch(most) ? t('noDay', { d: date(season().last, 'short') }) : t('needs', { t: span(most <= 480 ? fives(most) : most, true) }));             // the number on the button under it
     }
     const time = min => digits(esc(span(min, true))), played = k => digits(t('perWeek', { n: n(k) }));
     if (!over) facts(x.ready ? [[T.sDate, digits(esc(date(x.arrive))), '', true]] : [
@@ -801,8 +827,9 @@
     }
     const rows = order.flatMap(x => x.mode.key === p.mode ? [rowOf.get(x.mode.key), tuneRow] : [rowOf.get(x.mode.key)]);
     if (rows.some((tr, i) => body.children[i] !== tr)) {
-      // The row with the fields stays where it is and the others move around it: taking it out would end the typing.
-      const at = rows.indexOf(tuneRow); if (tuneRow.parentNode !== body) body.append(...rows); else { tuneRow.before(...rows.slice(0, at)); tuneRow.after(...rows.slice(at + 1)); }
+      // The row with the fields stays where it is and the others move around it: taking it out would end the typing. A button in a row that moved gets the keyboard back.
+      const at = rows.indexOf(tuneRow), on = document.activeElement; if (tuneRow.parentNode !== body) body.append(...rows); else { tuneRow.before(...rows.slice(0, at)); tuneRow.after(...rows.slice(at + 1)); }
+      if (body.contains(on) && document.activeElement !== on) on.focus({ preventScroll: true });
       if (ranked && !calm.matches && !document.hidden) for (const [tr, top] of before) {
         const move = top - tr.offsetTop;
         if (move && tr !== tuneRow) tr.animate([{ transform: 'translateY(' + move + 'px)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.16,1,.3,1)' });
@@ -869,7 +896,6 @@
   const zone = at => new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' }).formatToParts(at).find(q => q.type === 'timeZoneName').value;
   // CS2 hands out one Care Package a week, at the first level gained after the reset.
   const leveled = () => stats.own()?.week?.w === week().id && stats.own().week.gain > stats.own().week.xp || weekLog().some(e => !e.demo && e.before && e.before.xp + e.xp >= C.LEVEL) || !!(P().quest && P().quest.week === week().id && P().quest.up);
-  let shownWeek = '';
   // The level week by week, each column in the colour of the medal it was earned for. The bar over the columns picks the week that is read out.
   let looking = null;
   function renderTrail() {
@@ -889,8 +915,7 @@
     for (const [k, [box, list]] of Object.entries(lists)) if (!LVL_FOLD.busy($(box))) $(list).classList.toggle('all', open[k]);
   }
   function renderTracker() {
-    const p = P(), w = week(), xp = weekXP(), g = C.weeklyProgress(xp), { soon, first } = season(), m = modeOf(draft.key), top40 = p.level === 40, from = w.next - 7 * DAY;
-    shownWeek = w.id;
+    const p = P(), w = week(), xp = weekXP(), g = C.weeklyProgress(xp), { soon, first } = season(), m = modeOf(draft.key), top40 = p.level === 40, { from } = w;
     const local = o => new Intl.DateTimeFormat(T.locale, o);
     paint($('resetAt'), digits(esc(local({ weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(w.next))) + ' <small>' + esc(T.yourTime) + ' ' + fig(esc(zone(w.next))) + '</small>');
     $('preSeason').hidden = !soon;
@@ -956,7 +981,9 @@
     }).join(''));
     for (const e of list) delete e.fresh;
   }
-  const tick = () => { if (tab === 'week' && week().id !== shownWeek) render(); };       // the bonus came back while the page was open
+  // The day or the week turned while the page was open: what counts days starts from the new one, and the bonus is back.
+  let shownDay = '';
+  const tick = () => { const day = week().id + today(); if (document.hidden || day === shownDay) return; if (shownDay) render(); shownDay = day; };
 
   // The time until the weekly reset, to the minute: in the header, and in the tracker beside its date.
   function chip() {
@@ -1055,13 +1082,16 @@
     if (document.hidden) return render();
     queued ||= requestAnimationFrame(() => { queued = 0; render(); });
   }
+  // Where the keyboard goes on when what it stood on is gone: the tab of the section that is open.
+  const onward = () => $('tab-' + tab).focus({ preventScroll: true });
   function show(next) {
     if (next !== 'calc' && visiting()) goHome();                                       // the week and the card are the visitor's own
-    tab = next; ranked = false;
+    const from = document.activeElement?.closest('.view'); tab = next; ranked = false;
     for (const k of ['calc', 'stats', 'week', 'card']) { $('view-' + k).hidden = k !== tab; const b = $('tab-' + k); b.setAttribute('aria-selected', k === tab); b.tabIndex = k === tab ? 0 : -1; }
     if (onStage()) { const scene = tab === 'stats' ? $('sScene') : $('arena').querySelector('.scene'), medal = $('medal'); if (medal.parentElement !== scene) scene.querySelector('.beams').after(medal); }
     if (stage) stage.run(onStage());
     address(); render();
+    if (from?.hidden) onward();
     if (tab === 'stats') stats.open();
   }
   // Whose profile is open is nobody's business but the visitor's. Cloudflare's counter reads the address when the visit begins, with every change
@@ -1102,7 +1132,7 @@
     if (id === 'prRating' || id === 'prWins') premier = Premier.tell(premier, id === 'prWins' ? 'wins' : 'rating', x, now());
     else if (id === 'avg' && full(modeOf(p.mode))) p.rounds = x;
     else if (id === 'avg' || id === 'len') p.tune[p.mode] = { ...p.tune[p.mode], [id === 'avg' ? 'value' : 'minutes']: x };
-    else if (id === 'result') { draft.value = x; draft.xp = null; } else { p[id] = x; stats.tell({ level: p.level, xp: p.level === 40 ? 0 : p.xp }, true); }
+    else if (id === 'result') { draft.value = x; draft.xp = null; } else { p[id] = x; takeOver(); if (!visiting()) { p.told = now(); stats.tell({ level: p.level, xp: p.level === 40 ? 0 : p.xp }, true); } }
     const el = $(id); if (document.activeElement === el && v > hi) el.value = x;
     render();
   }
@@ -1164,7 +1194,7 @@
       // A goal whose XP csxp.gg has read already is in the level: marking it only takes it out of the week, and back in. Any other goes on top.
       const read = !visiting() && stats.own()?.week?.w === w && stats.own().week.read, inIt = []; let had = read ? rest() : 0;
       for (let k = q.done; k < next; k++) if (had >= payouts[k]) { at[k] = 0; had -= payouts[k]; inIt.push(k); } else { at[k] = now(); addXP(payouts[k]); }
-      for (let k = next; k < q.done; k++) if (!read || was[k] > read) addXP(-payouts[k]);
+      for (let k = next; k < q.done; k++) if (was[k] ? !inLevel(was[k]) : !read) addXP(-payouts[k]);
       p.quest = { week: w, done: next, up: p.level > level || !!q.up && p.level === level, auto: q.auto || 0, at };
       if (inIt.length) toast(T.goalRead, T.goalAfter, () => { p.quest = { ...p.quest, at: at.map((t, k) => inIt.includes(k) ? now() : t) }; for (const k of inIt) addXP(payouts[k]); render(); });
     }
@@ -1184,7 +1214,12 @@
 
   // Steppers repeat while held.
   let hold;
-  function step(b) { const [id, by] = b.dataset.step.split(','); write(id, read(id) + +by); }
+  function step(b) {
+    const [id, by] = b.dataset.step.split(','), own = stats.own();
+    // On a plan from a link the first press brings the level of the visitor's account: nobody counts on from another's.
+    if ((id === 'level' || id === 'xp') && visiting() && own?.seen && (P().level !== own.level || P().xp !== own.xp)) { Object.assign(P(), { level: own.level, xp: own.xp }); return render(); }
+    write(id, read(id) + +by);
+  }
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest('[data-step]');
     if (!b || e.button) return;
@@ -1205,9 +1240,10 @@
   });
 
   $('reset').onclick = () => {
-    const y = prefs.season, old = clone(plans[y]);
-    plans[y] = clone(DEFAULTS[y]); render();
-    toast(T.resetDone, T.undo, () => { plans[y] = old; render(); });
+    const y = prefs.season, undo = undoAll(), own = stats.own(), { quest, current } = visiting() ? guest.mine : plans[y]; if (guest) guest.kept = true;
+    // What the account tells stays: the level, the medal, the mission and the average.
+    plans[y] = { ...clone(DEFAULTS[y]), ...(own?.seen ? { level: own.level, xp: own.xp, quest, current, rounds: own.rounds ?? ROUNDS } : {}) }; render();
+    toast(T.resetDone, T.undo, undo);
   };
   $('toCard').onclick = () => { show('card'); scrollTo({ top: 0 }); };
   $('more').addEventListener('toggle', () => { if (prefs.more !== $('more').open) { prefs.more = $('more').open; save(); } });
@@ -1259,17 +1295,18 @@
     toast(t('logged', { x: n(xp) }), T.undo, () => remove(entry));
   }
   // If the profile still stands where this match left it, it returns to the exact spot before it. Otherwise only the XP is taken back,
-  // and nothing at all when the level has been read in the game since. There is one level for all seasons, so the season it was logged in does not matter.
+  // and nothing at all when the level has been read in the game or written down since. There is one level for all seasons, so the season it was logged in does not matter.
   function remove(entry) {
     counted = true;
-    const b = entry.before, plan = b && !(stats.own()?.read >= (entry.m || entry.t)) && P(), was = plan && { level: plan.level, xp: plan.xp };
+    const b = entry.before, plan = b && !inLevel(entry.m || entry.t) && P(), at = () => plan.level + ' ' + plan.xp, was = plan && { level: plan.level, xp: plan.xp }; let then;
     log = log.filter(e => e !== entry);
     if (plan) {
       const left = C.recordMatch({ level: b.level, xp: b.xp, weekXP: 0 }, entry.xp);
       if (left.level === plan.level && left.xp === plan.xp) Object.assign(plan, { level: b.level, xp: b.xp }); else addXP(-entry.xp, plan);
+      then = at();
     }
     render();
-    return () => { log = [...log, entry].sort((a, b) => a.t - b.t); if (plan) Object.assign(plan, was); counted = true; render(); };
+    return () => { log = [...log, entry].sort((a, b) => a.t - b.t); if (plan) { if (at() === then) Object.assign(plan, was); else addXP(entry.xp, plan); } counted = true; render(); };
   }
   $('logBtn').onclick = () => { const xp = draft.xp ?? estimate(), value = draft.xp === null ? draft.value : null; draft.xp = null;
     const { key } = draft, there = stats.linked() && value !== null && weekLog().some(e => e.m && e.key === key && e.value === value && now() - e.m < 12 * 36e5);
@@ -1277,7 +1314,11 @@
   $('trailBar').oninput = e => { looking = +e.target.value === +e.target.max ? null : +e.target.value; renderTrail(); };
   $('undoLog').onclick = () => { const last = weekLog().sort((a, b) => b.t - a.t)[0]; if (last) toast(T.dropped, T.undo, remove(last)); };
   for (const b of $$('[data-clear]')) b.onclick = () => { log = log.filter(e => !e.demo); render(); $('logBtn').focus(); };
-  $('claim').onclick = () => { const p = P(); if (!season().soon && p.current < 6) p.current = Math.min(5, p.current + 1); p.level = 1; p.xp = 0; render(); };
+  $('claim').onclick = () => {
+    const p = P(), undo = undoAll();
+    if (!season().soon && p.current < 6) p.current = Math.min(5, p.current + 1); p.level = 1; p.xp = 0; render(); onward();
+    toast(T.claimed, T.undo, undo);
+  };
 
   const thank = () => { $('thanks').hidden = false; };                                   // a quiet line under the buttons, once the card is theirs
   $('saveCard').onclick = async () => {
@@ -1299,8 +1340,8 @@
     if (error) { $('codeIn').focus(); return toast(error === 'new' ? T.codeNew : T.codeBad); }
     if (!Seasons.open.includes(year) || !MODES.some(m => m.key === plan.mode)) return toast(Seasons.years.includes(year) && !Seasons.open.includes(year) ? t('over', { y: year }) : T.codeNew);
     const next = copyOf(record()), had = next.plans[year], tune = { ...had.tune, [plan.mode]: plan.tune[plan.mode] };
-    // Only this season's plan changes. Its logged matches, and what the code does not carry, stay.
-    next.plans[year] = cleanPlan({ ...had, ...plan, tune }, year); next.prefs.season = year;
+    // Only this season's plan changes. Its logged matches and what the code does not carry stay, and so do a level and a medal that were read in the game.
+    next.plans[year] = cleanPlan({ ...had, ...plan, tune, ...(stats.read() ? { level: had.level, xp: had.xp, current: had.current } : { told: now() }) }, year); next.prefs.season = year;
     $('codeIn').value = ''; replaceAll(next, T.codeLoaded);
   };
 
@@ -1340,10 +1381,14 @@
   $('importNo').onclick = () => { asking(false); $('importData').focus(); };
   const copyOf = s => ({ prefs: { ...s.prefs }, plans: clone(s.plans), log: clone(s.log), trail: clone(s.trail), premier: s.premier && { ...s.premier } });   // each part on its own, so nothing typed in one part can reach another
   function replaceAll(next, said) {
-    const old = copyOf(record()), use = s => { guest = null; ({ prefs, plans, log, trail, premier } = copyOf(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); follow('season', prefs.season); applyLanguage(); refreshStairs(); render(); };
-    next.prefs.more = true; use(next); toast(said, T.undo, () => use(old));
+    const old = copyOf(record()), back = stats.mark(), use = s => { guest = drew = null; ({ prefs, plans, log, trail, premier } = copyOf(s)); if (!log) log = sampleLog(); draft = oneMatch(P().mode); follow('season', prefs.season); applyLanguage(); refreshStairs(); render(); };
+    next.prefs.more = true; use(next); toast(said, T.undo, () => { back(); use(old); });
   }
-  $('importYes').onclick = () => { const next = incoming; asking(false); if (next) replaceAll(next, T.imported); };
+  $('importYes').onclick = () => {
+    const next = incoming, own = stats.read() && stats.own(); asking(false); if (!next) return;
+    if (own) for (const y of Seasons.years) Object.assign(next.plans[y], { level: own.level, xp: own.xp });        // a level read in the game is not replaced by that of a file
+    replaceAll(next, T.imported);
+  };
 
   /* language list */
   let at = 0;
@@ -1430,7 +1475,8 @@
   function openWelcome() {
     if (known) Object.assign(ask, { level: P().level, xp: P().xp });                      // someone who was here before confirms their own numbers
     $('welcome').hidden = false; behind(true); showAsk();
-    if (matchMedia('(pointer: fine)').matches) $('wLevel').select();                      // on a phone the keyboard would cover the questions
+    // On a phone the keyboard would cover the questions. Nothing can take the focus before the page is shown.
+    if (matchMedia('(pointer: fine)').matches) seen.then(() => { if (!$('welcome').hidden && document.activeElement === document.body) $('wLevel').focus({ preventScroll: true }); });
   }
   function closeWelcome() { store.set('welcome', 1); $('welcome').hidden = true; behind(false); save(); }
   for (const [id, key, lo, hi] of [['wLevel', 'level', 1, 40], ['wXP', 'xp', 0, C.LEVEL - 1]]) {
@@ -1445,7 +1491,7 @@
     stats.tell({ level, xp: level === 40 ? 0 : xp }, true); closeWelcome(); render(); startTour();
   }
   $('welcomeForm').onsubmit = e => { e.preventDefault(); begin(ask); };
-  $('welcomeSkip').onclick = () => { closeWelcome(); settle(); };
+  $('welcomeSkip').onclick = () => { closeWelcome(); onward(); settle(); };
 
   /* the tour: three stops, once */
   const phone = matchMedia('(max-width: 900px)');
@@ -1478,7 +1524,7 @@
     const [x, y] = bottom + gap + h + edge <= H ? [mid, bottom + gap] : top - gap - h >= edge ? [mid, top - gap - h] : right + gap + w + edge <= W ? [right + gap, high] : left - gap - w >= edge ? [left - gap - w, high] : [mid, H - h - edge];
     Object.assign(tip.style, { left: Math.max(edge, Math.min(W - w - edge, x)) + 'px', top: Math.max(edge, Math.min(H - h - edge, y)) + 'px' });
   }
-  function endTour() { if (touring < 0) return; touring = -1; $('tour').hidden = true; scrollTo({ top: 0, behavior: 'instant' }); settle(); }
+  function endTour() { if (touring < 0) return; touring = -1; $('tour').hidden = true; scrollTo({ top: 0, behavior: 'instant' }); onward(); settle(); }
   $('tourNext').onclick = () => { if (touring + 1 < STOPS.length) { touring++; stop(); } else endTour(); };
   $('tourSkip').onclick = endTour;
   $('tourAgain').onclick = startTour;

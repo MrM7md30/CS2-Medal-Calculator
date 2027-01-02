@@ -26,6 +26,10 @@ test('the account counts the wins of this season, once each', () => {
   const b = P.follow(a, { matches: [match('2026-12-28', true, { rating: 15200 })], rating: 14900 }, now + 1); assert.deepEqual([b.wins, b.rating], [3, 15200]);
   // A number typed in has everything up to then in it, and only later wins are added.
   const c = P.tell(b, 'wins', 61, now + 2); assert.equal(P.follow(c, first, now + 3).wins, 61); assert.equal(P.follow(c, { matches: [match('2027-01-02', true), match('2026-12-28', true)] }, day('2027-01-03')).wins, 62);
+  // A match can come in after a later one. It counts once, unless the player wrote the number down after it or the page never saw as far back.
+  const win = h => match('2026-12-28', true, { at: now + h * 36e5 }), seen = [win(1).at, win(4).at], k = P.follow(P.follow(null, first, now), { matches: [win(4), win(1)] }, now + 1e8, [win(1).at]); assert.equal(k.wins, 4);
+  const late = P.follow(k, { matches: [win(4), win(2), win(1), win(-9)] }, now + 1e8, seen); assert.equal(late.wins, 5); assert.equal(P.follow(late, { matches: [win(4), win(2), win(1)] }, now + 1e8, [...seen, win(2).at]).wins, 5); assert.equal(P.follow(k, { matches: [win(4), win(2), win(1)] }, now + 1e8).wins, 4);
+  assert.equal(P.follow(P.tell(k, 'wins', 61, now + 2e7), { matches: [win(4), win(2), win(1)] }, now + 1e8, seen).wins, 61); assert.deepEqual(P.clean(late), late); assert.equal('said' in P.clean({ ...late, said: '1' }), false);
   // A rating typed in first says nothing about the wins.
   assert.equal(P.follow(P.tell(null, 'rating', 9000, now), first, now).wins, 2); assert.equal(P.tell(c, 'rating', 0, now).rating, null);
   assert.equal(P.follow(null, { matches: [match('2027-01-20', true)] }, day('2027-01-21')), null); assert.equal(P.follow(null, { matches: null, rating: 20000 }, now), null);

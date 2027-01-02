@@ -61,7 +61,7 @@ body { text-align: left; }
 html:lang(ar) :is(p, h1, h2, h3, h4, li, dt, dd, label, legend, button, a, span, b, i, em, small, strong, bdi, th, td, summary, output, figcaption, option) { unicode-bidi: plaintext; }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--bg); scrollbar-color: var(--thumb) transparent; -webkit-text-size-adjust: 100%; }
+html { background: var(--bg); scrollbar-color: var(--thumb) transparent; -webkit-text-size-adjust: 100%; scroll-padding-block: calc((var(--top) + 10px) * var(--z)) 14px; }      /* what the keyboard reaches stays clear of the header, and of the bar at the bottom */
 body { zoom: var(--z); margin: 0; min-height: calc(100dvh / var(--z)); color: var(--text); font: 400 14px/1.55 var(--body); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 h1, h2, h3, p, ol, ul, dl, dd, fieldset, legend { margin: 0; padding: 0; border: 0; }
 ol, ul { list-style: none; }
@@ -634,7 +634,8 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .coin .step input { flex: 1; width: 0; }
 .coin .step button { width: 32px; }
 .coin-note { grid-column: 1 / -1; margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.55; }
-.coin-note :is(a, button) { color: var(--sky); font: inherit; text-align: start; text-decoration: underline; text-underline-offset: 3px; }
+.coin-note :is(a, button) { padding-block: 6px; color: var(--sky); font: inherit; text-align: start; text-decoration: underline; text-underline-offset: 3px; }      /* room for a finger that moves no line */
+.coin-note button { margin-block: -6px; }
 .coin-note :is(a, button):hover { color: var(--white); }
 
 /* Lists of modes start with the four that matter most. */
@@ -1046,6 +1047,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
 .spot { position: absolute; border: 2px solid var(--sky); border-radius: 3px; box-shadow: 0 0 0 200vmax var(--veil); transition: left .45s var(--out), top .45s var(--out), width .45s var(--out), height .45s var(--out); }
 .tip { position: absolute; width: min(340px, calc(100% - 24px)); padding: 16px 18px 16px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--pop); animation: rise .45s var(--out); }
 .tip h2 { font-size: 19px; outline: none; }
+#sTitle { outline: none; }
 .tip p { color: var(--text); font-size: 14.5px; line-height: 1.65; }
 .tip .at { color: var(--sky); font-size: 13px; font-weight: 700; }
 .tip .row { align-items: center; margin-top: 14px; gap: 6px; }
@@ -1126,6 +1128,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
   :root.has-me [data-tab=stats] > svg, :root.has-me [data-calc=stats] > svg { display: none; }
   :root.has-me .mine-tab { position: relative; grid-row: 2; display: block; width: 22px; height: 22px; margin: -2px 0 -1px; overflow: hidden; border-radius: 2px; background: var(--node); color: var(--sky); }
   .mine-tab b { font-size: 12px; }
+  html { scroll-padding-bottom: calc((74px + env(safe-area-inset-bottom)) * var(--z)); }
   body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
   .tabs { position: fixed; z-index: 45; inset: auto 0 0; margin: 0; height: calc(62px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--line-2); background: var(--bar); overflow: hidden; }
   /* Five equal places. The signs stand in one line, and a long name takes a second line instead of its neighbour's room. */
@@ -1160,7 +1163,6 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
   .step input { width: 52px; }
   :is(.tune, .coin) .step { height: 44px; } :is(.tune, .coin) .step button { width: 42px; }
   .coin { padding-inline: 0; } .coin-art { margin-left: 0; } .coin-turn { height: 42px; }
-  .presets button { height: 44px; }
   .icon { width: 42px; height: 42px; }
   .match { grid-template-columns: 42px 32px minmax(0, 1fr) auto 40px; } .match .icon { width: 40px; height: 40px; }
   select, .start-pick input { height: 46px; font-size: 16px; }
@@ -1266,6 +1268,7 @@ html:lang(ar) .coin-ink::before { margin-inline: 7px 0; }
   .info .pop { inset-inline: 0; }
   /* The answer stays in sight while the settings below it are edited. */
   .mini { position: fixed; z-index: 44; inset-inline: 0; bottom: calc(62px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 14px; background: var(--pop); border-top: 1px solid var(--line-2); color: var(--text); font-size: 13.5px; animation: rise .35s var(--out); }
+  html:has(.mini:not([hidden])) { scroll-padding-bottom: calc((128px + env(safe-area-inset-bottom)) * var(--z)); }
   .mini img { width: 42px; height: 42px; object-fit: cover; }
   .mini .fig-s { font-size: 23px; color: var(--white); }
   .mini em { margin-inline-start: auto; font-style: normal; font-weight: 700; color: var(--gold); }
