@@ -19,6 +19,12 @@ test('the season ends on the day Valve gave', () => {
   assert.deepEqual(['2026-12-28', '2027-01-11', '2027-01-12'].map(at), [[14, false], [0, false], [-1, true]]);
   assert.match(P.SEASON.news, /^https:\/\/store\.steampowered\.com\/news\/app\/730\/view\/\d+$/);
 });
+test('once the season has ended, its medal is one of the badges there are', () => {
+  const of = (season, names = []) => Player.tally(names.map(name => ({ name, image: '' })), 2027, season).by.premier, { name, number } = P.SEASON;
+  assert.equal(of('').total, number - 1, 'every earlier season is in the list of engine/player.js: with a new SEASON the one that ended goes in');
+  assert.deepEqual([of(name).have, of(name).total, of(name).missing[0]], [0, number, name]); assert.deepEqual([of(name, ['Premier ' + name + ' Medal']).have, of('', ['Premier ' + name + ' Medal']).have], [1, 1]);
+  assert.ok(fs.existsSync(path.join(__dirname, '../assets/badges', Player.art('premier', name))), 'and it has its picture');
+});
 test('the account counts the wins of this season, once each', () => {
   const now = day('2026-12-28'), first = { matches: [match('2026-12-27', true), match('2026-12-26', false), match('2026-12-20', true), match('2026-07-01', true), { ...match('2026-12-25', true), mode: 'competitive' }] };
   const a = P.follow(null, first, now); assert.deepEqual([a.wins, a.rating], [2, null]); assert.deepEqual(P.follow(a, first, now), a);

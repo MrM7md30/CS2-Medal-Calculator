@@ -151,12 +151,14 @@ globalThis.LvlStats = {
         (p.gameBans === null ? '' : P.elsewhere(p) ? '<li class="past">' + icon('i-shield') + '<span>' + digits(esc(t('stElse', { n: n(p.gameBans), y: new Date(p.banned).getUTCFullYear() }))) + '</span></li>' : '<li class="' + (p.gameBans ? 'bad' : 'ok') + '">' + icon('i-shield') + '<span>' + esc(p.gameBans ? T.stGame : T.stNoGame) + '</span></li>') +
         (p.streak ? '<li class="bolt">' + icon('i-bolt') + '<span>' + digits(esc(t('stStreak', { w: count('weeks', p.streak) }))) + ' <a href="https://csxp.gg/players/' + p.id + '" target="_blank" rel="noopener noreferrer" dir="ltr">csxp.gg</a></span></li>' : '') +
         (p.shelf.length ? '<li>' + icon('i-medal') + '<span>' + digits(esc(t('stCount', { n: n(p.shelf.length) }))) + '</span></li>' : '') + '</ul>');
-      const groups = P.kinds(p.shelf), service = groups.find(g => g.kind === 'service'), all = P.tally(p.shelf, new Date(ui.now()).getUTCFullYear());
+      const groups = P.kinds(p.shelf), service = groups.find(g => g.kind === 'service'), all = P.tally(p.shelf, new Date(ui.now()).getUTCFullYear(), ended());
       paint($('sShelf'), service ? '<h2>' + esc(T.stShelf) + ' ' + of(all.by.service) + '</h2>' + tiles(service.items) : p.shelf.length ? '' : p.closed && mine() ? todo(T.stOpen, T.stOpenSays, 'https://steamcommunity.com/profiles/' + p.id + '/edit/settings', 'i-steam', T.stOpenGo, T) : (!p.closed && p.medals ? '<h2>' + esc(T.stShelf) + '</h2>' : '') + '<p class="hint">' + esc(p.closed ? T.stClosed : p.medals ? T.medals[0] : T.stUnread) + '</p>');
       paint($('sKeep'), mine() ? '<button type="button" data-stats="forget">' + esc(T.stForget) + '</button>' : '');
       paint($('sSaved'), savedList(T));
       drawCase(T, groups.filter(g => g !== service), all); drawVersus(T);
     }
+    // The Premier season, once its last day is over: from then on its medal is one of the badges there are.
+    const ended = () => { const E = globalThis.MedalPremier; return E.standing(null, ui.iso(ui.today())).over ? E.SEASON.name : ''; };
     const of = g => fig(n(g.have) + ' / ' + n(g.total));
     const portrait = (x, size) => x.avatar ? '<img src="' + esc(x.avatar) + '" alt="" width="' + size + '" height="' + size + '">' : '<span class="face" aria-hidden="true">' + esc([...x.name.trim() || '?'][0]) + '</span>';
     const savedList = T => { const list = saved.filter(x => x.id !== player?.id); return list.length ? '<h2>' + esc(T.stSaved) + '</h2><ul>' + list.map(x => '<li><button type="button" data-stats="pick" data-id="' + x.id + '">' + portrait(x, 40) + '<bdi>' + esc(x.name) + '</bdi></button></li>').join('') + '</ul>' : ''; };

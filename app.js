@@ -1347,7 +1347,7 @@
 
   /* the player's own account (stats.js) */
   const stats = globalThis.LvlStats.create({ C, store, $, ui: {
-    T: () => T, year: () => prefs.season, now, week, season, iso, n, t, esc, fig, icon, paint, digits, count, date, rate, roll, halt, stairs, medalName, medalPic, toast, render, show, address: () => { if (tab === 'stats') address(); },
+    T: () => T, year: () => prefs.season, now, today: () => num(today()), week, season, iso, n, t, esc, fig, icon, paint, digits, count, date, rate, roll, halt, stairs, medalName, medalPic, toast, render, show, address: () => { if (tab === 'stats') address(); },
     mode: key => MODES.find(m => m.key === key), modeName: key => modeName(modeOf(key)), copy: text => copyText(text),
     current: () => P().current, follow: followAccount, setLevel, weekXP: ownXP, goalXP: () => goalXP(P().quest), unsure, logged: () => new Map((log || []).filter(e => e.m).map(e => [e.m, e])),
     setTier(tier) { P().current = Math.min(5, tier); if (P().target <= P().current) P().target = P().current + 1; },
