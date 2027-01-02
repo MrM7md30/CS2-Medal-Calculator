@@ -163,7 +163,8 @@ globalThis.LvlStats = {
     const unfold = (kind, on, names) => { const [now, then] = (on ? [...names].reverse() : names).map(x => digits(esc(x))); return '<button type="button" class="unfold" data-stats="fold" data-kind="' + kind + '"' + (then ? ' data-less="' + esc(then) + '"' : '') + ' aria-expanded="' + on + '"><span>' + now + '</span>' + icon('i-down') + '</button>'; };
     // The pictures of the badges lie on the site (assets/coins). Only one that is newer than they are comes through the server, when the first address gives none (`far`).
     const source = src => { const here = src.replace(/^\/api\/picture\/coin\/(\w+)\.png$/, '/assets/coins/$1.webp'); return 'src="' + esc(here) + '"' + (here === src ? '' : ' data-far="' + esc(src) + '"'); };
-    const tiles = (list, more = '') => '<ul class="tiles' + more + '">' + list.map(x => '<li' + (x.lack ? ' class="lack" title="' + esc(x.lack) + '"' : '') + '><img ' + source(x.image) + ' alt="" width="96" height="72" loading="lazy"><bdi>' + esc(x.name) + '</bdi>' + (x.lack ? '<span class="sr">' + esc(x.lack) + '</span>' : '') + '</li>').join('') + '</ul>';
+    // The one word of the game's names that is wider than a small tile may break where it is divided.
+    const tiles = (list, more = '') => '<ul class="tiles' + more + '">' + list.map(x => '<li' + (x.lack ? ' class="lack" title="' + esc(x.lack) + '"' : '') + '><img ' + source(x.image) + ' alt="" width="96" height="72" loading="lazy"><bdi>' + esc(x.name).replace('Quarterf', 'Quarter&shy;f') + '</bdi>' + (x.lack ? '<span class="sr">' + esc(x.lack) + '</span>' : '') + '</li>').join('') + '</ul>';
     // Everything but the service medals, sorted into the groups the game knows. On a phone a long group starts folded.
     const FEW = 10, KIND = ['service', 'premier', 'major', 'operation', 'trophy', 'pin', 'genuine', 'map', 'badge'];
     // Every group with a known end says how much of it is held, and shows the rest in grey after what is held.

@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), { spawn } = require('child_pro
 const game = process.argv[2], to = path.join(__dirname, '..', 'assets', 'coins');
 if (!game) { console.error('Which folder is pak01_dir.vpk in?'); process.exit(1); }
 const FOLDERS = /^panorama\/images\/econ\/(?:status_icons|premier_seasons|tournaments\/\w+)$/;
-const WANTED = /^(?!.*_(?:pass|store|large)$)(?:\d+yearcoin|coin_csgo|prime_badge|(?:service_medal|collectible_pin|maptoken|premier_season)_\w+|\w+_(?:bronze|silver|gold|platinum|crystal|champion|(?:\w+)?finalist)|community_support_pass_coin\d)$/;
+const WANTED = /^(?!.*_(?:pass|store|large)$)(?:\d+yearcoin|coin_csgo|prime_badge|(?:service_medal|collectible_pin|maptoken|premier_season)_\w+|\w+_(?:bronze|silver|gold|platinum|crystal|champion|(?:\w+)?finalist)|trophy_\w+|community_support_pass_coin\d)$/;
 
 // The list at the start of the archive: extension, folder, name, and where each file lies.
 const b = fs.readFileSync(path.join(game, 'pak01_dir.vpk')), end = (b.readUInt32LE(4) === 2 ? 28 : 12) + b.readUInt32LE(8), files = [];
