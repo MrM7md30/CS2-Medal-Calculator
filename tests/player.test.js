@@ -5,9 +5,9 @@ const C = require('../engine/calculator'), P = require('../engine/player');
 const ID = '76561190000000001', raw = { id: ID, name: 'Player', level: 9, xp: 3219, read: 1e12 };
 
 test('an account is read from an ID or a link, and anything else is a name to look for', () => {
-  for (const s of [ID, ' ' + ID + ' ', 'https://steamcommunity.com/profiles/' + ID + '/', 'steamcommunity.com/profiles/' + ID + '?l=german']) assert.equal(P.who(s), 'id/' + ID, s);
-  for (const s of ['https://www.steamcommunity.com/id/Some_name-1/', 'id/Some_name-1']) assert.equal(P.who(s), 'name/Some_name-1', s);
-  for (const s of ['', null, 'a', 'two words', 'Some_name-1', '../mission.json', 'https://example.com/id/me', 'steamcommunity.com/groups/x', '<b>', 'x'.repeat(33), 'id/a/b', '%2e%2e']) assert.equal(P.who(s), null, String(s));
+  for (const s of [ID, ' ' + ID + ' ', 'https://steamcommunity.com/profiles/' + ID + '/', 'steamcommunity.com/profiles/' + ID + '?l=german', 'https://steamcommunity.com/profiles/' + ID + '/inventory/#730', 'lvlcs2.com/p/' + ID, 'https://csxp.gg/players/' + ID, 'https://leetify.com/app/profile/' + ID]) assert.equal(P.who(s), 'id/' + ID, s);
+  for (const s of ['https://www.steamcommunity.com/id/Some_name-1/', 'id/Some_name-1', 'https://steamcommunity.com/id/Some_name-1/friends?l=german']) assert.equal(P.who(s), 'name/Some_name-1', s);
+  for (const s of ['', null, 'a', 'two words', 'Some_name-1', '../mission.json', 'https://example.com/id/me', 'steamcommunity.com/groups/x', '<b>', 'x'.repeat(33), 'id/a/b', '%2e%2e', ID + '1', 'x' + ID, 'two words/' + ID, 'https://example.com/?' + ID]) assert.equal(P.who(s), null, String(s));
   for (const [s, path] of [[' MrM7md30 ', 'MrM7md30'], ['two words', 'two%20words'], ['محمد', encodeURIComponent('محمد')], ['a/b?c#d', 'a%2Fb%3Fc%23d'], ['<b>', '%3Cb%3E']]) assert.equal(P.name(s), 'find/' + path, s);
   for (const s of ['', null, 'a', '..', '—', 'x'.repeat(33), 'https://example.com/id/me', 'steamcommunity.com/groups/x', 'id/a/b']) assert.equal(P.name(s), null, String(s));
 });
@@ -17,7 +17,7 @@ test('an answer is checked value by value', () => {
   for (const odd of [{ ...raw, level: 41 }, { ...raw, xp: 5000 }, { ...raw, level: '9' }, { ...raw, read: undefined }, { ...raw, read: '1' }, { id: ID }]) assert.equal(P.clean(odd).level, null);
   const p = P.clean({ ...raw, name: 'a\u202eb\n', avatar: 'https://example.com/a.jpg', since: 1, medals: { 2025: { tier: 1, at: 'x' }, 2026: { tier: 2, at: 5 }, 2027: { tier: 9 }, x: { tier: 1 }, 2024: null }, shelf: [{ name: 'Coin', image: '/api/picture/a1.png' }, { name: 'Bad', image: '//example.com/a' }, { name: 'Up', image: '/api/../a' }],
     matches: [{ at: 1, mode: 'premier', map: 'Nuke', won: 13, lost: 4 }, { at: 3, mode: 'competitive', map: 'Mirage', won: 5, lost: 13 }, { at: 2, mode: 'casual', won: 1, lost: 1 }, { at: 2, mode: 'premier', won: -1, lost: 1 }] });
-  assert.equal(p.name, 'ab'); assert.equal(p.avatar, null); assert.equal(p.since, null); assert.deepEqual(p.medals, { 2025: { tier: 1, at: null }, 2026: { tier: 2, at: 5 } });
+  assert.equal(p.name, 'ab'); assert.equal(P.clean({ ...raw, name: 'a' + '😀'.repeat(40) }).name, 'a' + '😀'.repeat(31), 'no letter is cut in half'); assert.equal(p.avatar, null); assert.equal(p.since, null); assert.deepEqual(p.medals, { 2025: { tier: 1, at: null }, 2026: { tier: 2, at: 5 } });
   assert.deepEqual(p.shelf.map(x => x.name), ['Coin']); assert.deepEqual(p.matches.map(m => m.at), [3, 1]);
   assert.equal(P.clean({ ...raw, level: 40, xp: 12 }).xp, 0);
   assert.equal(P.clean(raw).medals, null); assert.equal(P.clean(raw).matches, null);
@@ -261,4 +261,11 @@ test('a kept history is checked on the way in', () => {
   assert.deepEqual(P.cleanTrail(null), []); assert.deepEqual(P.cleanTrail({}), []);
   assert.deepEqual(P.cleanTrail([null, 5, { w: '<b>', tier: 0, level: 2, xp: 0 }, { w: '2027-13-45', tier: 0, level: 2, xp: 0 }, { w: '2027-01-06', tier: 9, level: 2, xp: 0 }, { w: '2027-01-06', tier: 0, level: '2', xp: 0 },
     { w: '2027-01-13', tier: 0, level: 40, xp: 9, more: 1 }, { w: '2027-01-06', tier: 0, level: 3, xp: 4 }]), [{ w: '2027-01-06', tier: 0, level: 3, xp: 4 }, { w: '2027-01-13', tier: 0, level: 40, xp: 0 }]);
+});
+
+test('a removed match stays removed when an answer comes without matches', () => {
+  const from = Date.parse('2026-12-30T02:00:00Z'), at = from + 36e5, seen = [at - 864e5, at], now = from + 1728e5;
+  const empty = require('../engine/player.js').follow({ log: [], matches: [], since: from, seen, from, now });
+  assert.deepEqual([...empty.seen], seen);
+  assert.equal(require('../engine/player.js').follow({ log: [], matches: [{ mode: 'premier', won: 13, lost: 5, at }], since: from, seen: empty.seen, from, now }).added.length, 0);
 });

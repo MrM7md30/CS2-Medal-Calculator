@@ -157,7 +157,9 @@ globalThis.LvlStats = {
     const portrait = (x, size) => x.avatar ? '<img src="' + esc(x.avatar) + '" alt="" width="' + size + '" height="' + size + '">' : '<span class="face" aria-hidden="true">' + esc([...x.name.trim() || '?'][0]) + '</span>';
     const savedList = T => { const list = saved.filter(x => x.id !== player?.id); return list.length ? '<h2>' + esc(T.stSaved) + '</h2><ul>' + list.map(x => '<li><button type="button" data-stats="pick" data-id="' + x.id + '">' + portrait(x, 40) + '<bdi>' + esc(x.name) + '</bdi></button></li>').join('') + '</ul>' : ''; };
     const unfold = (kind, on, names) => { const [now, then] = (on ? [...names].reverse() : names).map(x => digits(esc(x))); return '<button type="button" class="unfold" data-stats="fold" data-kind="' + kind + '"' + (then ? ' data-less="' + esc(then) + '"' : '') + ' aria-expanded="' + on + '"><span>' + now + '</span>' + icon('i-down') + '</button>'; };
-    const tiles = (list, more = '') => '<ul class="tiles' + more + '">' + list.map(x => '<li' + (x.lack ? ' class="lack" title="' + esc(x.lack) + '"' : '') + '><img src="' + esc(x.image) + '" alt="" width="96" height="72" loading="lazy"><bdi>' + esc(x.name) + '</bdi>' + (x.lack ? '<span class="sr">' + esc(x.lack) + '</span>' : '') + '</li>').join('') + '</ul>';
+    // The pictures of the badges lie on the site (assets/coins). Only one that is newer than they are comes through the server, when the first address gives none (`far`).
+    const source = src => { const here = src.replace(/^\/api\/picture\/coin\/(\w+)\.png$/, '/assets/coins/$1.webp'); return 'src="' + esc(here) + '"' + (here === src ? '' : ' data-far="' + esc(src) + '"'); };
+    const tiles = (list, more = '') => '<ul class="tiles' + more + '">' + list.map(x => '<li' + (x.lack ? ' class="lack" title="' + esc(x.lack) + '"' : '') + '><img ' + source(x.image) + ' alt="" width="96" height="72" loading="lazy"><bdi>' + esc(x.name) + '</bdi>' + (x.lack ? '<span class="sr">' + esc(x.lack) + '</span>' : '') + '</li>').join('') + '</ul>';
     // Everything but the service medals, sorted into the groups the game knows. On a phone a long group starts folded.
     const FEW = 10, KIND = ['service', 'premier', 'major', 'operation', 'trophy', 'pin', 'genuine', 'map', 'badge'];
     // Every group with a known end says how much of it is held, and shows the rest in grey after what is held.
@@ -216,7 +218,7 @@ globalThis.LvlStats = {
       else if (done || full) { ui.halt(big); big.textContent = done ? T.stAll : T.ready; paint($('sAsk'), ''); }
       else { const left = C.MEDAL - owned; paint($('sAsk'), esc(T.stLeft)); ui.roll(big, left, [[n(left), 'XP', 'xp']]); }
       const week = !at || done || full ? null : pace(s, at);
-      paint($('sFacts'), (!at && !player.medals ? '' : row(others() ? T.stNow : T.current, now ? ui.medalPic(now) + esc(T.medals[now]) : esc(T.medals[0]))) + (done || !at ? '' : row(T.stWay, fig(Math.floor(owned / C.MEDAL * 100) + '%'))) +
+      paint($('sFacts'), (!at && !player.medals ? '' : row(others() ? T.stHas : T.current, now ? ui.medalPic(now) + esc(T.medals[now]) : esc(T.medals[0]))) + (done || !at ? '' : row(T.stWay, fig(Math.floor(owned / C.MEDAL * 100) + '%'))) +
         (over ? '' : row(soon ? T.stStarts : T.seasonEnd, digits(esc(date(soon ? first : last, 'parts'))))) + (week ? row(others() ? T.stPaceOf : T.stPace, digits(esc(t('perWeek', { n: count('matches', week) })))) : ''));
       const asks = !at || fixing;
       const other = !at && others();                                                                       // nobody is asked for another's level
@@ -278,11 +280,15 @@ globalThis.LvlStats = {
       drawPlayer(T); drawAnswer(T, s, place()); drawWeek(T, s); drawPlay(T, s);
     }
 
+    // What was pressed is gone once a profile opens. The keyboard goes on from its head, or from the field when nobody was found.
+    async function onward(asked) {
+      await asked; const at = document.activeElement; if (at !== document.body && at.getClientRects().length) return;
+      if (state === 'shown') $('sTitle').focus({ preventScroll: true }); else if (state !== 'loading' && matchMedia('(pointer: fine)').matches) $('sWho').focus({ preventScroll: true });
+    }
     $('sForm').onsubmit = e => {
       e.preventDefault();
       const next = P.who($('sWho').value), name = next ? null : P.name($('sWho').value);
-      if (next) return load(next);
-      if (name) return seek(name);
+      if (next || name) return void onward(next ? load(next) : seek(name));
       state = 'bad'; render(); $('sWho').focus();
     };
     $('sWho').addEventListener('input', e => { e.target.dir = e.target.value ? 'auto' : ui.T().dir; });
@@ -292,7 +298,7 @@ globalThis.LvlStats = {
       const wrong = !$('sOwnLevel').value || !(level >= 1 && level <= 40) ? $('sOwnLevel') : !next ? $('sOwnXP') : null;
       for (const x of [$('sOwnLevel'), $('sOwnXP')]) x.setAttribute('aria-invalid', x === wrong);
       if (wrong) return wrong.focus();
-      claim(); setOwn(next); fixing = false; ui.setLevel(next.level, next.xp); if (!player.medals) ui.setTier(next.tier); take(player); ui.render();
+      claim(); setOwn(next); fixing = false; ui.setLevel(next.level, next.xp); if (!player.medals) ui.setTier(next.tier); take(player); ui.render(); onward();
     };
     // The form starts from what is shown, so a small difference is quick to put right.
     function fix() {
@@ -313,7 +319,7 @@ globalThis.LvlStats = {
         if (say) { me = home = null; setOwn(null); store.set('me', null); globalThis.LVL_ME.draw(); }
         turn++; player = who = null; fixing = facing = false; state = 'ask'; opened.clear(); store.set('player', null); ui.address(); ui.render(); $('sWho').value = ''; $('sWho').focus({ preventScroll: true }); scrollTo({ top: 0 }); if (say) say();
       }
-      if (b.dataset.stats === 'claim') { const say = me && regret(ui.T().stYours + ': ' + player.name); claim(); take(player); ui.render(); if (say) say(); }
+      if (b.dataset.stats === 'claim') { const say = me && regret(ui.T().stYours + ': ' + player.name); claim(); take(player); ui.render(); if (say) say(); onward(); }
       if (b.dataset.stats.startsWith('duel-')) duelOut(b.dataset.stats.slice(5));
       if (b.dataset.stats === 'face') { b.disabled = true; await face(); b.disabled = false; }
       if (b.dataset.stats === 'keep') { if (isSaved(player.id)) { saved = saved.filter(x => x.id !== player.id); store.set('saved', saved); } else keep(); render(); $('sMe').querySelector('[data-stats=keep]').focus(); }
@@ -323,14 +329,14 @@ globalThis.LvlStats = {
         $('sCase').painted = null;                  // changed by hand, so the next drawing starts afresh
         LVL_FOLD(part, on, v => part.classList.toggle('few', !v), [...part.querySelectorAll('li:nth-child(n + ' + (FEW + 1) + ')')]);
       }
-      if (b.dataset.stats === 'pick') { opened.clear(); load('id/' + b.dataset.id); scrollTo({ top: 0 }); }
-      if (b.dataset.stats === 'home') { load('id/' + me.id); scrollTo({ top: 0 }); }
+      if (b.dataset.stats === 'pick') { opened.clear(); onward(load('id/' + b.dataset.id)); scrollTo({ top: 0 }); }
+      if (b.dataset.stats === 'home') { onward(load('id/' + me.id)); scrollTo({ top: 0 }); }
       if (b.dataset.stats === 'fix') fix();
-      if (b.dataset.stats === 'back') { fixing = false; render(); }
+      if (b.dataset.stats === 'back') { fixing = false; render(); onward(); }
       if (b.dataset.stats === 'use') { ui.show('calc'); scrollTo({ top: 0 }); }
     });
     // A picture that does not come leaves its place empty instead of a torn sign.
-    $('view-stats').addEventListener('error', e => { if (e.target.localName === 'img') e.target.classList.add('lost'); }, true);
+    $('view-stats').addEventListener('error', e => { const img = e.target, far = img.dataset?.far; if (img.localName !== 'img') return; if (far) { delete img.dataset.far; img.src = far; } else img.classList.add('lost'); }, true);
     // The picture in the header leads to the visitor's own profile, whoever was looked at last.
     $('mine').addEventListener('click', () => { if (!me) return; ui.show('stats'); scrollTo({ top: 0 }); if (!mine()) { opened.clear(); load('id/' + me.id); } });
     // Opened: what is kept is shown at once, and read again when it is older than a few minutes.

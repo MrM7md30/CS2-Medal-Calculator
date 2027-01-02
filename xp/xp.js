@@ -171,7 +171,8 @@ ${asks.map(([q, a, vars]) => '    <div><h3>' + esc(q) + '</h3><p>' + fill(a, var
     e.preventDefault(); const i = Math.min(3, Math.max(0, stageOf(b) + by)); choose(i); $('four').querySelectorAll('button')[i].focus();
   });
   applyLanguage(); choose(mine() ?? 0, true);
-  let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(mine, 60); });                // once the new widths stand document.fonts.addEventListener('loadingdone', () => mine());
+  let sized = 0; addEventListener('resize', () => { clearTimeout(sized); sized = setTimeout(mine, 60); });                // once the new widths stand
+  document.fonts.addEventListener('loadingdone', () => mine());
   const fonts = Promise.all([lang === 'ru' ? '40px LVL' : '400 14px Kufi', '40px LVL'].map(f => document.fonts.load(f, lang === 'ar' ? 'Aa0ب' : 'Aa0')));
   Promise.race([fonts, new Promise(r => setTimeout(r, 500))]).catch(() => {}).then(() => { root.classList.remove('wait'); mine(); });
   // Back from the calculator, where the week has gone on or the language or theme may have changed.

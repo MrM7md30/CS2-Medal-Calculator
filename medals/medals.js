@@ -10,7 +10,6 @@
   const root = document.documentElement, query = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), lerp = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k);
   const TIERS = ['', '#CFD8E6', '#2FD62B', '#16CFCC', '#7A4BFF', '#E83FD8', '#F0433D'];
-  const RANKS = [[1, 'Recruit'], [2, 'Private'], [5, 'Corporal'], [9, 'Sergeant'], [13, 'Master Sergeant'], [17, 'Sergeant Major'], [21, 'Lieutenant'], [25, 'Captain'], [29, 'Major'], [33, 'Colonel'], [36, 'Brigadier General'], [37, 'Major General'], [38, 'Lieutenant General'], [39, 'General'], [40, 'Global General']];
   const VALVE = 'https://steamcommunity.com/app/730/discussions/0/530646080862247442/';
   const SOURCES = {
     valve: ['Valve', 'https://store.steampowered.com/news/posts/?appids=730&enddate=1707445453&feed=steam_community_announcements'],
@@ -325,7 +324,7 @@
     level = 1 + q * 39;
     if (climb.at === at && climb.lang === lang) return;
     if (before < 40 && level >= 40 && climb.at) glow = 1;
-    climb.at = at; climb.lang = lang; say($('climbLevel'), String(at)); say($('climbRank'), RANKS.findLast(([from]) => at >= from)[1]);
+    climb.at = at; climb.lang = lang; say($('climbLevel'), String(at)); say($('climbRank'), Object.entries(T.ranks || WORDS.en.ranks).findLast(([from]) => at >= from)[1]); $('climbRank').lang = T.ranks ? code() : 'en';
     paint($('climbXP'), digits(t('climbXP', { x: n((at - 1) * C.LEVEL), y: n(C.MEDAL) })));
     steps.forEach((el, i) => { const as = i < at - 1 ? 'on' : i === at - 1 ? 'at' : ''; if (el.as !== as) el.className = el.as = as; });
   }
@@ -406,7 +405,7 @@
   const FIELDS = [['myLevel', 'level', 1, 40, 1], ['myXP', 'xp', 0, C.LEVEL - 1, 1], ['myRounds', 'rounds', 1, 13, 2]];
   let typed = false;
   function thisWeek() {
-    const { id, next } = C.matchWeek(now()), list = (Array.isArray(saved?.log) ? saved.log : []).filter(e => !e.demo && e.t >= next - 7 * DAY && e.t < next);
+    const { id, next } = C.matchWeek(now()), list = (Array.isArray(saved?.log) ? saved.log : []).filter(e => e && !e.demo && Number.isFinite(e.xp) && e.t >= next - 7 * DAY && e.t < next);
     return { id, xp: C.weekBalance(list.reduce((sum, e) => sum + e.xp, 0)) };
   }
   function yours() {

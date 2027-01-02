@@ -39,6 +39,16 @@ test('every language has every text, with the same placeholders', () => {
   }
 });
 
+// The ranks carry the names CS2 gives them in each language. It has no Arabic, so Arabic players read the English ones in the game too.
+test('every level from 1 to 40 has a rank in every language', () => {
+  for (const lang of LANGS) {
+    const ranks = MEDALS[lang].ranks; if (lang === 'ar') { assert.equal(ranks, null); continue; }
+    const from = Object.keys(ranks).map(Number), names = Object.values(ranks);
+    assert.deepEqual([from[0], from.at(-1)], [1, 40], lang); assert.ok(from.length >= 15 && from.every((x, i) => !i || x > from[i - 1]), lang);
+    assert.equal(new Set(names).size, names.length, lang); assert.ok(names.every(x => x.trim() && !/[<&]/.test(x)), lang);
+  }
+});
+
 // The Service Medal page can be read before, or without, its scripts. Its markup then has to say what the text table says.
 test('the Service Medal page carries its English text in the markup', () => {
   const words = key => MEDALS.en[key] ?? I18N.en[key];
@@ -155,11 +165,11 @@ test('each letter of the page font belongs to one part of it, and the site needs
 
 // Runs boot.js on an address of a page. Returns the canonical link it leaves, the address it moves on to, if any, the language it finds
 // and what a file that does not arrive does to the page.
-function boot(page, search, hash = '', kept = {}, languages = []) {
+function boot(page, search, hash = '', kept = {}, languages = [], pathname = '/' + (PAGES.find(p => p[1] === page)?.[0] || '')) {
   const added = [], main = { href: page.match(/<link rel="canonical" href="([^"]+)">/)?.[1] }, links = [...page.matchAll(/hreflang="([^"]+)" href="([^"]+)"/g)].map(m => ({ hreflang: m[1], href: m[2] }));
-  const held = new Set(), root = { classList: { add: c => held.add(c), remove: c => held.delete(c), contains: c => held.has(c) }, dataset: { page: page.match(/<html[^>]* data-page="(\w+)"/)?.[1] } };
+  const held = new Set(), root = { classList: { add: c => held.add(c), remove: c => held.delete(c), contains: c => held.has(c) }, dataset: { page: page.match(/<html[^>]* data-page="(\w+)"/)?.[1], lang: page.match(/<html[^>]* data-lang="(\w+)"/)?.[1] } };
   let to = null, fail = null, shown = null;
-  const box = { URLSearchParams, URL, setTimeout() {}, addEventListener: (type, fn) => { if (type === 'error') fail = fn; }, navigator: { languages }, history: { replaceState: (a, b, v) => { shown = v; } }, location: { search, hash, protocol: 'https:', origin: 'https://lvlcs2.com', replace: v => { to = v; } }, localStorage: { getItem: key => kept[key] ?? null }, document: { currentScript: null, documentElement: root, createElement: () => ({}), querySelectorAll: () => links, querySelector: () => main, head: { append: l => added.push(l) } } };
+  const box = { URLSearchParams, URL, setTimeout() {}, addEventListener: (type, fn) => { if (type === 'error') fail = fn; }, navigator: { languages }, history: { replaceState: (a, b, v) => { shown = v; } }, location: { pathname, search, hash, protocol: 'https:', origin: 'https://lvlcs2.com', replace: v => { to = v; } }, localStorage: { getItem: key => kept[key] ?? null }, document: { currentScript: null, documentElement: root, createElement: () => ({}), querySelectorAll: () => links, querySelector: () => main, head: { append: l => added.push(l) } } };
   vm.runInNewContext(read('boot.js'), box);
   assert.deepEqual(added, [], 'no second canonical link');
   return { canonical: main.href, to, shown, lang: box.LVL_LANG, root, waits: () => held.has('wait'), lost: src => fail({ target: { localName: 'script', src } }) };
@@ -259,6 +269,12 @@ test('an address of the earlier calculator still opens the calculator', () => {
     assert.equal(boot(calculator, search, hash).to, null, 'and stays there');
   }
   for (const [search, hash] of [['', ''], ['?lang=ar', ''], ['?utm_source=steam', ''], ['', '#easy']]) assert.equal(boot(home, search, hash).to, null, 'the home page stays: ' + search + hash);
+  const arabic = home.replace('<html lang="en"', '<html data-lang="ar" lang="ar"'); assert.equal(boot(arabic, '?want=3', '', {}, [], '/ar/').to, '/ar/calculator/?want=3', 'in its language');
+});
+
+// A browser takes what follows two slashes for another site and refuses to write such an address, which stopped the calculator.
+test('a link with a slash too many, or with the name of the file, opens the same page', () => {
+  for (const [page, pathname, want] of [[calculator, '//calculator/', '/calculator/?want=3#calculator'], [calculator, '/calculator//', '/calculator/?want=3#calculator'], [calculator, '/calculator/index.html', '/calculator/?want=3#calculator'], [home, '/index.html', '/?want=3#calculator'], [home, '//', '/?want=3#calculator'], [modes, '//ar//xp/', '/ar/xp/?want=3#calculator'], [calculator, '/calculator/', null]]) assert.equal(boot(page, '?want=3', '#calculator', {}, ['en'], pathname).shown, want, pathname);
 });
 
 test('the address names the language, and the addresses of version 3.3 move on', () => {
@@ -342,4 +358,18 @@ test('of two tabs only the one in use writes, and the other takes over what has 
   const c = open(); c.look(true); assert.equal(c.loads, 0); c.store.set('state', { log: [960, 480] }); c.look(false); c.look(true); assert.equal(c.loads, 0);
   a.store.set('weekly', { xp: 1 }); assert.equal(kept.get('lvl.panorama.weekly'), undefined);                       // told by the tab in use only
   a.store.set('player', { id: 1 }); assert.equal(kept.get('lvl.panorama.player'), '{"id":1}');                       // what is looked at is no one's record
+});
+
+// JavaScript keeps only the last of two equal keys without a word, and one message then says what the other was written for.
+test('no text is written down twice in one language', () => {
+  for (const file of ['i18n.js', 'medals/text.js', 'xp/text.js']) {
+    const text = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', file), 'utf8').replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '"');
+    const parts = text.match(/[\w$]+|\S/g), open = [], twice = [];
+    parts.forEach((x, i) => {
+      if ('{[('.includes(x)) open.push(x === '{' ? new Set() : null);
+      else if ('}])'.includes(x)) open.pop();
+      else if (parts[i + 1] === ':' && '{,'.includes(parts[i - 1]) && open.at(-1)) { if (open.at(-1).has(x)) twice.push(x); open.at(-1).add(x); }
+    });
+    assert.ok(parts.length > 200, file); assert.deepEqual(twice, [], file);
+  }
 });

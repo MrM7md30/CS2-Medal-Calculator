@@ -4,14 +4,14 @@
   'use strict';
   const C = typeof module === 'object' && module.exports ? require('./calculator') : root.MedalCalc;
   const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
-  const text = (v, most) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, most) : '';
+  const text = (v, most) => typeof v === 'string' ? [...v.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '').trim()].slice(0, most).join('') : '';      // counted in letters, so none is cut in half
   const picture = v => typeof v === 'string' && /^\/api\/[\w/-]+(?:\.\w+)?$/.test(v) ? v : null;      // pictures come from this site only
   const PLAYED = ['premier', 'competitive', 'wingman'], rated = v => whole(v, 100, 60000), DAY = 864e5, WEEK = 7 * DAY;
 
-  // A SteamID64 or a profile link. Returns the path the server is asked with, or null.
+  // A SteamID64, or a link that holds one: of any page of the profile on Steam, of this site, of csxp.gg or Leetify. Or a link with the name the player
+  // chose for it on Steam. Returns the path the server is asked with, or null.
   function who(typed) {
-    const s = String(typed || '').trim().replace(/^https?:\/\//i, '').replace(/^(?:www\.)?steamcommunity\.com\//i, '').replace(/[?#].*$/, '').replace(/\/+$/, '');
-    const id = s.match(/^(?:profiles\/)?(7656119\d{10})$/), name = s.match(/^id\/([\w-]{2,32})$/);
+    const s = String(typed || '').trim(), id = s.match(/^(?:[^\s?#]*\/)?(7656119\d{10})(?:[/?#]\S*)?$/), name = s.match(/^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/id\/([\w-]{2,32})(?:[/?#]\S*)?$/i) || s.match(/^id\/([\w-]{2,32})\/*$/);
     return id ? 'id/' + id[1] : name ? 'name/' + name[1] : null;
   }
 
@@ -206,7 +206,7 @@
       const e = { t, key: m.mode, value: m.won, xp, rate: C.weeklyProgress(had).rate, m: m.at };
       out.push(e); added.push({ entry: e, counts: m.at > since });
     }
-    const oldest = Math.min(...matches.map(m => m.at));
+    const oldest = matches.length ? Math.min(...matches.map(m => m.at)) : 0;                // an answer without matches says nothing about what was removed
     return { log: out.sort((a, b) => a.t - b.t), added, seen: [...done].filter(at => at >= oldest).sort((a, b) => a - b) };
   }
   // When each goal of a week's mission was reached, as far as the account's matches show it. Deathmatch is not among them.

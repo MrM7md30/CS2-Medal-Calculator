@@ -1,5 +1,22 @@
 # LVL CS2 release notes
 
+## 3.30.1 · 2027-01-02
+
+- Found in a full review of the site, and fixed: a link with a slash too many (`lvlcs2.com//calculator/`) opened a page that did nothing, damaged saved data stopped the first page, and on the XP page the mark of your own week could stand a little off.
+- My Stats reads more links: any page of a Steam profile (friends, inventory …), `lvlcs2.com/p/…`, and the profiles of csxp.gg and Leetify.
+- Player names show signs like `&` and `<` as they were written, and a long name is no longer cut in the middle of an emoji.
+- The pictures of the badges come straight from the site, so My Stats fills faster.
+- “I claimed it” at level 40 can be undone.
+- Planning by hours a day, the text and the button under it name the same time.
+- The first page calls the ranks what the game calls them in your language.
+- Better with the keyboard: nothing it reaches hides behind the bars at the top and the bottom, and it goes on from the profile that was found, from the section that opened and from the tour that ended. A new visitor on a computer can type the level at once.
+- The server’s limit of questions a minute now counts a whole IPv6 network as one visitor.
+- Corrected wording in Arabic, Spanish, Portuguese, Russian, Turkish, German and Polish. The coins carry the names the game gives them.
+- New link previews and README pictures, and both READMEs say what the site does today.
+- When csxp.gg brings a new level, the message names the level. It said “Current medal” instead.
+- A match you removed stays removed when the list of matches fails to arrive once.
+- A plan link with an average too small for its mode no longer stops the page.
+
 ## 3.30.0 · 2027-01-01
 
 - **New page: how much XP each mode gives**, at `lvlcs2.com/xp/`. One table with all modes: what each one pays, how long a match is, and the XP of a match and of a minute. Choose the stage of your week, from 4× to 0.175×, and every figure follows. Four short answers stand below it: XP after a loss, matches to a level, the weekly mission and why XP can stand still.

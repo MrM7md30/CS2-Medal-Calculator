@@ -167,7 +167,7 @@ html:lang(ar) .tale main h2 { line-height: 1.36; }
 .gems :is([aria-pressed=true], [aria-checked=true]) i { color: var(--white); }
 
 /* one day, 24 hours long */
-.clock { grid-area: clock; --over: 0; padding-inline-end: 6%; }
+.clock { grid-area: clock; padding-inline-end: 6%; }
 .hours { position: relative; height: 20px; background: repeating-linear-gradient(var(--to), rgb(var(--lift) / .24) 0 1px, transparent 1px calc(100% / 24)), rgb(var(--lift) / .07); }
 .hours i { position: absolute; top: 0; bottom: 0; inset-inline-start: 0; width: 100%; background: var(--tier); transform: scaleX(var(--day, 0)); transform-origin: left; transition: transform .8s var(--out), background-color .5s; }
 .hours i + i { inset-inline-start: 100%; width: 6%; background: var(--bad); transform: scaleX(var(--late, 0)); }

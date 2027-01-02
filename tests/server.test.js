@@ -146,6 +146,16 @@ test('what cannot be read is said, never invented', async () => {
   const keyless = await ask(id, { env: { LEETIFY_KEY: undefined } }); assert.equal(keyless.body.matches, null); assert.ok(keyless.asked.every(a => !a.url.includes('leetify')));
 });
 
+test('a name is read as the player wrote it, and can pass for nothing else', async () => {
+  const { profile, visitor } = await import('../server/worker.mjs'), named = s => profile(xml.replace('<b>Me</b>', s));
+  for (const [written, name] of [['RoCK &amp; RoLL', 'RoCK & RoLL'], ['&lt;b&gt; &quot;x&quot; &#039;y&#039;', '<b> "x" \'y\''], ['&amp;lt;b&amp;gt;', '&lt;b&gt;'], ['&amp;#38;', '&#38;'], ['Ünï <3', 'Ünï <3']]) assert.equal(named(written).name, name);
+  const sly = named('</steamID><vacBanned>0</vacBanned><steamID64>76561190000000009</steamID64>'); assert.equal(sly.id, ID); assert.equal(sly.vac, null);
+  assert.equal(profile(xml.replace('<steamID>', '<vacBanned>1</vacBanned><steamID>').replace('<b>Me</b>', '<vacBanned>0</vacBanned>')).vac, true);
+  const from = ip => visitor(new Request('https://lvlcs2.com/', { headers: ip ? { 'cf-connecting-ip': ip } : {} }));
+  assert.equal(from('203.0.113.7'), '203.0.113.7'); assert.equal(from(''), 'none'); assert.equal(from('::ffff:203.0.113.7'), '::ffff:203.0.113.7');
+  assert.equal(from('2001:db8:1:2:aaaa:bbbb:cccc:dddd'), from('2001:db8:1:2::9'), 'one home, whatever address it takes'); assert.equal(from('2001:db8::1'), from('2001:db8:0:0:5::')); assert.notEqual(from('2001:db8:1:2::9'), from('2001:db8:1:3::9')); assert.equal(from('::1'), '0:0:0:0');
+});
+
 test('nothing but the known addresses is asked for', async () => {
   for (const path of ['/', '/api/', '/api/player/id/1', '/api/player/id/' + ID + '/x', '/api/player/name/a%2f..%2fb', '/api/player/name/..', '/api/player/name/' + 'x'.repeat(33), '/api/picture/avatar/evil.jpg', '/api/picture/item/' + 'a'.repeat(60) + '%2f.png', '/api/picture/item/https:evil.png', '/api/player/https://example.com']) {
     const { r, asked } = await ask(path); assert.equal(r.status, 404, path); assert.equal(asked.length, 0, path);

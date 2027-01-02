@@ -166,7 +166,7 @@
     const m = MODES.find(x => x.key === query.get('mode'));
     if (m) {
       const avg = Number(query.get('avg')), len = given('len', 1, 120), own = {};
-      if (query.get('avg') !== null && avg >= 0 && avg <= m.max && Number.isInteger(avg * (m.win ? 2 : 1))) { if (full(m)) p.rounds = halves(avg, 1, 16, p.rounds); else own.value = avg; }
+      if (query.get('avg') !== null && avg >= (m.win ? .5 : Math.ceil(1 / m.factor)) && avg <= m.max && Number.isInteger(avg * (m.win ? 2 : 1))) { if (full(m)) p.rounds = halves(avg, 1, 16, p.rounds); else own.value = avg; }
       if (len) own.minutes = len;
       p.mode = m.key; p.tune = { ...p.tune }; if (Object.keys(own).length) p.tune[m.key] = own; else delete p.tune[m.key];
     }
@@ -634,6 +634,7 @@
     });
   }
 
+  const fives = min => Math.ceil(min / 5) * 5;              // play a day is set in steps of five minutes
   function rescue(x) {
     const p = P(), { start, last, over } = season(), out = [];
     if (over) return prefs.season < Seasons.open.at(-1) ? [[t('goNext', { y: prefs.season + 1 }), () => setSeason(prefs.season + 1)]] : [];
@@ -651,7 +652,7 @@
       for (let k = p.target - 1; k > p.current; k--) { const y = byDate(x.mode, planEnd(), k); if (y.ok && y.daily <= HEAVY) { out.push([t('pick', { m: medalName(k) }), () => { p.target = k; }]); break; } }
     } else {
       const y = byDate(x.mode, last);
-      if (y.ok && y.daily <= 480) out.push([t('makeIt', { t: span(Math.ceil(y.daily / 5) * 5) }), () => { p.minutes = Math.ceil(y.daily / 5) * 5; }]);
+      if (y.ok && y.daily <= 480) out.push([t('makeIt', { t: span(fives(y.daily)) }), () => { p.minutes = fives(y.daily); }]);
       for (let k = p.target - 1; k > p.current; k--) if (byTime(x.mode, p.minutes, k).ok) { out.push([t('pick', { m: medalName(k) }), () => { p.target = k; }]); break; }
     }
     if (!out.length && prefs.season < Seasons.open.at(-1)) out.push([t('goNext', { y: prefs.season + 1 }), () => setSeason(prefs.season + 1)]);
@@ -694,7 +695,7 @@
     } else {
       halt(big); big.classList.add('word'); paint($('ask'), ''); big.textContent = T.noSeason;
       const most = byDate(x.mode, season().last).daily;
-      note = t('endsAt', { m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '') + ' ' + (tooMuch(most) ? t('noDay', { d: date(season().last, 'short') }) : t('needs', { t: span(most, true) }));
+      note = t('endsAt', { m: medalNow(x), l: n(x.r.level) }).replace(NOTHING, '') + ' ' + (tooMuch(most) ? t('noDay', { d: date(season().last, 'short') }) : t('needs', { t: span(most <= 480 ? fives(most) : most, true) }));             // the number on the button under it
     }
     const time = min => digits(esc(span(min, true))), played = k => digits(t('perWeek', { n: n(k) }));
     if (!over) facts(x.ready ? [[T.sDate, digits(esc(date(x.arrive))), '', true]] : [
@@ -1055,13 +1056,16 @@
     if (document.hidden) return render();
     queued ||= requestAnimationFrame(() => { queued = 0; render(); });
   }
+  // Where the keyboard goes on when what it stood on is gone: the tab of the section that is open.
+  const onward = () => $('tab-' + tab).focus({ preventScroll: true });
   function show(next) {
     if (next !== 'calc' && visiting()) goHome();                                       // the week and the card are the visitor's own
-    tab = next; ranked = false;
+    const from = document.activeElement?.closest('.view'); tab = next; ranked = false;
     for (const k of ['calc', 'stats', 'week', 'card']) { $('view-' + k).hidden = k !== tab; const b = $('tab-' + k); b.setAttribute('aria-selected', k === tab); b.tabIndex = k === tab ? 0 : -1; }
     if (onStage()) { const scene = tab === 'stats' ? $('sScene') : $('arena').querySelector('.scene'), medal = $('medal'); if (medal.parentElement !== scene) scene.querySelector('.beams').after(medal); }
     if (stage) stage.run(onStage());
     address(); render();
+    if (from?.hidden) onward();
     if (tab === 'stats') stats.open();
   }
   // Whose profile is open is nobody's business but the visitor's. Cloudflare's counter reads the address when the visit begins, with every change
@@ -1277,7 +1281,11 @@
   $('trailBar').oninput = e => { looking = +e.target.value === +e.target.max ? null : +e.target.value; renderTrail(); };
   $('undoLog').onclick = () => { const last = weekLog().sort((a, b) => b.t - a.t)[0]; if (last) toast(T.dropped, T.undo, remove(last)); };
   for (const b of $$('[data-clear]')) b.onclick = () => { log = log.filter(e => !e.demo); render(); $('logBtn').focus(); };
-  $('claim').onclick = () => { const p = P(); if (!season().soon && p.current < 6) p.current = Math.min(5, p.current + 1); p.level = 1; p.xp = 0; render(); };
+  $('claim').onclick = () => {
+    const y = prefs.season, p = P(), old = clone(p);
+    if (!season().soon && p.current < 6) p.current = Math.min(5, p.current + 1); p.level = 1; p.xp = 0; render();
+    toast(T.claimed, T.undo, () => { plans[y] = old; render(); });
+  };
 
   const thank = () => { $('thanks').hidden = false; };                                   // a quiet line under the buttons, once the card is theirs
   $('saveCard').onclick = async () => {
@@ -1430,7 +1438,8 @@
   function openWelcome() {
     if (known) Object.assign(ask, { level: P().level, xp: P().xp });                      // someone who was here before confirms their own numbers
     $('welcome').hidden = false; behind(true); showAsk();
-    if (matchMedia('(pointer: fine)').matches) $('wLevel').select();                      // on a phone the keyboard would cover the questions
+    // On a phone the keyboard would cover the questions. Nothing can take the focus before the page is shown.
+    if (matchMedia('(pointer: fine)').matches) seen.then(() => { if (!$('welcome').hidden && document.activeElement === document.body) $('wLevel').focus({ preventScroll: true }); });
   }
   function closeWelcome() { store.set('welcome', 1); $('welcome').hidden = true; behind(false); save(); }
   for (const [id, key, lo, hi] of [['wLevel', 'level', 1, 40], ['wXP', 'xp', 0, C.LEVEL - 1]]) {
@@ -1445,7 +1454,7 @@
     stats.tell({ level, xp: level === 40 ? 0 : xp }, true); closeWelcome(); render(); startTour();
   }
   $('welcomeForm').onsubmit = e => { e.preventDefault(); begin(ask); };
-  $('welcomeSkip').onclick = () => { closeWelcome(); settle(); };
+  $('welcomeSkip').onclick = () => { closeWelcome(); onward(); settle(); };
 
   /* the tour: three stops, once */
   const phone = matchMedia('(max-width: 900px)');
@@ -1478,7 +1487,7 @@
     const [x, y] = bottom + gap + h + edge <= H ? [mid, bottom + gap] : top - gap - h >= edge ? [mid, top - gap - h] : right + gap + w + edge <= W ? [right + gap, high] : left - gap - w >= edge ? [left - gap - w, high] : [mid, H - h - edge];
     Object.assign(tip.style, { left: Math.max(edge, Math.min(W - w - edge, x)) + 'px', top: Math.max(edge, Math.min(H - h - edge, y)) + 'px' });
   }
-  function endTour() { if (touring < 0) return; touring = -1; $('tour').hidden = true; scrollTo({ top: 0, behavior: 'instant' }); settle(); }
+  function endTour() { if (touring < 0) return; touring = -1; $('tour').hidden = true; scrollTo({ top: 0, behavior: 'instant' }); onward(); settle(); }
   $('tourNext').onclick = () => { if (touring + 1 < STOPS.length) { touring++; stop(); } else endTour(); };
   $('tourSkip').onclick = endTour;
   $('tourAgain').onclick = startTour;

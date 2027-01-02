@@ -1,7 +1,7 @@
 /* The small server behind My Stats, a Cloudflare Worker on lvlcs2.com/api/* and lvlcs2.com/p/*. It only reads, and only these:
    /p/<SteamID64>                                                  the short link to a profile: the calculator page, which opens it (boot.js)
    /api/player/id/<SteamID64> and /api/player/name/<custom name>   a public Steam profile, its matches on Leetify, and its level, XP, medals and XP Overload streak on csxp.gg
-   /api/week/<SteamID64>                                           when csxp.gg read which level and XP lately, asked for once a week for the visitor's own account
+   /api/week/<SteamID64>                                           when csxp.gg read which level and XP of a player lately, to add up the week
    /api/find/<text>                                                players whose Steam name is like the text
    /api/picture/avatar/<hash>.jpg, /coin/<name>.png and /item/<icon>.png  the pictures of that answer, so no visitor is sent elsewhere for them
    Every address it asks is built here from a checked value. It keeps no list of who was looked up. The keys are the secrets LEETIFY_KEY and CSXP_KEY. */
@@ -23,14 +23,22 @@ async function get(url, headers = {}, most = MOST, wait = WAIT) {
 }
 const words = got => new TextDecoder().decode(got.bytes);
 const quiet = promise => promise.catch(() => ({ status: 0 }));
+// Who is asking, for the limit of questions a minute. On IPv6 every home and every phone has a whole block of addresses (/64) and could ask each
+// time from another one, so the block counts as one visitor.
+export function visitor(request) {
+  const ip = request.headers.get('cf-connecting-ip') || 'none'; if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [a, b] = ip.split('::'), head = a ? a.split(':') : [], tail = b ? b.split(':') : [];
+  return [...head, ...Array(b === undefined ? 0 : Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail].slice(0, 4).join(':');
+}
 
 /* ---- Steam ---- */
+// What players write stands in CDATA there, with its signs as HTML writes them (&amp;). ID and ban are read without these parts, so no text can pass for them.
 export function profile(xml) {
-  const tag = name => (xml.match(new RegExp('<' + name + '>(?:<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>|([^<]*))</' + name + '>')) || []).slice(1).find(x => x !== undefined)?.trim() || '';
-  const id = tag('steamID64');
+  const bare = xml.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, ''), tag = (name, from = xml) => (from.match(new RegExp('<' + name + '>(?:<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>|([^<]*))</' + name + '>')) || []).slice(1).find(x => x !== undefined)?.trim() || '';
+  const id = tag('steamID64', bare);
   if (!/^7656119\d{10}$/.test(id)) return null;
-  const face = tag('avatarFull').match(/\/([0-9a-f]{40})_full\.jpg$/), since = tag('memberSince').match(/\b(20\d\d)$/), vac = tag('vacBanned');
-  return { id, name: tag('steamID'), avatar: face ? '/api/picture/avatar/' + face[1] + '.jpg' : null, since: since ? +since[1] : null, vac: vac === '1' ? true : vac === '0' ? false : null };
+  const face = tag('avatarFull').match(/\/([0-9a-f]{40})_full\.jpg$/), since = tag('memberSince').match(/\b(20\d\d)$/), vac = tag('vacBanned', bare);
+  return { id, name: plain(tag('steamID')), avatar: face ? '/api/picture/avatar/' + face[1] + '.jpg' : null, since: since ? +since[1] : null, vac: vac === '1' ? true : vac === '0' ? false : null };
 }
 // Steam's own player search. A row gives the number behind the ID, the picture, the name and, if there is one, the custom name.
 const plain = s => s.replace(/&#(x[\da-f]{1,6}|\d{1,7});/gi, (_, c) => { const v = /^x/i.test(c) ? parseInt(c.slice(1), 16) : +c; return v && v <= 0x10ffff ? String.fromCodePoint(v) : ''; }).replace(/&(quot|apos|lt|gt|nbsp|amp);/g, (_, c) => ({ quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', amp: '&' })[c]).trim();
@@ -228,7 +236,7 @@ async function link(id, request, env) {
   const base = await quiet(get(SITE + '/calculator/', {}, PICTURE));
   if (base.status !== 200) return Response.redirect(SITE + '/calculator/#stats', 302);
   let body = base.bytes;
-  if (PREVIEW.test(request.headers.get('user-agent') || '') && (await env.PLAYERS.limit({ key: request.headers.get('cf-connecting-ip') || 'none' })).success) {
+  if (PREVIEW.test(request.headers.get('user-agent') || '') && (await env.PLAYERS.limit({ key: visitor(request) })).success) {
     const got = await quiet(get(STEAM + '/profiles/' + id + '/?xml=1', {}, MOST, 2500)), who = got.status === 200 ? profile(words(got)) : null;
     if (who?.id === id) body = preview(words(base), who);
   }
@@ -251,7 +259,7 @@ export default {
     const key = new Request(origin + (asked || sought ? pathname.toLowerCase() : pathname)), cache = caches.default, had = await cache.match(key);
     if (had) return had;
     const gate = asked || sought || weekly ? env.PLAYERS : env.PICTURES;
-    if (!gate || !(await gate.limit({ key: request.headers.get('cf-connecting-ip') || 'none' })).success) return sorry(429);
+    if (!gate || !(await gate.limit({ key: visitor(request) })).success) return sorry(429);
     const answer = sought ? await find(sought) : weekly ? await week(weekly[1], env, p => ctx.waitUntil(p)) : asked ? await player(asked[1] || asked[3], asked[2] || asked[4], env, p => ctx.waitUntil(p)) : await picture(shown[1] || shown[3] || shown[5], shown[2] || shown[4] || shown[6]);
     if (/max-age/.test(answer.headers.get('cache-control'))) ctx.waitUntil(cache.put(key, answer.clone()));
     return answer;
