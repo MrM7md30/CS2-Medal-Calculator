@@ -79,11 +79,12 @@
   };
   // The picture of a badge to collect, in assets/badges: kind and name. A genuine pin looks like the plain one.
   const art = (kind, x) => (kind === 'genuine' ? 'pin' : kind) + '-' + x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.webp';
-  // Of every group with a known end: how many are held, of how many, and which are not. `year` is the year now, whose service medal can still be earned.
-  function tally(shelf, year) {
+  // Of every group with a known end: how many are held, of how many, and which are not. `year` is the year now, whose service medal can still be earned,
+  // and `season` the Premier season that has ended since the list was written: its medal is out.
+  function tally(shelf, year, season) {
     const held = new Map(kinds(shelf).map(g => [g.kind, [...new Set(g.items.map(x => plain(x.name)))]])), out = { have: 0, total: 0, by: {} };
     for (const kind of SHOWN) {
-      const list = kind === 'service' ? Array.from({ length: Math.max(0, year - 2015) }, (_, i) => String(year - 1 - i)) : LISTS[kind]; if (!list) continue;
+      const list = kind === 'service' ? Array.from({ length: Math.max(0, year - 2015) }, (_, i) => String(year - 1 - i)) : kind === 'premier' && season ? [...new Set([season, ...LISTS.premier])] : LISTS[kind]; if (!list) continue;
       const names = held.get(kind) || [], missing = list.filter(x => !names.some(name => SAYS[kind](name, x))), more = names.filter(name => !list.some(x => SAYS[kind](name, x))).length;
       const g = out.by[kind] = { have: list.length - missing.length + more, total: list.length + more, missing };
       out.have += g.have; out.total += g.total;

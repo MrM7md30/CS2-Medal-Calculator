@@ -43,9 +43,9 @@ globalThis.LvlPremier = {
       paint($('coinSay'), (s.over ? '<p class="coin-big">' + esc(ui.t('prOver', { n: S.number })) + '</p>'
         : '<p class="coin-big">' + digits(esc(s.left ? ui.count('prWins', s.left) : T.prAll)) + '</p>' + (s.left ? '<p class="coin-to">' + digits(esc(s.bars ? ui.t('prBar', { b: s.bars + 1 }) : T.prFirst)) + '</p>' : '')) +
         '<dl>' + row(T.prEnds, '<span>' + digits(esc(ui.date(Date.parse(S.end) / 864e5))) + '</span>' + (s.over ? '' : '<small>' + digits(esc(until)) + '</small>')) +
-        row(T.prColor, s.tier === null ? '<small>' + esc(T.prNoRating) + '</small>' : '<b class="coin-ink">' + esc(color) + '</b>' + (s.more ? '<small>' + digits(esc(ui.t('prMore', { x: ui.n(s.more), c: T.prColors[s.tier + 1] }))) + '</small>' : '')) + '</dl>');
+        (s.over && s.tier === null ? '' : row(T.prColor, s.tier === null ? '<small>' + esc(T.prNoRating) + '</small>' : '<b class="coin-ink">' + esc(color) + '</b>' + (s.more && !s.over ? '<small>' + digits(esc(ui.t('prMore', { x: ui.n(s.more), c: T.prColors[s.tier + 1] }))) + '</small>' : ''))) + '</dl>');
       ui.put($('prRating'), s.rating ?? ''); ui.put($('prWins'), told() ? s.wins : '');
-      paint($('coinNote'), (s.over ? '' : esc(T.prActive) + ' ') + (linked() ? esc(T.prAuto) : '<button type="button" data-tab="stats">' + esc(T.prLink) + '</button>') + ' <a href="' + S.news + '" target="_blank" rel="noopener noreferrer">' + esc(T.prNews) + '</a>');
+      paint($('coinNote'), (s.over ? '' : esc(T.prActive) + ' ' + (linked() ? esc(T.prAuto) : '<button type="button" data-tab="stats">' + esc(T.prLink) + '</button>') + ' ') + '<a href="' + S.news + '" target="_blank" rel="noopener noreferrer">' + esc(T.prNews) + '</a>');
       draw(s, back);
     }
     $('coinTurn').addEventListener('click', () => { if (stage) stage.turn(); });

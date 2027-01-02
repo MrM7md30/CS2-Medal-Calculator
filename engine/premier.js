@@ -4,7 +4,7 @@
 (function (root) {
   'use strict';
   const DAY = 864e5;
-  const SEASON = Object.freeze({ number: 5, from: Date.UTC(2026, 6, 8), end: '2027-01-11', news: 'https://store.steampowered.com/news/app/730/view/687524885344290674' });
+  const SEASON = Object.freeze({ number: 5, name: 'Season Five', from: Date.UTC(2026, 6, 8), end: '2027-01-11', news: 'https://store.steampowered.com/news/app/730/view/687524885344290674' });
   const STEP = 5000, BAR = 25, BARS = 5, COLORS = Object.freeze(['#a2adbb', '#6fa4da', '#5262db', '#a04dda', '#cc29da', '#c73635', '#d0aa48']), MOST = { rating: 60000, wins: 2000 };
   const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
   const last = Date.parse(SEASON.end + 'T00:00:00Z');

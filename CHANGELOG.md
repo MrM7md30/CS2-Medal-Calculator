@@ -1,5 +1,9 @@
 # LVL CS2 release notes
 
+## 3.30.3 · 2027-01-02
+
+- Ready for the end of Premier Season 5 on 11 January. From the day after it, the Premier panel says only what still holds, and the Season 5 medal is one of the badges to collect in My Stats: in grey for players who do not have it.
+
 ## 3.30.2 · 2027-01-02
 
 - The trophies of the CS2 Majors have their full picture in My Stats. They came as a small one before.
